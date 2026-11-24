@@ -1,0 +1,34 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HalamanController;
+use App\Http\Controllers\KontrolController;
+use Illuminate\Support\Facades\Route;
+
+Route::redirect('/', '/beranda');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/masuk', [AuthController::class, 'form'])->name('login');
+    Route::post('/masuk', [AuthController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/keluar', [AuthController::class, 'destroy'])->name('logout');
+
+    Route::get('/beranda', [HalamanController::class, 'beranda'])->name('beranda');
+    Route::get('/beranda/pratinjau', [HalamanController::class, 'pratinjau'])->name('pratinjau');
+    Route::get('/beranda/visual', [HalamanController::class, 'visual'])->name('visual');
+    Route::get('/peringatan', [HalamanController::class, 'peringatan'])->name('peringatan');
+    Route::get('/air', [HalamanController::class, 'air'])->name('air');
+    Route::get('/cahaya', [HalamanController::class, 'cahaya'])->name('cahaya');
+    Route::get('/cahaya/led', [HalamanController::class, 'led'])->name('led');
+    Route::get('/kamera', [HalamanController::class, 'kamera'])->name('kamera');
+    Route::get('/database', [HalamanController::class, 'database'])->name('database');
+    Route::get('/perangkat', [HalamanController::class, 'perangkat'])->name('perangkat');
+    Route::get('/pengaturan', [HalamanController::class, 'pengaturan'])->name('pengaturan');
+
+    Route::get('/firebase/token', [KontrolController::class, 'token'])->name('firebase.token');
+    Route::post('/kontrol/ambil', [KontrolController::class, 'ambil'])->name('kontrol.ambil');
+    Route::post('/kontrol/led', [KontrolController::class, 'led'])->name('kontrol.led');
+    Route::post('/kontrol/interval', [KontrolController::class, 'interval'])->name('kontrol.interval');
+});

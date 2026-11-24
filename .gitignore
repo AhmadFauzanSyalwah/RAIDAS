@@ -1,129 +1,27 @@
-# ==========================================
-# 1. UMUM, OS & IDE / EDITOR
-# ==========================================
-.DS_Store
-Thumbs.db
-desktop.ini
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-.env
-.env.*
-!.env.example
-
-# ==========================================
-# 2. IOT (Arduino / ESP32 / PlatformIO)
-# ==========================================
-*.bin
-*.elf
-*.hex
-*.map
-*.o
-*.d
-*.a
-build/
-.pio/
-.pioenvs/
-.piolibdeps/
-
-# ==========================================
-# 3. SC (Backend & Computer Vision / Python)
-# ==========================================
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-venv/
-.venv/
-env/
-ENV/
-.pytest_cache/
-.ipynb_checkpoints/
 *.log
-*.sqlite3
-*.db
-
-# File model AI & dataset besar (gunakan Git LFS atau cloud storage)
-*.pt
-*.pth
-*.onnx
-*.h5
-*.weights
-*.tflite
-datasets/
-raw_videos/
-
-# ==========================================
-# 4. SE - WEBSITE (Node.js / React / Next / Vite)
-# ==========================================
-node_modules/
-dist/
-dist-ssr/
-.next/
-out/
-.nuxt/
-.output/
-.cache/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# ==========================================
-# 5. SE - MOBILE (Flutter / React Native / Android)
-# ==========================================
-# Flutter & Dart
-.dart_tool/
-.packages
-.pub-cache/
-.pub/
-build/
-*.iml
-*.ipr
-*.iws
-*.apk
-*.aab
-*.ipa
-
-# Android / Gradle
-.gradle/
-local.properties
-captures/
-*.jks
-*.keystore
-
-# iOS / Xcode
-Pods/
-DerivedData/
-*.xcworkspace/
-!default.xcworkspace
-
-# ==========================================
-# 6. SE - AUGMENTED REALITY (Unity / ARCore / Vuforia)
-# ==========================================
-[Ll]ibrary/
-[Tt]emp/
-[Oo]bj/
-[Bb]uild/
-[Bb]uilds/
-[Ll]ogs/
-[Uu]ser[Ss]ettings/
-MemoryCaptures/
-Recordings/
-*.csproj
-*.unityproj
-*.sln
-*.suo
-*.tmp
-*.user
-*.userprefs
-*.pidb
-*.booproj
-*.svd
-*.pdb
-*.mdb
-*.opendb
-*.VC.db
-sysinfo.txt
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db
