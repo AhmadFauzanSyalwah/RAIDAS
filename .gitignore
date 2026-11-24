@@ -31,29 +31,21 @@ build/
 # ==========================================
 # 3. SC (Backend & Computer Vision / Python)
 # ==========================================
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-venv/
-.venv/
-env/
-ENV/
-.pytest_cache/
-.ipynb_checkpoints/
-*.log
-*.sqlite3
-*.db
+# dataset & data mentah
+dataset/
+lokasi-proyek/
 
-# File model AI & dataset besar (gunakan Git LFS atau cloud storage)
-*.pt
-*.pth
-*.onnx
+# model hasil training
+models/
+notebook/models/
 *.h5
-*.weights
-*.tflite
-datasets/
-raw_videos/
+*.keras
+
+# sampah otomatis
+__pycache__/
+.ipynb_checkpoints/
+venv/
+.env
 
 # ==========================================
 # 4. SE - WEBSITE (Node.js / React / Next / Vite)
