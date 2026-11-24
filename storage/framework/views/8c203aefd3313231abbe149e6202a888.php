@@ -1,0 +1,2 @@
+<span class="bdg <?php echo e(\App\Support\Klasifikasi::kelasBadge($label ?? null)); ?>" <?php if(isset($bind)): ?> data-bind="<?php echo e($bind); ?>" <?php endif; ?>><?php echo e($label ?? '–'); ?></span>
+<?php /**PATH D:\RAIDAS-main\resources\views/partials/badge.blade.php ENDPATH**/ ?>
