@@ -1,0 +1,142 @@
+
+import httpx
+
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+
+
+# ==========================================
+# 1. INISIALISASI FASTAPI
+# ==========================================
+
+app = FastAPI(
+    title="RAIDAS API",
+    description="Backend IoT untuk sistem pemantauan drainase RAIDAS",
+    version="1.0.0"
+)
+
+
+# ==========================================
+# 2. KONFIGURASI ESP32
+# ==========================================
+
+ESP32_CAMERA_URL = "http://192.168.100.159"
+
+
+# ==========================================
+# 3. DIREKTORI PENYIMPANAN GAMBAR
+# ==========================================
+
+IMAGE_DIR = (
+    Path(__file__).resolve().parent.parent
+    / "storage"
+    / "images"
+)
+
+IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+# ==========================================
+# 4. ENDPOINT UTAMA
+# ==========================================
+
+@app.get("/")
+async def root():
+    return {
+        "message": "RAIDAS API is running",
+        "version": "1.0.0"
+    }
+
+
+# ==========================================
+# 5. PEMERIKSAAN KESEHATAN BACKEND
+# ==========================================
+
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "healthy",
+        "service": "RAIDAS API"
+    }
+
+
+# ==========================================
+# 6. PENGUJIAN KONEKSI KAMERA ESP32
+# ==========================================
+
+@app.get("/camera/test")
+async def test_camera():
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(ESP32_CAMERA_URL)
+
+        return {
+            "status": "connected",
+            "esp32_status_code": response.status_code,
+            "camera_url": ESP32_CAMERA_URL
+        }
+
+    except httpx.RequestError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=f"ESP32 tidak dapat dijangkau: {str(error)}"
+        )
+
+
+# ==========================================
+# 7. PENGAMBILAN DAN PENYIMPANAN GAMBAR
+# ==========================================
+
+@app.get("/camera/capture")
+async def capture_image():
+    try:
+        # Meminta gambar JPEG dari ESP32
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.get(
+                f"{ESP32_CAMERA_URL}/capture"
+            )
+
+        response.raise_for_status()
+
+        image_data = response.content
+
+        # Memastikan respons merupakan gambar JPEG
+        if not image_data.startswith(b"\xff\xd8\xff"):
+            raise HTTPException(
+                status_code=502,
+                detail="Respons ESP32 bukan gambar JPEG yang valid"
+            )
+
+        # Membuat nama file berdasarkan waktu pengambilan
+        timestamp = datetime.now().strftime(
+            "%Y%m%d_%H%M%S_%f"
+        )
+
+        filename = f"raidas_{timestamp}.jpg"
+
+        # Menyimpan gambar ke direktori backend/storage/images
+        image_path = IMAGE_DIR / filename
+        image_path.write_bytes(image_data)
+
+        return {
+            "status": "success",
+            "message": "Gambar berhasil diambil dan disimpan",
+            "filename": filename,
+            "storage_path": str(image_path),
+            "content_type": "image/jpeg",
+            "size_bytes": len(image_data)
+        }
+
+    except httpx.RequestError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Gagal mengambil gambar dari ESP32: {str(error)}"
+        )
+
+    except OSError as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Gagal menyimpan gambar: {str(error)}"
+        )
