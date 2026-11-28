@@ -81,11 +81,27 @@ class HalamanController extends Controller
 
     public function perangkat(): View
     {
-        return view('perangkat', ['perangkat' => PerangkatIot::orderBy('id_perangkat')->get(), 'terbaru' => $this->data->terbaru()]);
+        return view('perangkat.status', [
+            'perangkat' => PerangkatIot::orderBy('id_perangkat')->get(),
+            'terbaru' => $this->data->terbaru(),
+        ]);
+    }
+
+    public function konektivitas(): View
+    {
+        return view('perangkat.konektivitas', [
+            'perangkat' => PerangkatIot::orderBy('id_perangkat')->get(),
+            'terbaru' => $this->data->terbaru(),
+        ]);
     }
 
     public function pengaturan(): View
-    {
-        return view('pengaturan');
-    }
+{
+    return view('pengaturan.interval');
+}
+
+public function pengguna(): View
+{
+    return view('pengaturan.pengguna');
+}
 }

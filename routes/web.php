@@ -27,13 +27,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/kamera', [HalamanController::class, 'kamera'])->name('kamera');
     Route::get('/kamera/ambil', [HalamanController::class, 'ambilKamera'])->name('kamera.ambil');
     Route::get('/database', [HalamanController::class, 'database'])->name('database');
+    Route::get('/database/waktu-pencatatan', [HalamanController::class, 'waktuPencatatan'])->name('database.waktu');
     Route::get('/perangkat', [HalamanController::class, 'perangkat'])->name('perangkat');
+    Route::get('/perangkat/konektivitas', [HalamanController::class, 'konektivitas'])->name('perangkat.konektivitas');
     Route::get('/pengaturan', [HalamanController::class, 'pengaturan'])->name('pengaturan');
 
     Route::get('/firebase/token', [KontrolController::class, 'token'])->name('firebase.token');
     Route::post('/kontrol/ambil', [KontrolController::class, 'ambil'])->name('kontrol.ambil');
     Route::post('/kontrol/led', [KontrolController::class, 'led'])->name('kontrol.led');
     Route::post('/kontrol/interval', [KontrolController::class, 'interval'])->name('kontrol.interval');
-    Route::get('/database', [HalamanController::class, 'database'])->name('database');
-    Route::get('/database/waktu-pencatatan', [HalamanController::class, 'waktuPencatatan'])->name('database.waktu');
+    Route::get('/pengaturan', [HalamanController::class, 'pengaturan'])->name('pengaturan');
+    Route::get('/pengaturan/pengguna', [HalamanController::class, 'pengguna'])->name('pengaturan.pengguna');
 });

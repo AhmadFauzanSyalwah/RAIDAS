@@ -1,0 +1,78 @@
+.ketinggian-air-page {
+    display: block;
+}
+
+.ketinggian-air-page .c {
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+}
+
+@media (hover: hover) {
+    .ketinggian-air-page .c:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 0, 60, 0.15);
+    }
+
+    .ketinggian-air-page #ketinggian:hover {
+        border-top-color: var(--blue);
+    }
+
+    .ketinggian-air-page .row:hover {
+        background-color: rgba(61, 61, 214, 0.05);
+        border-radius: 6px;
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .ketinggian-air-page .grafik-ketinggian .chart:hover {
+        border-color: var(--line-a);
+    }
+}
+
+.ketinggian-air-page #ketinggian {
+    border-top: 4px solid var(--line-a);
+}
+
+.ketinggian-air-page #ketinggian .val {
+    color: var(--tx);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.ketinggian-air-page #ketinggian .val small {
+    font-weight: 600;
+}
+
+.ketinggian-air-page #ringkasan-ketinggian .stack > * + *,
+.ketinggian-air-page #ketinggian .stack > * + * {
+    margin-top: 0;
+}
+
+.ketinggian-air-page .row {
+    transition:
+        background-color 0.18s ease,
+        padding 0.18s ease;
+}
+
+.ketinggian-air-page .grafik-ketinggian h3 {
+    margin-bottom: 12px;
+}
+
+.ketinggian-air-page .grafik-ketinggian .chart {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 14px;
+    border: 1px solid var(--bd);
+    transition: border-color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ketinggian-air-page * {
+        transition: none !important;
+        animation: none !important;
+        transform: none !important;
+    }
+}

@@ -27,7 +27,7 @@
         ['cahaya', 'Cahaya', 'bulb', ['cahaya', 'led']],
         ['kamera', 'Kamera', 'cam', ['kamera', 'kamera.ambil']],
         ['database', 'Riwayat', 'clock', ['database', 'database.waktu']],
-        ['perangkat', 'Perangkat', 'iot', ['perangkat']],
+        ['perangkat', 'Perangkat', 'iot', ['perangkat', 'perangkat.konektivitas']],
         ['pengaturan', 'Pengaturan', 'set', ['pengaturan']],
     ];
 
@@ -62,8 +62,8 @@
         ],
 
         'perangkat' => [
-            ['Status Perangkat', route('perangkat').'#status'],
-            ['Konektivitas', route('perangkat').'#konektivitas'],
+            ['Status Perangkat', route('perangkat'), 'perangkat'],
+            ['Konektivitas', route('perangkat.konektivitas'), 'perangkat.konektivitas'],
         ],
 
         'pengaturan' => [
