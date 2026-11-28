@@ -1,4 +1,3 @@
-
 name: raidas_mobile
 description: "Aplikasi RAIDAS"
 publish_to: 'none'
@@ -15,6 +14,7 @@ dependencies:
   firebase_database: ^11.1.4
   firebase_auth: ^5.7.0
   google_fonts: ^6.2.1
+  firebase_messaging: ^15.2.10
 
 dev_dependencies:
   flutter_test:
@@ -23,6 +23,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-
   assets:
     - assets/logo.png
