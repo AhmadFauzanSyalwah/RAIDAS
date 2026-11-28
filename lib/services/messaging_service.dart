@@ -1,38 +1,45 @@
-
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 class MessagingService {
-  final FirebaseMessaging _messaging =
-      FirebaseMessaging.instance;
+  final FirebaseMessaging _messaging = FirebaseMessaging.instance;
 
   Future<void> initialize() async {
-    // Meminta izin notifikasi dari pengguna
-    final settings = await _messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+    try {
+      // Meminta izin notifikasi
+      final settings = await _messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
 
-    debugPrint(
-      'Status izin notifikasi: ${settings.authorizationStatus}',
-    );
+      debugPrint(
+        'Status izin notifikasi: ${settings.authorizationStatus}',
+      );
 
-    // Mengambil token perangkat
-    final token = await _messaging.getToken();
+      // Mendengarkan notifikasi ketika aplikasi terbuka
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        debugPrint('Notifikasi diterima saat aplikasi terbuka');
+        debugPrint('Judul: ${message.notification?.title}');
+        debugPrint('Isi: ${message.notification?.body}');
+      });
 
-    debugPrint('FCM DEVICE TOKEN: $token');
+      // Memantau perubahan token
+      _messaging.onTokenRefresh.listen((newToken) {
+        debugPrint('FCM TOKEN BARU: $newToken');
+      });
 
-    // Memantau perubahan token
-    _messaging.onTokenRefresh.listen((newToken) {
-      debugPrint('FCM TOKEN BARU: $newToken');
-    });
-
-    // Menerima pesan ketika aplikasi sedang terbuka
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      debugPrint('Notifikasi diterima saat aplikasi terbuka');
-      debugPrint('Judul: ${message.notification?.title}');
-      debugPrint('Isi: ${message.notification?.body}');
-    });
+      // Mengambil token perangkat
+      try {
+        final token = await _messaging.getToken();
+        debugPrint('FCM DEVICE TOKEN: $token');
+      } catch (e) {
+        debugPrint('Gagal mengambil FCM token: $e');
+        debugPrint('Aplikasi tetap dapat dijalankan.');
+      }
+    } catch (e) {
+      debugPrint('Gagal menginisialisasi FCM: $e');
+      debugPrint('Aplikasi tetap dapat dijalankan.');
+    }
   }
 }

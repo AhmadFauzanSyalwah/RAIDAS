@@ -4,6 +4,8 @@ import 'package:firebase_core/firebase_core.dart';
 
 import 'package:raidas_mobile/pages/login_page.dart';
 import 'package:raidas_mobile/theme/app_theme.dart';
+import 'package:raidas_mobile/services/messaging_service.dart';
+
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -13,10 +15,8 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // CATATAN PENTING:
-  // FirebaseDatabase.setPersistenceEnabled(true) TIDAK ADA di Flutter SDK.
-  // Persistence Realtime Database di Android/iOS aktif otomatis.
-  // Baris lama dihapus agar tidak compile error.
+  // Inisialisasi Firebase Cloud Messaging
+  await MessagingService().initialize();
 
   runApp(const RaidasApp());
 }
