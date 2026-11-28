@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
 
 # ==========================================
@@ -92,7 +93,6 @@ async def test_camera():
 @app.get("/camera/capture")
 async def capture_image():
     try:
-        # Meminta gambar JPEG dari ESP32
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.get(
                 f"{ESP32_CAMERA_URL}/capture"
@@ -102,21 +102,21 @@ async def capture_image():
 
         image_data = response.content
 
-        # Memastikan respons merupakan gambar JPEG
+        # Validasi format JPEG
         if not image_data.startswith(b"\xff\xd8\xff"):
             raise HTTPException(
                 status_code=502,
                 detail="Respons ESP32 bukan gambar JPEG yang valid"
             )
 
-        # Membuat nama file berdasarkan waktu pengambilan
+        # Nama file unik berdasarkan waktu
         timestamp = datetime.now().strftime(
             "%Y%m%d_%H%M%S_%f"
         )
 
         filename = f"raidas_{timestamp}.jpg"
 
-        # Menyimpan gambar ke direktori backend/storage/images
+        # Simpan gambar
         image_path = IMAGE_DIR / filename
         image_path.write_bytes(image_data)
 
@@ -140,3 +140,34 @@ async def capture_image():
             status_code=500,
             detail=f"Gagal menyimpan gambar: {str(error)}"
         )
+
+
+# ==========================================
+# 8. MENAMPILKAN GAMBAR YANG TERSIMPAN
+# ==========================================
+
+@app.get("/camera/images/{filename}")
+async def get_camera_image(filename: str):
+
+    # Validasi nama file
+    if Path(filename).name != filename:
+        raise HTTPException(
+            status_code=400,
+            detail="Nama file tidak valid"
+        )
+
+    image_path = IMAGE_DIR / filename
+
+    # Periksa keberadaan gambar
+    if not image_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Gambar tidak ditemukan"
+        )
+
+    # Kembalikan gambar dalam format JPEG
+    return FileResponse(
+        path=image_path,
+        media_type="image/jpeg",
+        filename=filename
+    )
