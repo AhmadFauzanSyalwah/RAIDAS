@@ -28,7 +28,18 @@ class HalamanController extends Controller
 
     public function air(): View
     {
-        return view('air', ['terbaru' => $this->data->terbaru(), 'deret' => $this->data->deret24Jam()]);
+        return view('air.ketinggian', [
+            'terbaru' => $this->data->terbaru(),
+            'deret' => $this->data->deret24Jam(),
+        ]);
+    }
+
+    public function kekeruhanAir(): View
+    {
+        return view('air.kekeruhan', [
+            'terbaru' => $this->data->terbaru(),
+            'deret' => $this->data->deret24Jam(),
+        ]);
     }
 
     public function cahaya(): View
@@ -49,6 +60,11 @@ class HalamanController extends Controller
     public function ambilKamera(): View
     {
         return view('kamera.ambil', ['terbaru' => $this->data->terbaru()]);
+    }
+
+    public function penumpukan(): View
+    {
+        return view('kamera.penumpukan', ['terbaru' => $this->data->terbaru()]);
     }
 
     public function peringatan(): View
@@ -95,13 +111,13 @@ class HalamanController extends Controller
         ]);
     }
 
-   public function pengaturan(): View
-{
-    return view('pengaturan.interval');
-}
+    public function pengaturan(): View
+    {
+        return view('pengaturan.interval');
+    }
 
-public function pengguna(): View
-{
-    return view('pengaturan.pengguna');
-}
+    public function pengguna(): View
+    {
+        return view('pengaturan.pengguna');
+    }
 }

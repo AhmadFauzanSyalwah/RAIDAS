@@ -1,92 +1,70 @@
 @extends('layouts.app', [
     'bagian' => 'air',
     'judul' => 'Ketinggian Air',
-    'ket' => 'Pemantauan ketinggian permukaan air saluran'
+    'ket' => 'Pemantauan ketinggian air, grafik 24 jam, dan tingkat penumpukan sampah',
 ])
 @use('App\Support\Klasifikasi')
 
-@push('styles')
-    <link rel="stylesheet" href="{{ asset('css/ketinggian-air.css') }}">
-@endpush
-
 @section('content')
-    <div class="ketinggian-air-page">
-        @include('partials.kosong', ['ada' => $terbaru])
+    @include('partials.kosong', ['ada' => $terbaru])
 
-        <div class="g g2">
-            {{-- Kartu Utama Ketinggian Air --}}
-            <div class="c" id="ketinggian">
-                <div class="head">
-                    <h3>Ketinggian air</h3>
-                    @include('partials.badge', [
-                        'label' => $terbaru['level_air'] ?? null,
-                        'bind' => 'level-air'
-                    ])
-                </div>
-
-                <div class="val">
-                    <span data-bind="air">
-                        {{ Klasifikasi::angka($terbaru['air'] ?? null) }}
-                    </span>
-                    <small> cm</small>
-                </div>
-
-                <div class="s">
-                    Sensor ultrasonik AJ-SR04M
-                </div>
-
-                <div class="stack" style="margin-top: 12px;">
-                    <div class="row">
-                        <span class="s">Status sensor</span>
-                        <b data-bind="status-sensor-air">
-                            {{ $terbaru['status_sensor_air'] ?? 'Belum tersedia' }}
-                        </b>
-                    </div>
-
-                    <div class="row">
-                        <span class="s">Status air</span>
-                        <b data-bind="status-air">
-                            {{ $terbaru['status_air'] ?? 'Belum tersedia' }}
-                        </b>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Ringkasan Kondisi Ketinggian --}}
-            <div class="c p" id="ringkasan-ketinggian">
-                <h3>Ringkasan pemantauan</h3>
-                <p class="s">Informasi bacaan terakhir dari perangkat lapangan</p>
-
-                <div class="stack" style="margin-top: 12px;">
-                    <div class="row">
-                        <span class="s">Level ketinggian</span>
-                        <b data-bind="level-air">
-                            {{ $terbaru['level_air'] ?? 'Belum tersedia' }}
-                        </b>
-                    </div>
-
-                    <div class="row">
-                        <span class="s">Waktu pembaruan</span>
-                        <b data-bind="waktu-air">
-                            {{ $terbaru['waktu'] ?? ($terbaru['updated_at'] ?? 'Belum tersedia') }}
-                        </b>
-                    </div>
-
-                    <div class="row">
-                        <span class="s">Perangkat sensor</span>
-                        <b>AJ-SR04M (Ultrasonik)</b>
-                    </div>
-                </div>
-            </div>
+    <div class="c" id="ketinggian">
+        <div class="head">
+            <h3>Ketinggian air</h3>
+            <a class="btn d" href="{{ route('air.kekeruhan') }}">Lihat Kekeruhan Air</a>
         </div>
 
-        {{-- Grafik Ketinggian Air --}}
-        <div class="c p grafik-ketinggian" style="margin-top: 16px;">
-            <h3>Grafik ketinggian air, 24 jam terakhir</h3>
-            @include('partials.grafik', [
-                'deret' => $deret,
-                'metrik' => 'air'
-            ])
+        <div class="val">
+            <span data-bind="air">
+                {{ Klasifikasi::angka($terbaru['air'] ?? null) }}
+            </span>
+            <small> cm</small>
+        </div>
+
+        <div class="s">
+            Sensor ultrasonik AJ-SR04M
+        </div>
+
+        <div class="s">
+            Status sensor:
+            <span data-bind="status-sensor-air">
+                {{ $terbaru['status_sensor_air'] ?? 'Belum tersedia' }}
+            </span>
+        </div>
+
+        <div class="s">
+            Status air:
+            <span data-bind="status-air">
+                {{ $terbaru['status_air'] ?? 'Belum tersedia' }}
+            </span>
+        </div>
+
+        @include('partials.badge', [
+            'label' => $terbaru['level_air'] ?? null,
+            'bind' => 'level-air'
+        ])
+    </div>
+
+    {{-- Grafik --}}
+    <div class="c p" style="margin-top:16px">
+        <h3>Grafik ketinggian dan kekeruhan air, 24 jam terakhir</h3>
+        @include('partials.grafik', ['deret' => $deret])
+    </div>
+
+    {{-- Penumpukan Sampah --}}
+    <div class="c" id="sampah" style="margin-top:16px">
+        <h3>Tingkat penumpukan sampah</h3>
+
+        <div class="val" data-bind="level-sampah-teks">
+            {{ $terbaru['level_sampah'] ?? 'Belum dianalisis' }}
+        </div>
+
+        <div class="s" data-bind="objek-teks">
+            @isset($terbaru['objek'])
+                CNN mendeteksi {{ $terbaru['objek'] }} objek sampah.
+            @else
+                Hasil analisis CNN belum tersedia untuk pembacaan terakhir.
+            @endisset
         </div>
     </div>
 @endsection

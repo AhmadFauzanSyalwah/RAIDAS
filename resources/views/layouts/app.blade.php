@@ -23,9 +23,9 @@
     // Menu utama
     $rel = [
         ['beranda', 'Beranda', 'home', ['beranda', 'pratinjau', 'visual', 'peringatan']],
-        ['air', 'Air', 'drop', ['air']],
+        ['air', 'Air', 'drop', ['air', 'air.kekeruhan']],
         ['cahaya', 'Cahaya', 'bulb', ['cahaya', 'led']],
-        ['kamera', 'Kamera', 'cam', ['kamera', 'kamera.ambil']],
+        ['kamera', 'Kamera', 'cam', ['kamera', 'kamera.ambil', 'kamera.penumpukan']],
         ['database', 'Riwayat', 'clock', ['database', 'database.waktu']],
         ['perangkat', 'Perangkat', 'iot', ['perangkat', 'perangkat.konektivitas']],
         ['pengaturan', 'Pengaturan', 'set', ['pengaturan', 'pengaturan.pengguna']],
@@ -41,9 +41,8 @@
         ],
 
         'air' => [
-            ['Ketinggian Air', route('air').'#ketinggian'],
-            ['Kekeruhan Air', route('air').'#kekeruhan'],
-            ['Penumpukan Sampah', route('air').'#sampah'],
+            ['Ketinggian Air', route('air'), 'air'],
+            ['Kekeruhan Air', route('air.kekeruhan'), 'air.kekeruhan'],
         ],
 
         'cahaya' => [
@@ -54,6 +53,7 @@
         'kamera' => [
             ['Visual Terkini', route('kamera'), 'kamera'],
             ['Ambil Gambar', route('kamera.ambil'), 'kamera.ambil'],
+            ['Penumpukan Sampah', route('kamera.penumpukan'), 'kamera.penumpukan'],
         ],
 
         'database' => [

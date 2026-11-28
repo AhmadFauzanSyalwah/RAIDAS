@@ -22,6 +22,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/beranda/visual', [HalamanController::class, 'visual'])->name('visual');
     Route::get('/peringatan', [HalamanController::class, 'peringatan'])->name('peringatan');
     Route::get('/air', [HalamanController::class, 'air'])->name('air');
+    Route::get('/air/kekeruhan', [HalamanController::class, 'kekeruhanAir'])->name('air.kekeruhan');
     Route::get('/cahaya', [HalamanController::class, 'cahaya'])->name('cahaya');
     Route::get('/cahaya/led', [HalamanController::class, 'led'])->name('led');
     Route::get('/kamera', [HalamanController::class, 'kamera'])->name('kamera');
@@ -32,8 +33,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/perangkat/konektivitas', [HalamanController::class, 'konektivitas'])->name('perangkat.konektivitas');
     Route::get('/pengaturan', [HalamanController::class, 'pengaturan'])->name('pengaturan');
     Route::get('/pengaturan/pengguna', [HalamanController::class, 'pengguna'])->name('pengaturan.pengguna');
+
     Route::get('/firebase/token', [KontrolController::class, 'token'])->name('firebase.token');
     Route::post('/kontrol/ambil', [KontrolController::class, 'ambil'])->name('kontrol.ambil');
     Route::post('/kontrol/led', [KontrolController::class, 'led'])->name('kontrol.led');
     Route::post('/kontrol/interval', [KontrolController::class, 'interval'])->name('kontrol.interval');
+    Route::get('/kamera/penumpukan', [HalamanController::class, 'penumpukan'])->name('kamera.penumpukan');
 });
