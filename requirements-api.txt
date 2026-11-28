@@ -1,0 +1,6 @@
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx==0.28.1
+python-multipart==0.0.34
+tensorflow==2.22.0rc0
+keras-nightly==3.16.0.dev2026110703
