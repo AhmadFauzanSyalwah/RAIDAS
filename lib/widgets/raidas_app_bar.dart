@@ -14,7 +14,9 @@ PreferredSizeWidget raidasAppBar(
     elevation: 0,
     flexibleSpace: Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(colors: [C.navy, C.navy2]),
+        gradient: LinearGradient(
+          colors: [C.navy, C.navy2],
+        ),
       ),
     ),
     titleSpacing: back ? 0 : 16,
@@ -22,15 +24,25 @@ PreferredSizeWidget raidasAppBar(
       onLongPress: onTitleLongPress,
       child: Row(
         children: [
-          if (!back) ...[const Logo(width: 28), const SizedBox(width: 10)],
-          Text(title, style: mont(18, c: Colors.white)),
+          if (!back) ...[
+            const Logo(width: 34),
+            const SizedBox(width: 10),
+          ],
+          Text(
+            title,
+            style: mont(18, c: Colors.white),
+          ),
         ],
       ),
     ),
     actions: const [
       Padding(
         padding: EdgeInsets.only(right: 16),
-        child: Icon(Icons.notifications_none, color: Colors.white),
+        child: Icon(
+          Icons.notifications_none,
+          color: Colors.white,
+          size: 26,
+        ),
       ),
     ],
   );
