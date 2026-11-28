@@ -95,7 +95,7 @@ class HalamanController extends Controller
         ]);
     }
 
-    public function pengaturan(): View
+   public function pengaturan(): View
 {
     return view('pengaturan.interval');
 }

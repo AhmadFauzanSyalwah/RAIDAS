@@ -28,7 +28,7 @@
         ['kamera', 'Kamera', 'cam', ['kamera', 'kamera.ambil']],
         ['database', 'Riwayat', 'clock', ['database', 'database.waktu']],
         ['perangkat', 'Perangkat', 'iot', ['perangkat', 'perangkat.konektivitas']],
-        ['pengaturan', 'Pengaturan', 'set', ['pengaturan']],
+        ['pengaturan', 'Pengaturan', 'set', ['pengaturan', 'pengaturan.pengguna']],
     ];
 
     // Submenu
@@ -67,8 +67,8 @@
         ],
 
         'pengaturan' => [
-            ['Interval Data', route('pengaturan').'#interval'],
-            ['Pengguna', route('pengaturan').'#pengguna'],
+            ['Interval Data', route('pengaturan'), 'pengaturan'],
+            ['Pengguna', route('pengaturan.pengguna'), 'pengaturan.pengguna'],
         ],
     ];
 

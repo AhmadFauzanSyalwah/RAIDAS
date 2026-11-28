@@ -31,11 +31,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/perangkat', [HalamanController::class, 'perangkat'])->name('perangkat');
     Route::get('/perangkat/konektivitas', [HalamanController::class, 'konektivitas'])->name('perangkat.konektivitas');
     Route::get('/pengaturan', [HalamanController::class, 'pengaturan'])->name('pengaturan');
-
+    Route::get('/pengaturan/pengguna', [HalamanController::class, 'pengguna'])->name('pengaturan.pengguna');
     Route::get('/firebase/token', [KontrolController::class, 'token'])->name('firebase.token');
     Route::post('/kontrol/ambil', [KontrolController::class, 'ambil'])->name('kontrol.ambil');
     Route::post('/kontrol/led', [KontrolController::class, 'led'])->name('kontrol.led');
     Route::post('/kontrol/interval', [KontrolController::class, 'interval'])->name('kontrol.interval');
-    Route::get('/pengaturan', [HalamanController::class, 'pengaturan'])->name('pengaturan');
-    Route::get('/pengaturan/pengguna', [HalamanController::class, 'pengguna'])->name('pengaturan.pengguna');
 });
