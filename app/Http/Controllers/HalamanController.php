@@ -60,8 +60,20 @@ class HalamanController extends Controller
     {
         $cari = trim((string) $request->query('q'));
 
-        return view('database', [
+        return view('riwayat.pemantauan', [
             'riwayat' => $this->data->riwayatHalaman(15, $cari, $request->query('sumber')),
+            'cari' => $cari,
+            'sumber' => $request->query('sumber'),
+        ]);
+    }
+
+    public function waktuPencatatan(Request $request): View
+    {
+        $cari = trim((string) $request->query('q'));
+
+        return view('riwayat.waktu', [
+            'riwayat' => $this->data->riwayatHalaman(15, $cari, $request->query('sumber')),
+            'terbaru' => $this->data->terbaru(),
             'cari' => $cari,
             'sumber' => $request->query('sumber'),
         ]);

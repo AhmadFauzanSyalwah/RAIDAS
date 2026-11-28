@@ -34,4 +34,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/kontrol/ambil', [KontrolController::class, 'ambil'])->name('kontrol.ambil');
     Route::post('/kontrol/led', [KontrolController::class, 'led'])->name('kontrol.led');
     Route::post('/kontrol/interval', [KontrolController::class, 'interval'])->name('kontrol.interval');
+    Route::get('/database', [HalamanController::class, 'database'])->name('database');
+    Route::get('/database/waktu-pencatatan', [HalamanController::class, 'waktuPencatatan'])->name('database.waktu');
 });

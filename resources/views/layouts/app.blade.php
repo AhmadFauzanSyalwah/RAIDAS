@@ -26,7 +26,7 @@
         ['air', 'Air', 'drop', ['air']],
         ['cahaya', 'Cahaya', 'bulb', ['cahaya', 'led']],
         ['kamera', 'Kamera', 'cam', ['kamera', 'kamera.ambil']],
-        ['database', 'Riwayat', 'clock', ['database']],
+        ['database', 'Riwayat', 'clock', ['database', 'database.waktu']],
         ['perangkat', 'Perangkat', 'iot', ['perangkat']],
         ['pengaturan', 'Pengaturan', 'set', ['pengaturan']],
     ];
@@ -57,8 +57,8 @@
         ],
 
         'database' => [
-            ['Riwayat Pemantauan', route('database').'#riwayat'],
-            ['Waktu Pencatatan', route('database').'#waktu-pencatatan'],
+            ['Riwayat Pemantauan', route('database'), 'database'],
+            ['Waktu Pencatatan', route('database.waktu'), 'database.waktu'],
         ],
 
         'perangkat' => [
