@@ -9,14 +9,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,600;0,700;1,700&display=swap">
-    @vite(['resources/css/raidas.css'])
+    @vite(['resources/css/masuk.css'])
 </head>
 <body>
     <main class="lg">
-        <section class="l">
-            <img src="{{ asset('images/raidas-logo.png') }}" width="69" height="117" alt="RAIDAS" fetchpriority="high">
-            <h1>Selamat datang!</h1>
-            <span class="q">“Saluran tanpa sampah, Raidas solusinya”</span>
+        <section class="l" style="--logo-url: url('{{ asset('images/raidas-logo.png') }}');">
+            <div class="l-inner">
+                <img class="brand-logo" src="{{ asset('images/raidas-logo.png') }}" width="69" height="117" alt="RAIDAS" fetchpriority="high">
+                <h1>Selamat datang!</h1>
+                <span class="q">“Saluran tanpa sampah, Raidas solusinya”</span>
+                <a class="btn-more" href="#tentang-raidas">Pelajari Selengkapnya...</a>
+            </div>
         </section>
         <section class="r">
             <form method="post" action="{{ route('login.store') }}">
