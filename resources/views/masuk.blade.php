@@ -18,7 +18,7 @@
                 <img class="brand-logo" src="{{ asset('images/raidas-logo.png') }}" width="69" height="117" alt="RAIDAS" fetchpriority="high">
                 <h1>Selamat datang!</h1>
                 <span class="q">“Saluran tanpa sampah, Raidas solusinya”</span>
-                <a class="btn-more" href="#tentang-raidas">Pelajari Selengkapnya...</a>
+                <a class="btn-more" href="{{ route('tentang') }}">Pelajari Selengkapnya...</a>
             </div>
         </section>
         <section class="r">

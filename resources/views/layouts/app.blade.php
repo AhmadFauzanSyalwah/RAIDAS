@@ -25,7 +25,7 @@
         ['beranda', 'Beranda', 'home', ['beranda', 'pratinjau', 'visual', 'peringatan']],
         ['air', 'Air', 'drop', ['air']],
         ['cahaya', 'Cahaya', 'bulb', ['cahaya', 'led']],
-        ['kamera', 'Kamera', 'cam', ['kamera']],
+        ['kamera', 'Kamera', 'cam', ['kamera', 'kamera.ambil']],
         ['database', 'Riwayat', 'clock', ['database']],
         ['perangkat', 'Perangkat', 'iot', ['perangkat']],
         ['pengaturan', 'Pengaturan', 'set', ['pengaturan']],
@@ -52,8 +52,8 @@
         ],
 
         'kamera' => [
-            ['Visual Terkini', route('kamera').'#visual-terkini'],
-            ['Ambil Gambar', route('kamera').'#ambil-gambar'],
+            ['Visual Terkini', route('kamera'), 'kamera'],
+            ['Ambil Gambar', route('kamera.ambil'), 'kamera.ambil'],
         ],
 
         'database' => [

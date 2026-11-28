@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/beranda');
 
+Route::view('/tentang-raidas', 'tentang-raidas')->name('tentang');
+
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthController::class, 'form'])->name('login');
     Route::post('/masuk', [AuthController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
@@ -23,6 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/cahaya', [HalamanController::class, 'cahaya'])->name('cahaya');
     Route::get('/cahaya/led', [HalamanController::class, 'led'])->name('led');
     Route::get('/kamera', [HalamanController::class, 'kamera'])->name('kamera');
+    Route::get('/kamera/ambil', [HalamanController::class, 'ambilKamera'])->name('kamera.ambil');
     Route::get('/database', [HalamanController::class, 'database'])->name('database');
     Route::get('/perangkat', [HalamanController::class, 'perangkat'])->name('perangkat');
     Route::get('/pengaturan', [HalamanController::class, 'pengaturan'])->name('pengaturan');

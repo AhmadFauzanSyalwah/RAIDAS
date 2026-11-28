@@ -43,7 +43,12 @@ class HalamanController extends Controller
 
     public function kamera(): View
     {
-        return view('kamera', ['terbaru' => $this->data->terbaru()]);
+        return view('kamera.visual', ['terbaru' => $this->data->terbaru()]);
+    }
+
+    public function ambilKamera(): View
+    {
+        return view('kamera.ambil', ['terbaru' => $this->data->terbaru()]);
     }
 
     public function peringatan(): View
