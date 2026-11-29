@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:raidas_mobile/pages/home_shell.dart';
 import 'package:raidas_mobile/theme/app_theme.dart';
 import 'package:raidas_mobile/widgets/logo.dart';
+import 'package:raidas_mobile/services/messaging_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -43,7 +44,7 @@ class _LoginPageState extends State<LoginPage> {
         email: _email.text.trim(),
         password: _pass.text,
       );
-
+        await MessagingService().registerCurrentDevice();
       if (!mounted) return;
 
       Navigator.of(context).pushReplacement(
