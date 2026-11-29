@@ -3,31 +3,26 @@ import httpx
 
 from datetime import datetime
 from pathlib import Path
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-
-# ==========================================
-# 1. INISIALISASI FASTAPI
-# ==========================================
-
-app = FastAPI(
-    title="RAIDAS API",
-    description="Backend IoT untuk sistem pemantauan drainase RAIDAS",
-    version="1.0.0"
+from app.services.camera_scheduler import (
+    start_camera_scheduler,
+    stop_camera_scheduler
 )
 
 
 # ==========================================
-# 2. KONFIGURASI ESP32
+# 1. KONFIGURASI ESP32
 # ==========================================
 
 ESP32_CAMERA_URL = "http://192.168.100.159"
 
 
 # ==========================================
-# 3. DIREKTORI PENYIMPANAN GAMBAR
+# 2. DIREKTORI PENYIMPANAN GAMBAR
 # ==========================================
 
 IMAGE_DIR = (
@@ -40,57 +35,9 @@ IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # ==========================================
-# 4. ENDPOINT UTAMA
+# 3. PENGAMBILAN DAN PENYIMPANAN GAMBAR
 # ==========================================
 
-@app.get("/")
-async def root():
-    return {
-        "message": "RAIDAS API is running",
-        "version": "1.0.0"
-    }
-
-
-# ==========================================
-# 5. PEMERIKSAAN KESEHATAN BACKEND
-# ==========================================
-
-@app.get("/health")
-async def health_check():
-    return {
-        "status": "healthy",
-        "service": "RAIDAS API"
-    }
-
-
-# ==========================================
-# 6. PENGUJIAN KONEKSI KAMERA ESP32
-# ==========================================
-
-@app.get("/camera/test")
-async def test_camera():
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.get(ESP32_CAMERA_URL)
-
-        return {
-            "status": "connected",
-            "esp32_status_code": response.status_code,
-            "camera_url": ESP32_CAMERA_URL
-        }
-
-    except httpx.RequestError as error:
-        raise HTTPException(
-            status_code=503,
-            detail=f"ESP32 tidak dapat dijangkau: {str(error)}"
-        )
-
-
-# ==========================================
-# 7. PENGAMBILAN DAN PENYIMPANAN GAMBAR
-# ==========================================
-
-@app.get("/camera/capture")
 async def capture_image():
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -143,7 +90,96 @@ async def capture_image():
 
 
 # ==========================================
-# 8. MENAMPILKAN GAMBAR YANG TERSIMPAN
+# 4. LIFESPAN FASTAPI
+# ==========================================
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    # Aktifkan scheduler saat backend dimulai
+    start_camera_scheduler(capture_image)
+
+    print("RAIDAS Camera Scheduler aktif")
+    print("Pengambilan gambar otomatis setiap 1 jam")
+
+    yield
+
+    # Hentikan scheduler saat backend dimatikan
+    stop_camera_scheduler()
+
+    print("RAIDAS Camera Scheduler dihentikan")
+
+
+# ==========================================
+# 5. INISIALISASI FASTAPI
+# ==========================================
+
+app = FastAPI(
+    title="RAIDAS API",
+    description="Backend IoT untuk sistem pemantauan drainase RAIDAS",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+
+# ==========================================
+# 6. ENDPOINT UTAMA
+# ==========================================
+
+@app.get("/")
+async def root():
+    return {
+        "message": "RAIDAS API is running",
+        "version": "1.0.0"
+    }
+
+
+# ==========================================
+# 7. PEMERIKSAAN KESEHATAN BACKEND
+# ==========================================
+
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "healthy",
+        "service": "RAIDAS API"
+    }
+
+
+# ==========================================
+# 8. PENGUJIAN KONEKSI KAMERA ESP32
+# ==========================================
+
+@app.get("/camera/test")
+async def test_camera():
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(ESP32_CAMERA_URL)
+
+        return {
+            "status": "connected",
+            "esp32_status_code": response.status_code,
+            "camera_url": ESP32_CAMERA_URL
+        }
+
+    except httpx.RequestError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=f"ESP32 tidak dapat dijangkau: {str(error)}"
+        )
+
+
+# ==========================================
+# 9. ENDPOINT PENGAMBILAN GAMBAR MANUAL
+# ==========================================
+
+@app.get("/camera/capture")
+async def manual_capture_image():
+    return await capture_image()
+
+
+# ==========================================
+# 10. MENAMPILKAN GAMBAR YANG TERSIMPAN
 # ==========================================
 
 @app.get("/camera/images/{filename}")
