@@ -16,8 +16,6 @@ desktop.ini
 # ==========================================
 # 2. IOT (Arduino / ESP32 / PlatformIO)
 # ==========================================
-# Kredensial Wi-Fi ESP32
-secrets.h
 *.bin
 *.elf
 *.hex
