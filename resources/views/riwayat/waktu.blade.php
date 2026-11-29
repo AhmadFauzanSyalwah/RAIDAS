@@ -8,7 +8,7 @@
     <div class="c">
         <h3>Keterangan waktu pencatatan</h3>
         <p class="s">
-            Setiap catatan pemantauan memiliki dua penanda waktu. <strong>Diambil</strong> adalah waktu perangkat IoT membaca sensor dan kamera di lapangan (baik jadwal berkala maupun pemantauan langsung). <strong>Diterima</strong> adalah waktu server menyimpan data ke basis data PostgreSQL. Selisih waktu yang besar menunjukkan adanya jeda pengiriman atau sinkronisasi jaringan.
+            Setiap catatan pemantauan memiliki dua penanda waktu. <strong>Diambil</strong> adalah waktu perangkat IoT dan kamera membaca kondisi saluran di lapangan (baik jadwal berkala, pemantauan langsung, maupun prediksi CNN). <strong>Diterima</strong> adalah waktu server menyimpan data ke basis data PostgreSQL. Selisih waktu yang besar menunjukkan adanya jeda pengiriman atau sinkronisasi jaringan.
         </p>
     </div>
 
@@ -33,22 +33,33 @@
                     <tbody>
                         @foreach ($riwayat as $item)
                             @php
-                                $diambil = $item['at'] ?? null;
-                                $diterima = $item['diterima_at'] ?? $item['created_at'] ?? null;
-                                $selisihTeks = '–';
+                                $diambil = $item['at'] ?? ($item['waktu_prediksi'] ?? null);
+                                $diterima = $item['diterima'] ?? ($item['diterima_at'] ?? ($item['created_at'] ?? null));
 
-                                if ($diambil && $diterima) {
-                                    $cDiambil = \Illuminate\Support\Carbon::parse($diambil);
-                                    $cDiterima = \Illuminate\Support\Carbon::parse($diterima);
-                                    $detik = abs($cDiterima->diffInSeconds($cDiambil));
-                                    $selisihTeks = $detik . ' detik';
+                                $cDiambil = filled($diambil) ? \Illuminate\Support\Carbon::parse($diambil) : null;
+                                $cDiterima = filled($diterima) ? \Illuminate\Support\Carbon::parse($diterima) : null;
+
+                                $selisihTeks = '–';
+                                if ($cDiambil && $cDiterima) {
+                                    $detik = (int) abs($cDiterima->diffInSeconds($cDiambil));
+                                    if ($detik < 60) {
+                                        $selisihTeks = $detik . ' detik';
+                                    } elseif ($detik < 3600) {
+                                        $menit = intdiv($detik, 60);
+                                        $sisaDetik = $detik % 60;
+                                        $selisihTeks = $sisaDetik > 0 ? "{$menit} mnt {$sisaDetik} dtk" : "{$menit} menit";
+                                    } else {
+                                        $jam = intdiv($detik, 3600);
+                                        $sisaMenit = intdiv($detik % 3600, 60);
+                                        $selisihTeks = $sisaMenit > 0 ? "{$jam} jam {$sisaMenit} mnt" : "{$jam} jam";
+                                    }
                                 }
                             @endphp
                             <tr>
-                                <td>{{ $item['id'] ?? $item['id_pemantauan'] ?? '–' }}</td>
-                                <td>{{ $item['sumber'] ?? $item['jenis_pemantauan'] ?? '–' }}</td>
-                                <td>{{ $diambil ? \Illuminate\Support\Carbon::parse($diambil)->translatedFormat('j M Y, H:i:s') : '–' }}</td>
-                                <td>{{ $diterima ? \Illuminate\Support\Carbon::parse($diterima)->translatedFormat('j M Y, H:i:s') : '–' }}</td>
+                                <td>{{ $item['id'] ?? ($item['id_pemantauan'] ?? '–') }}</td>
+                                <td>{{ $item['sumber'] ?? ($item['jenis_pemantauan'] ?? '–') }}</td>
+                                <td>{{ $cDiambil ? $cDiambil->translatedFormat('j M Y, H.i.s') : '–' }}</td>
+                                <td>{{ $cDiterima ? $cDiterima->translatedFormat('j M Y, H.i.s') : '–' }}</td>
                                 <td><b>{{ $selisihTeks }}</b></td>
                             </tr>
                         @endforeach

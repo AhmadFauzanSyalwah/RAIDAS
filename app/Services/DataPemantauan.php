@@ -6,6 +6,7 @@ use App\Models\Pemantauan;
 use App\Models\StatusKondisi;
 use App\Support\Klasifikasi;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ class DataPemantauan
 
     public function terbaruCnn(): ?array
     {
-        $dasar = $this->terbaru() ?? [];
+        $base = $this->terbaru() ?? [];
 
         $cnn = DB::table('public.hasil_prediksi_cnn')
             ->orderByDesc('waktu_prediksi')
@@ -37,36 +38,36 @@ class DataPemantauan
             ->first();
 
         if (! $cnn) {
-            return $dasar ?: null;
+            return $base ?: null;
         }
 
-        $waktuCnn = ! empty($cnn->waktu_prediksi)
+        $baseUrl = rtrim((string) config('services.fastapi.url', env('FASTAPI_URL', 'http://127.0.0.1:8000')), '/');
+        $namaFile = ltrim((string) ($cnn->nama_file ?? ''), '/');
+        $urlGambar = $namaFile !== ''
+            ? $baseUrl . '/uploads/' . $namaFile
+            : ($base['gambar'] ?? null);
+
+        $waktuPrediksi = ! empty($cnn->waktu_prediksi)
             ? Carbon::parse($cnn->waktu_prediksi)
-            : ($dasar['at'] ?? null);
+            : ($base['at'] ?? null);
 
         $kelas = $cnn->kelas ?? null;
         $probBerisiko = isset($cnn->prob_berisiko) ? (float) $cnn->prob_berisiko : null;
-        $confidence = isset($cnn->confidence) ? (float) $cnn->confidence : null;
-        $namaFile = $cnn->nama_file ?? null;
+        $confidence = isset($cnn->confidence) ? (float) $cnn->confidence : ($base['confidence'] ?? null);
 
-        $baseUrl = rtrim((string) config('app.fastapi_url', env('FASTAPI_URL', 'http://127.0.0.1:8000')), '/');
-        $gambarUrl = $namaFile
-            ? $baseUrl . '/uploads/' . ltrim((string) $namaFile, '/')
-            : ($dasar['gambar'] ?? null);
-
-        return array_merge($dasar, [
-            'at' => $waktuCnn,
-            'waktu_prediksi' => $waktuCnn,
-            'detik' => $waktuCnn?->timestamp ?? ($dasar['detik'] ?? null),
+        return array_merge($base, [
+            'at' => $waktuPrediksi,
+            'detik' => $waktuPrediksi?->timestamp,
+            'waktu_prediksi' => $waktuPrediksi,
             'kelas' => $kelas,
-            'status' => $kelas ? ucfirst(strtolower((string) $kelas)) : ($dasar['status'] ?? null),
             'prob_berisiko' => $probBerisiko,
             'confidence' => $confidence,
-            'nama_file' => $namaFile,
-            'nama_model' => $cnn->nama_model ?? null,
-            'device_id' => $cnn->device_id ?? null,
-            'deteksi' => $kelas ? 'CNN: ' . strtoupper((string) $kelas) : ($dasar['deteksi'] ?? null),
-            'gambar' => $gambarUrl,
+            'nama_file' => $namaFile !== '' ? $namaFile : null,
+            'level_sampah' => $kelas ?? ($base['level_sampah'] ?? null),
+            'deteksi' => $kelas ?? ($base['deteksi'] ?? null),
+            'sumber' => $cnn->device_id ?? ($base['sumber'] ?? 'kamera_esp32-01'),
+            'gambar' => $urlGambar,
+            'foto_url' => $urlGambar,
         ]);
     }
 
@@ -84,27 +85,99 @@ class DataPemantauan
         ?string $cari,
         ?string $sumber
     ): LengthAwarePaginator {
-        $query = Pemantauan::with(self::RELASI)
-            ->orderByDesc('waktu_pemantauan');
+        $items = collect();
+
+        if (in_array($sumber, [null, '', 'Otomatis', 'Langsung'], true)) {
+            $query = Pemantauan::with(self::RELASI)
+                ->orderByDesc('waktu_pemantauan');
+
+            if (in_array($sumber, ['Otomatis', 'Langsung'], true)) {
+                $query->where('jenis_pemantauan', $sumber);
+            }
+
+            $items = $items->concat(
+                $query->get()->map(fn ($p) => $this->tampil($p))
+            );
+        }
+
+        if (in_array($sumber, [null, '', 'kamera_esp32-01'], true)) {
+            $baseUrl = rtrim((string) config('services.fastapi.url', env('FASTAPI_URL', 'http://127.0.0.1:8000')), '/');
+
+            $cnnRows = DB::table('public.hasil_prediksi_cnn')
+                ->orderByDesc('waktu_prediksi')
+                ->orderByDesc('id_prediksi')
+                ->get()
+                ->map(function ($cnn) use ($baseUrl) {
+                    $waktu = ! empty($cnn->waktu_prediksi)
+                        ? Carbon::parse($cnn->waktu_prediksi)
+                        : null;
+                    $namaFile = ltrim((string) ($cnn->nama_file ?? ''), '/');
+                    $urlGambar = $namaFile !== '' ? $baseUrl . '/uploads/' . $namaFile : null;
+                    $kelas = $cnn->kelas ?? null;
+
+                    return [
+                        'id' => 'cnn-' . ($cnn->id_prediksi ?? uniqid()),
+                        'at' => $waktu,
+                        'detik' => $waktu?->timestamp ?? 0,
+                        'diterima' => $waktu,
+                        'sumber' => $cnn->device_id ?? 'kamera_esp32-01',
+                        'air' => null,
+                        'jarak_sensor_cm' => null,
+                        'status_air' => null,
+                        'status_sensor_air' => null,
+                        'level_air' => null,
+                        'keruh' => null,
+                        'nilai_adc' => null,
+                        'tegangan_adc' => null,
+                        'tegangan_sensor' => null,
+                        'status_sensor_keruh' => null,
+                        'level_keruh' => null,
+                        'lux' => null,
+                        'cahaya' => null,
+                        'status_cahaya' => null,
+                        'status_lampu' => null,
+                        'level_sampah' => $kelas,
+                        'prob_berisiko' => isset($cnn->prob_berisiko) ? (float) $cnn->prob_berisiko : null,
+                        'objek' => null,
+                        'deteksi' => $kelas,
+                        'confidence' => isset($cnn->confidence) ? (float) $cnn->confidence : null,
+                        'status' => null,
+                        'keterangan' => null,
+                        'gambar' => $urlGambar,
+                    ];
+                });
+
+            $items = $items->concat($cnnRows);
+        }
 
         if (filled($cari)) {
-            $pola = '%' . mb_strtolower($cari) . '%';
+            $needle = mb_strtolower($cari);
+            $items = $items->filter(function ($row) use ($needle) {
+                $haystack = implode(' ', array_filter([
+                    (string) ($row['sumber'] ?? ''),
+                    (string) ($row['status'] ?? ''),
+                    (string) ($row['level_sampah'] ?? ''),
+                    (string) ($row['deteksi'] ?? ''),
+                ]));
 
-            $query->where(function ($q) use ($pola) {
-                $q->whereRaw('lower(jenis_pemantauan) like ?', [$pola])
-                    ->orWhereHas('status', fn ($s) =>
-                        $s->whereRaw('lower(status_kondisi) like ?', [$pola])
-                    );
+                return str_contains(mb_strtolower($haystack), $needle);
             });
         }
 
-        if (in_array($sumber, ['Otomatis', 'Langsung'], true)) {
-            $query->where('jenis_pemantauan', $sumber);
-        }
+        $sorted = $items->sortByDesc(fn ($row) => $row['detik'] ?? 0)->values();
+        $halaman = Paginator::resolveCurrentPage();
+        $slice = $sorted->slice(($halaman - 1) * $perHalaman, $perHalaman)->values();
 
-        return $query->paginate($perHalaman)
-            ->withQueryString()
-            ->through(fn ($p) => $this->tampil($p));
+        return new Paginator(
+            $slice,
+            $sorted->count(),
+            $perHalaman,
+            $halaman,
+            [
+                'path' => Paginator::resolveCurrentPath(),
+                'query' => request()->query(),
+            ]
+        );
     }
 
     /**
@@ -160,6 +233,8 @@ class DataPemantauan
      */
     public function peringatan(int $batas = 30): Collection
     {
+        $cnnTerbaru = $this->terbaruCnn();
+
         $baris = StatusKondisi::with([
             'pemantauan.dataSensor',
             'pemantauan.gambar.penumpukan',
@@ -176,10 +251,27 @@ class DataPemantauan
                 || $sebelumnya !== 'Aman';
         })
             ->take($batas)
-            ->map(fn ($s) => $s->pemantauan
-                ? $this->tampil($s->pemantauan)
-                : null
-            )
+            ->map(function ($s) use ($cnnTerbaru) {
+                if (! $s->pemantauan) {
+                    return null;
+                }
+
+                $item = $this->tampil($s->pemantauan);
+
+                if (empty($item['gambar']) && ! empty($cnnTerbaru['gambar'])) {
+                    $item['gambar'] = $cnnTerbaru['gambar'];
+                    $item['detik'] = $cnnTerbaru['detik'] ?? $item['detik'];
+                }
+
+                if (empty($item['level_sampah']) || $item['level_sampah'] === 'Belum dianalisis') {
+                    $item['level_sampah'] = $cnnTerbaru['kelas']
+                        ?? (isset($cnnTerbaru['prob_berisiko'])
+                            ? number_format((float) $cnnTerbaru['prob_berisiko'] * 100, 1, ',', '') . '%'
+                            : ($item['level_sampah'] ?? 'Belum dianalisis'));
+                }
+
+                return $item;
+            })
             ->filter()
             ->values();
     }
