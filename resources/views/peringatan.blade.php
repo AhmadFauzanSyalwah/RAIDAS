@@ -6,22 +6,49 @@
         <div class="s" style="margin-bottom:8px">Muncul saat kondisi Netral atau Bahaya, dan satu catatan saat kondisi kembali Aman.</div>
         @forelse ($peringatan as $a)
             @php
+                $kelasCnn = $a['kelas'] ?? null;
+                $probCnn = isset($a['prob_berisiko'])
+                    ? number_format((float) $a['prob_berisiko'] * 100, 1, ',', '') . '%'
+                    : null;
+                $confCnn = isset($a['confidence'])
+                    ? number_format((float) $a['confidence'] * (abs((float) $a['confidence']) <= 1 ? 100 : 1), 1, ',', '') . '%'
+                    : null;
+
+                if (filled($kelasCnn)) {
+                    $sampahDetail = strtoupper((string) $kelasCnn)
+                        . ($probCnn ? " ({$probCnn})" : '')
+                        . ($confCnn ? " · Conf: {$confCnn}" : '');
+                } else {
+                    $sampahDetail = $a['level_sampah'] ?? 'Belum dianalisis';
+                }
+
+                $gambarDetail = $a['gambar'] ?? ($a['foto_url'] ?? null);
+                if (! $gambarDetail && ! empty($a['nama_file'] ?? null)) {
+                    $baseUrl = rtrim((string) config('app.fastapi_url', env('FASTAPI_URL', 'http://127.0.0.1:8000')), '/');
+                    $gambarDetail = $baseUrl . '/uploads/' . ltrim((string) $a['nama_file'], '/');
+                }
+
+                $waktuPeringatan = $a['at'] ?? ($a['waktu_prediksi'] ?? null);
+                if (is_string($waktuPeringatan) && filled($waktuPeringatan)) {
+                    $waktuPeringatan = \Illuminate\Support\Carbon::parse($waktuPeringatan);
+                }
+
                 $detail = [
-                    'waktu' => $a['at']->translatedFormat('j M Y, H.i.s'),
-                    'air' => \App\Support\Klasifikasi::angka($a['air']).' cm',
-                    'keruh' => \App\Support\Klasifikasi::angka($a['keruh']).' NTU',
-                    'sampah' => $a['level_sampah'] ?? 'Belum dianalisis',
-                    'cahaya' => $a['cahaya'],
-                    'status' => $a['status'],
-                    'kelas' => \App\Support\Klasifikasi::kelasBadge($a['status']),
-                    'gambar' => $a['gambar'],
+                    'waktu' => $waktuPeringatan ? $waktuPeringatan->translatedFormat('j M Y, H.i.s') : '–',
+                    'air' => \App\Support\Klasifikasi::angka($a['air'] ?? null).' cm',
+                    'keruh' => \App\Support\Klasifikasi::angka($a['keruh'] ?? null).' NTU',
+                    'sampah' => $sampahDetail,
+                    'cahaya' => $a['cahaya'] ?? '–',
+                    'status' => $a['status'] ?? '–',
+                    'kelas' => \App\Support\Klasifikasi::kelasBadge($a['status'] ?? null),
+                    'gambar' => $gambarDetail,
                 ];
             @endphp
             <div class="al">
-                @include('partials.badge', ['label' => $a['status']])
+                @include('partials.badge', ['label' => $a['status'] ?? null])
                 <div>
-                    <b>{{ $a['keterangan'] }}</b>
-                    <div class="s">{{ config('raidas.lokasi') }}, {{ $a['at']->translatedFormat('j M, H.i') }}</div>
+                    <b>{{ $a['keterangan'] ?? 'Peringatan kondisi saluran' }}</b>
+                    <div class="s">{{ config('raidas.lokasi') }}, {{ $waktuPeringatan ? $waktuPeringatan->translatedFormat('j M, H.i') : '–' }}</div>
                 </div>
                 <button class="btn d" type="button" data-detail="{{ json_encode($detail) }}">Cek Detail</button>
             </div>

@@ -1,9 +1,24 @@
-
 @extends('layouts.app', [
     'bagian' => 'beranda',
     'judul' => 'Beranda',
     'ket' => 'Kondisi saluran drainase ' . config('raidas.lokasi')
 ])
+
+@php
+    $waktuTampil = $terbaru['at'] ?? ($terbaru['waktu_prediksi'] ?? null);
+    if (is_string($waktuTampil) && filled($waktuTampil)) {
+        $waktuTampil = \Illuminate\Support\Carbon::parse($waktuTampil);
+    }
+
+    $kelasCnn = $terbaru['kelas'] ?? null;
+    $sampahTampil = filled($kelasCnn)
+        ? strtoupper((string) $kelasCnn) . (isset($terbaru['prob_berisiko']) ? ' (' . number_format((float) $terbaru['prob_berisiko'] * 100, 1, ',', '') . '%)' : '')
+        : ($terbaru['level_sampah'] ?? 'Belum dianalisis');
+
+    $confidenceCnn = isset($terbaru['confidence'])
+        ? number_format((float) $terbaru['confidence'] * (abs((float) $terbaru['confidence']) <= 1 ? 100 : 1), 1, ',', '') . '%'
+        : null;
+@endphp
 
 @section('content')
     @include('partials.kosong', ['ada' => $terbaru])
@@ -25,7 +40,7 @@
             <div class="s">Pembaruan terakhir</div>
 
             <b class="m" style="font-size:20px" data-bind="waktu">
-                {{ isset($terbaru['at']) ? $terbaru['at']->translatedFormat('j M Y, H.i') : 'Belum ada data' }}
+                {{ $waktuTampil ? $waktuTampil->translatedFormat('j M Y, H.i') : 'Belum ada data' }}
             </b>
 
             <div class="bar" aria-hidden="true">
@@ -116,8 +131,14 @@
             <h3>Penumpukan sampah</h3>
 
             <div class="val" data-bind="level-sampah-teks">
-                {{ $terbaru['level_sampah'] ?? 'Belum dianalisis' }}
+                {{ $sampahTampil }}
             </div>
+
+            @if ($confidenceCnn)
+                <div class="s">
+                    Confidence CNN: <b data-bind="confidence">{{ $confidenceCnn }}</b>
+                </div>
+            @endif
 
             <span class="bdg nt">
                 Cahaya:
