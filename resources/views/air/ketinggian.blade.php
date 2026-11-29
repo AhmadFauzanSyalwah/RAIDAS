@@ -5,6 +5,24 @@
 ])
 @use('App\Support\Klasifikasi')
 
+@php
+    $kelasCnn = $terbaru['kelas'] ?? null;
+    $labelKelas = filled($kelasCnn) ? strtoupper((string) $kelasCnn) : null;
+
+    $tingkatTampil = isset($terbaru['prob_berisiko'])
+        ? number_format((float) $terbaru['prob_berisiko'] * 100, 1, ',', '') . '%'
+        : ($terbaru['level_sampah'] ?? 'Belum dianalisis');
+
+    $confidenceTampil = isset($terbaru['confidence'])
+        ? number_format((float) $terbaru['confidence'] * (abs((float) $terbaru['confidence']) <= 1 ? 100 : 1), 1, ',', '') . '%'
+        : null;
+
+    $waktuCnn = $terbaru['waktu_prediksi'] ?? ($terbaru['at'] ?? null);
+    if (is_string($waktuCnn) && filled($waktuCnn)) {
+        $waktuCnn = \Illuminate\Support\Carbon::parse($waktuCnn);
+    }
+@endphp
+
 @section('content')
     @include('partials.kosong', ['ada' => $terbaru])
 
@@ -56,15 +74,21 @@
         <h3>Tingkat penumpukan sampah</h3>
 
         <div class="val" data-bind="level-sampah-teks">
-            {{ $terbaru['level_sampah'] ?? 'Belum dianalisis' }}
+            {{ $tingkatTampil }}
         </div>
 
         <div class="s" data-bind="objek-teks">
-            @isset($terbaru['objek'])
-                CNN mendeteksi {{ $terbaru['objek'] }} objek sampah.
+            @if ($labelKelas)
+                Klasifikasi CNN: <b>{{ $labelKelas }}</b>
+                @if ($confidenceTampil)
+                    · Confidence: <b data-bind="confidence">{{ $confidenceTampil }}</b>
+                @endif
+                @if ($waktuCnn)
+                    · Waktu: <b data-bind="waktu">{{ $waktuCnn->translatedFormat('j M Y, H.i') }}</b>
+                @endif
             @else
                 Hasil analisis CNN belum tersedia untuk pembacaan terakhir.
-            @endisset
+            @endif
         </div>
     </div>
 @endsection

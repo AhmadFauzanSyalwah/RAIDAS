@@ -32,7 +32,7 @@ class HalamanController extends Controller
     public function air(): View
     {
         return view('air.ketinggian', [
-            'terbaru' => $this->data->terbaru(),
+            'terbaru' => $this->data->terbaruCnn(),
             'deret' => $this->data->deret24Jam(),
         ]);
     }
