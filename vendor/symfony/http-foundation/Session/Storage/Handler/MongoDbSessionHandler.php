@@ -26,7 +26,7 @@ use MongoDB\Driver\Query;
  *
  * @see https://php.net/mongodb
  */
-class MongoDbSessionHandler extends AbstractSessionHandler
+class MongoDbSessionHandler extends AbstractSessionHandler implements ClearableSessionHandlerInterface
 {
     private Manager $manager;
     private string $namespace;
@@ -140,6 +140,11 @@ class MongoDbSessionHandler extends AbstractSessionHandler
 
     public function updateTimestamp(#[\SensitiveParameter] string $sessionId, string $data): bool
     {
+        // PHP 8.6 calls updateTimestamp() instead of write() for a session that is still empty
+        if ('' === $data || (\function_exists('igbinary_serialize') && igbinary_serialize([]) === $data)) {
+            return $this->destroy($sessionId);
+        }
+
         $ttl = ($this->ttl instanceof \Closure ? ($this->ttl)() : $this->ttl) ?? \ini_get('session.gc_maxlifetime');
         $expiry = $this->getUTCDateTime($ttl);
 
@@ -177,6 +182,13 @@ class MongoDbSessionHandler extends AbstractSessionHandler
 
         // Not found
         return '';
+    }
+
+    public function clear(): void
+    {
+        $write = new BulkWrite();
+        $write->delete([]);
+        $this->manager->executeBulkWrite($this->namespace, $write);
     }
 
     private function getUTCDateTime(int $additionalSeconds = 0): UTCDateTime

@@ -53,11 +53,19 @@ class FileProfilerStorage implements ProfilerStorageInterface
             return [];
         }
 
+        // the lines before this offset belong to expired profiles, whose files were already removed
+        $offset = is_file($file.'.offset') ? (int) file_get_contents($file.'.offset') : 0;
+
         $file = fopen($file, 'r');
         fseek($file, 0, \SEEK_END);
 
+        if (ftell($file) < $offset) {
+            // the index was recreated after the offset was saved
+            $offset = 0;
+        }
+
         $result = [];
-        while (\count($result) < $limit && $line = $this->readLineFromFile($file)) {
+        while (\count($result) < $limit && ftell($file) > $offset && $line = $this->readLineFromFile($file)) {
             $values = str_getcsv($line, ',', '"', '\\');
 
             if (7 > \count($values)) {
@@ -65,7 +73,7 @@ class FileProfilerStorage implements ProfilerStorageInterface
                 continue;
             }
 
-            [$csvToken, $csvIp, $csvMethod, $csvUrl, $csvTime, $csvParent, $csvStatusCode, $csvVirtualType, $csvHasErrors] = $values + [7 => null, 8 => null];
+            [$csvToken, $csvIp, $csvMethod, $csvUrl, $csvTime, $csvParent, $csvStatusCode, $csvVirtualType, $csvHasErrors, $hasDump] = $values + [7 => null, 8 => null, 9 => null];
             $csvTime = (int) $csvTime;
 
             $urlFilter = false;
@@ -73,7 +81,7 @@ class FileProfilerStorage implements ProfilerStorageInterface
                 $urlFilter = str_starts_with($url, '!') ? str_contains($csvUrl, substr($url, 1)) : !str_contains($csvUrl, $url);
             }
 
-            if ($ip && !str_contains($csvIp, $ip) || $urlFilter || $method && !str_contains($csvMethod, $method) || $statusCode && !str_contains($csvStatusCode, $statusCode)) {
+            if ($ip && !str_contains($csvIp, $ip) || $urlFilter || $method && !str_contains($csvMethod, $method) || null !== $statusCode && '' !== $statusCode && !str_contains($csvStatusCode, $statusCode)) {
                 continue;
             }
 
@@ -95,6 +103,7 @@ class FileProfilerStorage implements ProfilerStorageInterface
                 'status_code' => $csvStatusCode,
                 'virtual_type' => $csvVirtualType ?: 'request',
                 'has_errors' => (bool) $csvHasErrors,
+                'has_dump' => (bool) $hasDump,
             ];
 
             if ($filter && !$filter($profile)) {
@@ -164,12 +173,13 @@ class FileProfilerStorage implements ProfilerStorageInterface
             'status_code' => $profile->getStatusCode(),
             'virtual_type' => $profile->getVirtualType() ?? 'request',
             'has_errors' => $profile->hasErrors(),
+            'has_dump' => $profile->hasDump(),
         ];
 
         $data = serialize($data);
 
         if (\function_exists('gzencode')) {
-            $data = gzencode($data, 3);
+            $data = gzencode($data, 1);
         }
 
         if (false === file_put_contents($file, $data, \LOCK_EX)) {
@@ -192,6 +202,7 @@ class FileProfilerStorage implements ProfilerStorageInterface
                 $profile->getStatusCode(),
                 $profile->getVirtualType() ?? 'request',
                 $profile->hasErrors() ? '1' : '0',
+                $profile->hasDump() ? '1' : '0',
             ], ',', '"', '\\');
             fclose($file);
 
@@ -284,6 +295,7 @@ class FileProfilerStorage implements ProfilerStorageInterface
         $profile->setStatusCode($data['status_code']);
         $profile->setVirtualType($data['virtual_type'] ?: 'request');
         $profile->setHasErrors($data['has_errors'] ?? false);
+        $profile->setHasDump($data['has_dump'] ?? false);
         $profile->setCollectors($data['data']);
 
         if (!$parent && $data['parent']) {
@@ -333,6 +345,11 @@ class FileProfilerStorage implements ProfilerStorageInterface
         $handle = fopen($file, 'r');
 
         if ($offset = is_file($file.'.offset') ? (int) file_get_contents($file.'.offset') : 0) {
+            if ($offset > fstat($handle)['size']) {
+                // the index was recreated after the offset was saved
+                $offset = 0;
+            }
+
             fseek($handle, $offset);
         }
 
@@ -347,7 +364,7 @@ class FileProfilerStorage implements ProfilerStorageInterface
 
             [$csvToken, , , , $csvTime] = $values;
 
-            if ($csvTime >= $minimalProfileTimestamp) {
+            if ((int) $csvTime >= $minimalProfileTimestamp) {
                 break;
             }
 

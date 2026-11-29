@@ -13,12 +13,12 @@ class HalamanController extends Controller
 
     public function beranda(): View
     {
-        return view('beranda', ['terbaru' => $this->data->terbaru(), 'riwayat' => $this->data->riwayat(6)]);
+        return view('beranda', ['terbaru' => $this->data->terbaru(), 'riwayat' =>$this->data->riwayat(6)]);
     }
 
     public function pratinjau(): View
     {
-        return view('pratinjau', ['terbaru' => $this->data->terbaru(), 'deret' => $this->data->deret24Jam()]);
+        return view('pratinjau', ['terbaru' => $this->data->terbaru(), 'deret' =>$this->data->deret24Jam()]);
     }
 
     public function visual(): View
@@ -54,17 +54,17 @@ class HalamanController extends Controller
 
     public function kamera(): View
     {
-        return view('kamera.visual', ['terbaru' => $this->data->terbaru()]);
+        return view('kamera.visual', ['terbaru' => $this->data->terbaruCnn()]);
     }
 
     public function ambilKamera(): View
     {
-        return view('kamera.ambil', ['terbaru' => $this->data->terbaru()]);
+        return view('kamera.ambil', ['terbaru' => $this->data->terbaruCnn()]);
     }
 
     public function penumpukan(): View
     {
-        return view('kamera.penumpukan', ['terbaru' => $this->data->terbaru()]);
+        return view('kamera.penumpukan', ['terbaru' => $this->data->terbaruCnn()]);
     }
 
     public function peringatan(): View
@@ -74,10 +74,10 @@ class HalamanController extends Controller
 
     public function database(Request $request): View
     {
-        $cari = trim((string) $request->query('q'));
+        $cari = trim((string)$request->query('q'));
 
         return view('riwayat.pemantauan', [
-            'riwayat' => $this->data->riwayatHalaman(15, $cari, $request->query('sumber')),
+            'riwayat' => $this->data->riwayatHalaman(15, $cari,$request->query('sumber')),
             'cari' => $cari,
             'sumber' => $request->query('sumber'),
         ]);
@@ -85,10 +85,10 @@ class HalamanController extends Controller
 
     public function waktuPencatatan(Request $request): View
     {
-        $cari = trim((string) $request->query('q'));
+        $cari = trim((string)$request->query('q'));
 
         return view('riwayat.waktu', [
-            'riwayat' => $this->data->riwayatHalaman(15, $cari, $request->query('sumber')),
+            'riwayat' => $this->data->riwayatHalaman(15, $cari,$request->query('sumber')),
             'terbaru' => $this->data->terbaru(),
             'cari' => $cari,
             'sumber' => $request->query('sumber'),

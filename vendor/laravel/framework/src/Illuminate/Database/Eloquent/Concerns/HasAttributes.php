@@ -15,7 +15,6 @@ use Illuminate\Contracts\Database\Eloquent\CastsInboundAttributes;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\DateFormat;
-use Illuminate\Database\Eloquent\Attributes\Initialize;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Casts\AsCollection;
@@ -1136,6 +1135,8 @@ trait HasAttributes
 
         $this->attributes[$key] = $value;
 
+        unset($this->attributeCastCache[$key]);
+
         return $this;
     }
 
@@ -1248,9 +1249,9 @@ trait HasAttributes
 
         $this->mergeAttributeFromCachedCasts($key);
 
-        $value = $this->asJson($this->getArrayAttributeWithValue(
+        $value = $this->castAttributeAsJson($key, $this->getArrayAttributeWithValue(
             $path, $key, $value
-        ), $this->getJsonCastFlags($key));
+        ));
 
         $this->attributes[$key] = match (true) {
             $this->isEncryptedCastable($key) => $this->castAttributeAsEncryptedString($key, $value),
@@ -1261,6 +1262,8 @@ trait HasAttributes
         if ($this->isClassCastable($key)) {
             unset($this->classCastCache[$key]);
         }
+
+        unset($this->attributeCastCache[$key]);
 
         return $this;
     }
@@ -1545,8 +1548,14 @@ trait HasAttributes
      */
     protected function asDecimal($value, $decimals)
     {
+        $value = (string) $value;
+
+        if (preg_match('/e([+-]?\d+)$/i', $value, $matches) && abs((int) $matches[1]) > 1000) {
+            throw new MathException('Unable to cast value to a decimal.');
+        }
+
         try {
-            return (string) BigDecimal::of((string) $value)->toScale($decimals, RoundingMode::HalfUp);
+            return (string) BigDecimal::of($value)->toScale($decimals, RoundingMode::HalfUp);
         } catch (BrickMathException $e) {
             throw new MathException('Unable to cast value to a decimal.', previous: $e);
         }
@@ -1746,7 +1755,7 @@ trait HasAttributes
      */
     protected function mergeDefaultAttributes()
     {
-        if (! in_array(HasDefaultAttributes::class, class_uses_recursive(static::class), true)) {
+        if (! (static::$classAttributes[static::class.'@defaults'] ??= in_array(HasDefaultAttributes::class, class_uses_recursive(static::class), true))) {
             return;
         }
 
@@ -2410,6 +2419,9 @@ trait HasAttributes
             return abs($this->castAttribute($key, $attribute) - $this->castAttribute($key, $original)) < PHP_FLOAT_EPSILON * 4;
         } elseif ($this->isEncryptedCastable($key) && ! empty(static::currentEncrypter()->getPreviousKeys())) {
             return false;
+        } elseif ($original !== null && $this->hasCast($key, ['encrypted:object', 'encrypted:collection'])) {
+            return $this->fromJson($this->fromEncryptedString($attribute)) ===
+                $this->fromJson($this->fromEncryptedString($original));
         } elseif ($this->hasCast($key, static::$primitiveCastTypes)) {
             return $this->castAttribute($key, $attribute) ===
                 $this->castAttribute($key, $original);

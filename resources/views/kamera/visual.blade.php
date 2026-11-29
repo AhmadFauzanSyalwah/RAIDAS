@@ -5,6 +5,27 @@
 ])
 @use('App\Support\Klasifikasi')
 
+@php
+    $waktuTampil = $terbaru['at'] ?? ($terbaru['waktu_prediksi'] ?? null);
+    if (is_string($waktuTampil) && filled($waktuTampil)) {
+        $waktuTampil = \Illuminate\Support\Carbon::parse($waktuTampil);
+    }
+
+    $statusTampil = $terbaru['status'] ?? ($terbaru['kelas'] ?? null);
+
+    $tingkatTampil = isset($terbaru['prob_berisiko'])
+        ? number_format((float) $terbaru['prob_berisiko'] * 100, 1, ',', '') . '%'
+        : ($terbaru['level_sampah'] ?? 'Belum dianalisis');
+
+    $confidenceTampil = isset($terbaru['confidence'])
+        ? number_format((float) $terbaru['confidence'], 2, ',', '')
+        : '–';
+
+    $deteksiTampil = filled($terbaru['deteksi'] ?? null)
+        ? $terbaru['deteksi']
+        : (filled($terbaru['kelas'] ?? null) ? strtoupper($terbaru['kelas']) : '–');
+@endphp
+
 @section('content')
     @include('partials.kosong', ['ada' => $terbaru])
 
@@ -17,17 +38,16 @@
             <div style="margin-top:10px">@include('partials.kamera', ['t' => $terbaru])</div>
             <p class="note">
                 Waktu pengambilan:
-                <b data-bind="waktu">{{ isset($terbaru['at']) ? $terbaru['at']->translatedFormat('j M Y, H.i') : 'Belum ada data' }}</b>
+                <b data-bind="waktu">{{ $waktuTampil ? $waktuTampil->translatedFormat('j M Y, H.i') : 'Belum ada data' }}</b>
             </p>
         </div>
 
         <div class="c">
             <h3>Hasil analisis CNN</h3>
-            <div class="row"><span>Status kondisi</span>@include('partials.badge', ['label' => $terbaru['status'] ?? null, 'bind' => 'status'])</div>
-            <div class="row"><span>Objek sampah</span><b data-bind="objek">{{ $terbaru['objek'] ?? '–' }}</b></div>
-            <div class="row"><span>Tingkat penumpukan</span><b data-bind="level-sampah-teks">{{ $terbaru['level_sampah'] ?? 'Belum dianalisis' }}</b></div>
-            <div class="row"><span>Confidence rata-rata</span><b data-bind="confidence">{{ isset($terbaru['confidence']) ? number_format($terbaru['confidence'], 2, ',', '') : '–' }}</b></div>
-            <div class="row"><span>Hasil deteksi</span><b data-bind="deteksi">{{ filled($terbaru['deteksi'] ?? null) ? $terbaru['deteksi'] : '–' }}</b></div>
+            <div class="row"><span>Status kondisi</span>@include('partials.badge', ['label' => $statusTampil, 'bind' => 'status'])</div>
+            <div class="row"><span>Tingkat penumpukan</span><b data-bind="level-sampah-teks">{{ $tingkatTampil }}</b></div>
+            <div class="row"><span>Confidence rata-rata</span><b data-bind="confidence">{{ $confidenceTampil }}</b></div>
+            <div class="row"><span>Hasil deteksi</span><b data-bind="deteksi">{{ $deteksiTampil }}</b></div>
         </div>
     </div>
 @endsection

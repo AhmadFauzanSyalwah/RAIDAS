@@ -48,10 +48,15 @@ class DeviceTokenController extends Controller
             $auth->verifyIdToken($idToken, true);
 
         } catch (FailedToVerifyToken | InvalidArgumentException $exception) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Firebase ID Token tidak valid atau sudah kedaluwarsa.',
-            ], 401);
+    Log::warning('Firebase ID Token ditolak.', [
+        'exception' => get_class($exception),
+        'error' => $exception->getMessage(),
+    ]);
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Firebase ID Token tidak valid atau sudah kedaluwarsa.',
+        ], 401);
 
         } catch (Throwable $exception) {
             Log::error('Gagal memverifikasi Firebase ID Token.', [

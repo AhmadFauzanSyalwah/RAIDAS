@@ -1,11 +1,14 @@
 <?php
+
 namespace App\Services;
+
 use App\Models\Pemantauan;
 use App\Models\StatusKondisi;
 use App\Support\Klasifikasi;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class DataPemantauan
 {
@@ -22,6 +25,49 @@ class DataPemantauan
             ->first();
 
         return $p ? $this->tampil($p) : null;
+    }
+
+    public function terbaruCnn(): ?array
+    {
+        $dasar = $this->terbaru() ?? [];
+
+        $cnn = DB::table('public.hasil_prediksi_cnn')
+            ->orderByDesc('waktu_prediksi')
+            ->orderByDesc('id_prediksi')
+            ->first();
+
+        if (! $cnn) {
+            return $dasar ?: null;
+        }
+
+        $waktuCnn = ! empty($cnn->waktu_prediksi)
+            ? Carbon::parse($cnn->waktu_prediksi)
+            : ($dasar['at'] ?? null);
+
+        $kelas = $cnn->kelas ?? null;
+        $probBerisiko = isset($cnn->prob_berisiko) ? (float) $cnn->prob_berisiko : null;
+        $confidence = isset($cnn->confidence) ? (float) $cnn->confidence : null;
+        $namaFile = $cnn->nama_file ?? null;
+
+        $baseUrl = rtrim((string) config('app.fastapi_url', env('FASTAPI_URL', 'http://127.0.0.1:8000')), '/');
+        $gambarUrl = $namaFile
+            ? $baseUrl . '/uploads/' . ltrim((string) $namaFile, '/')
+            : ($dasar['gambar'] ?? null);
+
+        return array_merge($dasar, [
+            'at' => $waktuCnn,
+            'waktu_prediksi' => $waktuCnn,
+            'detik' => $waktuCnn?->timestamp ?? ($dasar['detik'] ?? null),
+            'kelas' => $kelas,
+            'status' => $kelas ? ucfirst(strtolower((string) $kelas)) : ($dasar['status'] ?? null),
+            'prob_berisiko' => $probBerisiko,
+            'confidence' => $confidence,
+            'nama_file' => $namaFile,
+            'nama_model' => $cnn->nama_model ?? null,
+            'device_id' => $cnn->device_id ?? null,
+            'deteksi' => $kelas ? 'CNN: ' . strtoupper((string) $kelas) : ($dasar['deteksi'] ?? null),
+            'gambar' => $gambarUrl,
+        ]);
     }
 
     public function riwayat(int $jumlah): Collection
