@@ -9,7 +9,12 @@
         <div class="head">
             <h3>Riwayat pemantauan</h3>
             <div class="sw" role="group" aria-label="Filter sumber data">Sumber:
-                @foreach ([null => 'Semua', 'Otomatis' => 'Otomatis', 'Langsung' => 'Langsung'] as $nilai => $label)
+                @foreach ([
+                    null => 'Semua',
+                    'Otomatis' => 'Otomatis',
+                    'Langsung' => 'Langsung',
+                    'kamera_esp32-01' => 'Kamera CNN',
+                ] as $nilai => $label)
                     <a
                         href="{{ route('database', array_filter(['q' => $cari, 'sumber' => $nilai ?: null])) }}"
                         @if (($sumber ?: null) === ($nilai ?: null)) aria-current="true" @endif
