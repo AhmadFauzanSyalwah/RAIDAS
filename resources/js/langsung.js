@@ -1,4 +1,3 @@
-
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithCustomToken } from 'firebase/auth';
 import { getDatabase, onValue, ref } from 'firebase/database';
@@ -239,96 +238,30 @@ function tampilkanPembacaan(r) {
         el.hidden = true;
     });
 
-    teks('status-teks', k.status);
-    badge('status', k.status);
+    // Status keseluruhan, level sampah, objek, confidence, dan deteksi
+    // sengaja TIDAK diubah di sini. Nilainya berasal dari hasil CNN di
+    // database (dirender server), sedangkan Firebase hanya berisi data sensor.
 
     teks('waktu', tanggalLengkap(r.at));
     teks('jam', tanggalLengkap(r.at).slice(-5));
 
-    teks(
-        'air',
-        r.water !== null ? angka.format(r.water) : '–'
-    );
+    teks('air', r.water !== null ? angka.format(r.water) : '–');
+    teks('keruh', r.adc !== null ? angka.format(r.adc) : '–');
+    teks('lux', r.lux !== null ? angka.format(r.lux) : '–');
+    teks('jarak-sensor', r.distance !== null ? angka.format(r.distance) : '–');
+    teks('tegangan-adc', r.teganganAdc !== null ? angka.format(r.teganganAdc) : '–');
+    teks('tegangan-sensor', r.teganganSensor !== null ? angka.format(r.teganganSensor) : '–');
 
-    teks(
-        'keruh',
-        r.adc !== null ? angka.format(r.adc) : '–'
-    );
-
-    teks(
-        'lux',
-        r.lux !== null ? angka.format(r.lux) : '–'
-    );
-
-    teks(
-        'jarak-sensor',
-        r.distance !== null ? angka.format(r.distance) : '–'
-    );
-
-    teks(
-        'tegangan-adc',
-        r.teganganAdc !== null ? angka.format(r.teganganAdc) : '–'
-    );
-
-    teks(
-        'tegangan-sensor',
-        r.teganganSensor !== null
-            ? angka.format(r.teganganSensor)
-            : '–'
-    );
-
-    teks(
-        'status-air',
-        r.statusAir ?? 'Belum tersedia'
-    );
-
-    teks(
-        'status-sensor-air',
-        r.statusSensorAir ?? 'Belum tersedia'
-    );
-
-    teks(
-        'status-sensor-keruh',
-        r.statusSensorKeruh ?? 'Belum tersedia'
-    );
-
-    teks(
-        'status-cahaya',
-        r.statusCahaya ?? 'Belum tersedia'
-    );
-
-    teks(
-        'status-lampu',
-        r.statusLampu ?? 'Belum tersedia'
-    );
+    teks('status-air', r.statusAir ?? 'Belum tersedia');
+    teks('status-sensor-air', r.statusSensorAir ?? 'Belum tersedia');
+    teks('status-sensor-keruh', r.statusSensorKeruh ?? 'Belum tersedia');
+    teks('status-cahaya', r.statusCahaya ?? 'Belum tersedia');
+    teks('status-lampu', r.statusLampu ?? 'Belum tersedia');
 
     badge('level-air', k.air);
     badge('level-keruh', k.keruh);
-
-    teks(
-        'level-keruh-teks',
-        k.keruh ?? 'Belum dikalibrasi'
-    );
-
-    teks(
-        'cahaya',
-        k.cahaya ?? 'Belum tersedia'
-    );
-
-    teks(
-        'level-sampah-teks',
-        k.sampah ?? 'Belum dianalisis'
-    );
-
-    badge('level-sampah', k.sampah);
-
-    teks('objek', '–');
-    teks(
-        'objek-teks',
-        'Hasil analisis YOLO belum tersedia untuk pembacaan terakhir.'
-    );
-    teks('confidence', '–');
-    teks('deteksi', '–');
+    teks('level-keruh-teks', k.keruh ?? 'Belum dikalibrasi');
+    teks('cahaya', k.cahaya ?? 'Belum tersedia');
 
     tampilkanLed();
 

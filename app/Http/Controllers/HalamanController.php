@@ -21,18 +21,23 @@ class HalamanController extends Controller
 
     public function pratinjau(): View
     {
-        return view('pratinjau', ['terbaru' => $this->data->terbaruCnn(), 'deret' => $this->data->deret24Jam()]);
+        return view('beranda.pratinjau', [
+            'terbaru' => $this->data->terbaruCnn(),
+            'deret' => $this->data->deret24Jam(),
+        ]);
     }
 
     public function visual(): View
     {
-        return view('visual', ['terbaru' => $this->data->terbaruCnn()]);
+        return view('beranda.visual', [
+            'terbaru' => $this->data->terbaruCnn(),
+        ]);
     }
 
     public function air(): View
     {
         return view('air.ketinggian', [
-            'terbaru' => $this->data->terbaru(),
+            'terbaru' => $this->data->terbaruCnn(),
             'deret' => $this->data->deret24Jam(),
         ]);
     }
@@ -47,35 +52,45 @@ class HalamanController extends Controller
 
     public function cahaya(): View
     {
-        return view('cahaya', ['terbaru' => $this->data->terbaru()]);
+        return view('cahaya.cahaya', [
+            'terbaru' => $this->data->terbaru(),
+        ]);
     }
 
     public function led(): View
     {
-        return view('led');
+        return view('cahaya.led');
     }
 
     public function kamera(): View
     {
-        return view('kamera.visual', ['terbaru' => $this->data->terbaruCnn()]);
+        return view('kamera.visual', [
+            'terbaru' => $this->data->terbaruCnn(),
+        ]);
     }
 
     public function ambilKamera(): View
     {
-        return view('kamera.ambil', ['terbaru' => $this->data->terbaruCnn()]);
+        return view('kamera.ambil', [
+            'terbaru' => $this->data->terbaruCnn(),
+        ]);
     }
 
     public function penumpukan(): View
     {
-        return view('kamera.penumpukan', ['terbaru' => $this->data->terbaruCnn()]);
+        return view('kamera.penumpukan', [
+            'terbaru' => $this->data->terbaruCnn(),
+        ]);
     }
 
     public function peringatan(): View
     {
-        return view('peringatan', ['peringatan' => $this->data->peringatan()]);
+        return view('beranda.peringatan', [
+            'peringatan' => $this->data->peringatan(),
+        ]);
     }
 
-    public function database(Request $request): View
+    public function riwayat(Request $request): View
     {
         $cari = trim((string) $request->query('q'));
 

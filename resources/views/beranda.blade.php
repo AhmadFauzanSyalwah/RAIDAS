@@ -161,7 +161,7 @@
         <div class="head">
             <h3>Riwayat aktivitas</h3>
 
-            <a class="btn d" href="{{ route('database') }}">
+            <a class="btn d" href="{{ route('riwayat') }}">
                 Lihat Selengkapnya
             </a>
         </div>

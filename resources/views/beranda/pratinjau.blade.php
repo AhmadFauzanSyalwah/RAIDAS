@@ -1,28 +1,35 @@
-@extends('layouts.app', ['bagian' => 'beranda', 'judul' => 'Pratinjau Visual', 'ket' => 'Kondisi saluran drainase '.config('raidas.lokasi')])
+@extends('layouts.app', [
+    'bagian' => 'beranda',
+    'judul' => 'Pratinjau Visual',
+    'ket' => 'Kondisi saluran drainase ' . (config('raidas.lokasi') ?? '')
+])
 @use('App\Support\Klasifikasi')
 
 @php
-    $kelasCnn = $terbaru['kelas'] ?? null;
+    $dataTerbaru = is_array($terbaru ?? null) ? $terbaru : [];
+    $dataDeret = $deret ?? collect();
+
+    $kelasCnn = $dataTerbaru['kelas'] ?? null;
     $labelKelas = filled($kelasCnn) ? strtoupper((string) $kelasCnn) : null;
 
-    $tingkatTampil = isset($terbaru['prob_berisiko'])
-        ? number_format((float) $terbaru['prob_berisiko'] * 100, 1, ',', '') . '%'
-        : ($terbaru['level_sampah'] ?? 'Belum dianalisis');
+    $tingkatTampil = (isset($dataTerbaru['prob_berisiko']) && is_numeric($dataTerbaru['prob_berisiko']))
+        ? number_format((float) $dataTerbaru['prob_berisiko'] * 100, 1, ',', '') . '%'
+        : ($dataTerbaru['level_sampah'] ?? 'Belum dianalisis');
 
-    $confidenceTampil = isset($terbaru['confidence'])
-        ? number_format((float) $terbaru['confidence'] * (abs((float) $terbaru['confidence']) <= 1 ? 100 : 1), 1, ',', '') . '%'
+    $confidenceTampil = (isset($dataTerbaru['confidence']) && is_numeric($dataTerbaru['confidence']))
+        ? number_format((float) $dataTerbaru['confidence'] * (abs((float) $dataTerbaru['confidence']) <= 1 ? 100 : 1), 1, ',', '') . '%'
         : '–';
 
-    $badgeSampah = $labelKelas ?? ($terbaru['level_sampah'] ?? null);
+    $badgeSampah = $labelKelas ?? ($dataTerbaru['level_sampah'] ?? null);
 @endphp
 
 @section('content')
-    @include('partials.kosong', ['ada' => $terbaru])
+    @include('partials.kosong', ['ada' => $dataTerbaru ?: null])
     <div class="g g2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start">
         <div class="stack">
             <div class="c p">
                 <h3>Ketinggian dan kekeruhan air, 24 jam terakhir</h3>
-                @include('partials.grafik', ['deret' => $deret])
+                @include('partials.grafik', ['deret' => $dataDeret])
             </div>
             <div class="c p">
                 <h3>Tingkat penumpukan sampah</h3>
@@ -36,21 +43,42 @@
                         @endif
                     </span>
                 </div>
-                <div class="row"><span>Ketinggian air</span><b><span data-bind="air">{{ Klasifikasi::angka($terbaru['air'] ?? null) }}</span> cm</b></div>
-                <div class="row"><span>Kekeruhan air</span><b><span data-bind="keruh">{{ Klasifikasi::angka($terbaru['keruh'] ?? null) }}</span> NTU (<span data-bind="level-keruh-teks">{{ $terbaru['level_keruh'] ?? '–' }}</span>)</b></div>
-                <div class="row"><span>Pencahayaan</span><b data-bind="cahaya">{{ $terbaru['cahaya'] ?? '–' }}</b></div>
+                <div class="row">
+                    <span>Ketinggian air</span>
+                    <b><span data-bind="air">{{ Klasifikasi::angka($dataTerbaru['air'] ?? null) }}</span> cm</b>
+                </div>
+                <div class="row">
+                    <span>Kekeruhan air</span>
+                    <b>
+                        <span data-bind="keruh">{{ Klasifikasi::angka($dataTerbaru['keruh'] ?? null) }}</span> NTU
+                        (<span data-bind="level-keruh-teks">{{ $dataTerbaru['level_keruh'] ?? '–' }}</span>)
+                    </b>
+                </div>
+                <div class="row">
+                    <span>Pencahayaan</span>
+                    <b data-bind="cahaya">{{ $dataTerbaru['cahaya'] ?? '–' }}</b>
+                </div>
             </div>
         </div>
         <div class="c p">
             <div class="head">
                 <h3>Gambar kondisi saluran (terbaru)</h3>
-                @include('partials.badge', ['label' => $terbaru['status'] ?? null, 'bind' => 'status'])
+                @include('partials.badge', ['label' => $dataTerbaru['status'] ?? null, 'bind' => 'status'])
             </div>
-            @include('partials.kamera', ['t' => $terbaru])
+            @include('partials.kamera', ['t' => $dataTerbaru])
             <div class="mini" style="margin-top:12px">
-                <div><div class="s">Status kondisi</div>@include('partials.badge', ['label' => $terbaru['status'] ?? null, 'bind' => 'status'])</div>
-                <div><div class="s">Confidence CNN</div><b style="font-size:13px" data-bind="confidence">{{ $confidenceTampil }}</b></div>
-                <div><div class="s">Prediksi CNN</div>@include('partials.badge', ['label' => $badgeSampah, 'bind' => 'level-sampah'])</div>
+                <div>
+                    <div class="s">Status kondisi</div>
+                    @include('partials.badge', ['label' => $dataTerbaru['status'] ?? null, 'bind' => 'status'])
+                </div>
+                <div>
+                    <div class="s">Confidence CNN</div>
+                    <b style="font-size:13px" data-bind="confidence">{{ $confidenceTampil }}</b>
+                </div>
+                <div>
+                    <div class="s">Prediksi CNN</div>
+                    @include('partials.badge', ['label' => $badgeSampah, 'bind' => 'level-sampah'])
+                </div>
             </div>
         </div>
     </div>

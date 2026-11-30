@@ -26,4 +26,9 @@ return [
         'sampah' => ['sedang' => 15, 'banyak' => 40],
         'gelap_lux' => 50,
     ],
+
+    'fastapi' => [
+        'base_url' => rtrim(env('FASTAPI_BASE_URL', 'http://192.168.100.25:8000'), '/'),
+        'timeout'  => (int) env('FASTAPI_TIMEOUT', 10),
+    ],
 ];
