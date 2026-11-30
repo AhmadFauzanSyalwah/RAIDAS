@@ -1,5 +1,5 @@
 @extends('layouts.app', [
-    'bagian' => 'database',
+    'bagian' => 'riwayat',
     'judul' => 'Waktu Pencatatan',
     'ket' => 'Waktu pengambilan data di lapangan, waktu penerimaan server, dan selisih sinkronisasi'
 ])
@@ -15,7 +15,7 @@
     <div class="c" style="margin-top:16px">
         <div class="head">
             <h3>Log waktu pencatatan data</h3>
-            <a class="btn d" href="{{ route('database') }}">Lihat Riwayat Pemantauan</a>
+            <a class="btn d" href="{{ route('riwayat') }}">Lihat Riwayat Pemantauan</a>
         </div>
 
         @if ($riwayat->count())

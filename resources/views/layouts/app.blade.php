@@ -26,7 +26,7 @@
         ['air', 'Air', 'drop', ['air', 'air.kekeruhan']],
         ['cahaya', 'Cahaya', 'bulb', ['cahaya', 'led']],
         ['kamera', 'Kamera', 'cam', ['kamera', 'kamera.ambil', 'kamera.penumpukan']],
-        ['database', 'Riwayat', 'clock', ['database', 'database.waktu']],
+        ['riwayat', 'Riwayat', 'clock', ['riwayat', 'riwayat.waktu']],
         ['perangkat', 'Perangkat', 'iot', ['perangkat', 'perangkat.konektivitas']],
         ['pengaturan', 'Pengaturan', 'set', ['pengaturan', 'pengaturan.pengguna']],
     ];
@@ -56,9 +56,9 @@
             ['Penumpukan Sampah', route('kamera.penumpukan'), 'kamera.penumpukan'],
         ],
 
-        'database' => [
-            ['Riwayat Pemantauan', route('database'), 'database'],
-            ['Waktu Pencatatan', route('database.waktu'), 'database.waktu'],
+        'riwayat' => [
+            ['Riwayat Pemantauan', route('riwayat'), 'riwayat'],
+            ['Waktu Pencatatan', route('riwayat.waktu'), 'riwayat.waktu'],
         ],
 
         'perangkat' => [
@@ -175,7 +175,7 @@
 
                 <form
                     class="srch"
-                    action="{{ route('database') }}"
+                    action="{{ route('riwayat') }}"
                     method="get"
                     role="search"
                 >

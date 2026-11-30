@@ -20,19 +20,19 @@ class HalamanController extends Controller
     }
 
     public function pratinjau(): View
-        {
-            return view('pratinjau', ['terbaru' => $this->data->terbaruCnn(), 'deret' => $this->data->deret24Jam()]);
-        }
+    {
+        return view('pratinjau', ['terbaru' => $this->data->terbaruCnn(), 'deret' => $this->data->deret24Jam()]);
+    }
 
     public function visual(): View
-        {
-            return view('visual', ['terbaru' => $this->data->terbaruCnn()]);
-        }
+    {
+        return view('visual', ['terbaru' => $this->data->terbaruCnn()]);
+    }
 
     public function air(): View
     {
         return view('air.ketinggian', [
-            'terbaru' => $this->data->terbaruCnn(),
+            'terbaru' => $this->data->terbaru(),
             'deret' => $this->data->deret24Jam(),
         ]);
     }

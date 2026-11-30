@@ -1,5 +1,5 @@
 @extends('layouts.app', [
-    'bagian' => 'database',
+    'bagian' => 'riwayat',
     'judul' => 'Riwayat Pemantauan',
     'ket' => 'Catatan data sensor, analisis CNN, dan status kondisi saluran drainase'
 ])
@@ -11,7 +11,7 @@
             <div class="sw" role="group" aria-label="Filter sumber data">Sumber:
                 @foreach ([null => 'Semua', 'Otomatis' => 'Otomatis', 'Langsung' => 'Langsung'] as $nilai => $label)
                     <a
-                        href="{{ route('database', array_filter(['q' => $cari, 'sumber' => $nilai ?: null])) }}"
+                        href="{{ route('riwayat', array_filter(['q' => $cari, 'sumber' => $nilai ?: null])) }}"
                         @if (($sumber ?: null) === ($nilai ?: null)) aria-current="true" @endif
                     >{{ $label }}</a>
                 @endforeach
@@ -21,7 +21,7 @@
         @if ($cari !== '')
             <p class="note" role="status" style="margin:0 0 8px">
                 Hasil untuk "{{ $cari }}".
-                <a href="{{ route('database', array_filter(['sumber' => $sumber])) }}">Hapus pencarian</a>
+                <a href="{{ route('riwayat', array_filter(['sumber' => $sumber])) }}">Hapus pencarian</a>
             </p>
         @endif
 

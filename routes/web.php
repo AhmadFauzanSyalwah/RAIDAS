@@ -27,8 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/cahaya/led', [HalamanController::class, 'led'])->name('led');
     Route::get('/kamera', [HalamanController::class, 'kamera'])->name('kamera');
     Route::get('/kamera/ambil', [HalamanController::class, 'ambilKamera'])->name('kamera.ambil');
-    Route::get('/database', [HalamanController::class, 'database'])->name('database');
-    Route::get('/database/waktu-pencatatan', [HalamanController::class, 'waktuPencatatan'])->name('database.waktu');
+    Route::get('/riwayat', [HalamanController::class, 'database'])->name('riwayat');
+    Route::get('/riwayat/waktu-pencatatan', [HalamanController::class, 'waktuPencatatan'])->name('riwayat.waktu');
     Route::get('/perangkat', [HalamanController::class, 'perangkat'])->name('perangkat');
     Route::get('/perangkat/konektivitas', [HalamanController::class, 'konektivitas'])->name('perangkat.konektivitas');
     Route::get('/pengaturan', [HalamanController::class, 'pengaturan'])->name('pengaturan');
