@@ -6,6 +6,7 @@ import 'package:raidas_mobile/models/notif_item.dart';
 import 'package:raidas_mobile/theme/app_theme.dart';
 import 'package:raidas_mobile/widgets/level_badge.dart';
 import 'package:raidas_mobile/widgets/raidas_app_bar.dart';
+import 'package:raidas_mobile/pages/detail_page.dart';
 
 class NotifListPage extends StatefulWidget {
   const NotifListPage({super.key});
@@ -50,8 +51,7 @@ class _NotifListPageState extends State<NotifListPage> {
             (tinggiMap['status_air'] ?? 'TIDAK_VALID').toString();
 
         statusSensorAir =
-            (tinggiMap['status_sensor'] ?? 'TIDAK_VALID')
-                .toString();
+            (tinggiMap['status_sensor'] ?? 'TIDAK_VALID').toString();
       }
 
       // Kekeruhan air
@@ -62,8 +62,7 @@ class _NotifListPageState extends State<NotifListPage> {
             -1;
 
         statusSensorKeruh =
-            (keruhMap['status_sensor'] ?? 'TIDAK_VALID')
-                .toString();
+            (keruhMap['status_sensor'] ?? 'TIDAK_VALID').toString();
       }
 
       // Pencahayaan
@@ -75,7 +74,10 @@ class _NotifListPageState extends State<NotifListPage> {
       }
     }
 
-    // Format data
+    // ==========================================
+    // FORMAT DATA SENSOR
+    // ==========================================
+
     if (tinggi >= 0) {
       tinggiStr = '${tinggi.toStringAsFixed(1)} cm';
     }
@@ -88,7 +90,10 @@ class _NotifListPageState extends State<NotifListPage> {
       cahayaStr = '${cahaya.toStringAsFixed(1)} Lux';
     }
 
-    // Validasi sensor
+    // ==========================================
+    // VALIDASI SENSOR
+    // ==========================================
+
     final bool airValid =
         statusSensorAir.toUpperCase() == 'NORMAL' ||
         statusSensorAir.toUpperCase() == 'VALID';
@@ -132,148 +137,18 @@ class _NotifListPageState extends State<NotifListPage> {
       }
     }
 
-    final now = TimeOfDay.now();
-
-    final timeStr =
-        '${now.hour.toString().padLeft(2, '0')}.'
-        '${now.minute.toString().padLeft(2, '0')}';
+    // Waktu saat data Firebase diterima
+    final DateTime waktuSekarang = DateTime.now();
 
     return NotifItem(
       level: level,
       headline: headline,
       desc: desc,
-      time: timeStr,
+      waktu: waktuSekarang,
       tinggi: tinggiStr,
       keruh: keruhStr,
       sampah: 'Tidak diketahui',
       cahaya: cahayaStr,
-      waktuAmbil: '$timeStr.00',
-    );
-  }
-
-  // ==========================================
-  // RINCIAN NOTIFIKASI
-  // ==========================================
-
-  void _showDetail(BuildContext context, NotifItem item) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(24),
-            ),
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Center(
-                  child: Container(
-                    width: 45,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                Text(
-                  'Rincian Notifikasi',
-                  style: mont(22, c: C.navy),
-                ),
-
-                const SizedBox(height: 16),
-
-                LevelBadge(item.level),
-
-                const SizedBox(height: 12),
-
-                Text(
-                  item.title,
-                  style: inter(
-                    17,
-                    w: FontWeight.w700,
-                    c: C.navy,
-                  ),
-                ),
-
-                const SizedBox(height: 6),
-
-                Text(
-                  item.desc,
-                  style: inter(14, c: C.mu),
-                ),
-
-                const SizedBox(height: 18),
-
-                const Divider(),
-
-                _detailRow('Waktu', item.time),
-                _detailRow('Ketinggian Air', item.tinggi),
-                _detailRow('Kekeruhan Air', item.keruh),
-                _detailRow('Pencahayaan', item.cahaya),
-                _detailRow('Data Sampah', item.sampah),
-
-                const SizedBox(height: 20),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: C.navy,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 14,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: const Text('Tutup'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  // Baris informasi rincian
-  Widget _detailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: inter(14, c: C.mu),
-            ),
-          ),
-          Text(
-            value,
-            style: inter(
-              14,
-              w: FontWeight.w600,
-              c: C.navy,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -344,6 +219,7 @@ class _NotifListPageState extends State<NotifListPage> {
 
               const SizedBox(height: 14),
 
+              // FILTER NOTIFIKASI
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -381,19 +257,26 @@ class _NotifListPageState extends State<NotifListPage> {
                   ),
                 ),
 
+              // DAFTAR NOTIFIKASI
               for (final n in shown)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _NotifTile(
                     item: n,
                     onTap: () {
-                      _showDetail(context, n);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DetailPage(item: n),
+                        ),
+                      );
                     },
                   ),
                 ),
 
               const SizedBox(height: 12),
 
+              // TOMBOL DASHBOARD WEBSITE
               OutlinedButton.icon(
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -501,14 +384,13 @@ class _StatusCard extends StatelessWidget {
                     c: Colors.white.withAlpha(217),
                   ),
                 ),
-
                 Text(
                   level.label,
                   style: mont(28, c: Colors.white),
                 ),
-
                 Text(
-                  'Diperbarui hari ini, ${item?.time ?? '-'}',
+                  'Diperbarui ${item?.tanggal ?? '-'}, '
+                  '${item?.time ?? '-'}',
                   style: inter(
                     12,
                     c: Colors.white.withAlpha(217),
@@ -517,7 +399,6 @@ class _StatusCard extends StatelessWidget {
               ],
             ),
           ),
-
           Icon(
             level == Level.aman
                 ? Icons.check
