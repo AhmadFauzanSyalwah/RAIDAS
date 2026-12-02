@@ -9,8 +9,7 @@ return [
     |
     | This file is for storing the credentials for third party services such
     | as Resend, Postmark, AWS, and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
+    | location for various service credentials.
     |
     */
 
@@ -35,8 +34,14 @@ return [
         ],
     ],
 
+    // Konfigurasi FastAPI Sistem Cerdas
     'fastapi' => [
         'url' => env('FASTAPI_URL', 'http://127.0.0.1:8000'),
+    ],
+
+    // Autentikasi komunikasi Laptop SC ke Laravel
+    'raidas_sc' => [
+        'api_key' => env('RAIDAS_SC_API_KEY'),
     ],
 
 ];

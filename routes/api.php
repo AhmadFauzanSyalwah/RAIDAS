@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DeviceTokenController;
+use App\Http\Controllers\Api\HasilKlasifikasiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/test', function () {
@@ -19,3 +20,8 @@ Route::post('/device-tokens', [DeviceTokenController::class, 'store'])
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['firebase.auth', 'throttle:60,1'])
     ->name('api.dashboard');
+
+// API Penerimaan Hasil Klasifikasi CNN
+Route::post('/hasil-klasifikasi', [HasilKlasifikasiController::class, 'store'])
+    ->middleware('throttle:60,1')
+    ->name('api.hasil-klasifikasi.store');
