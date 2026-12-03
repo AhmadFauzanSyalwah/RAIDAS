@@ -10,12 +10,13 @@ class BarisRincian extends StatelessWidget {
     required this.nilai,
   });
 
-  static const Color navy = Color(0xFF142D59);
+  static const Color navy = Color(0xFF00007A);
+  static const Color muted = Color(0xFF5B6192);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.only(bottom: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -23,19 +24,20 @@ class BarisRincian extends StatelessWidget {
             child: Text(
               label,
               style: const TextStyle(
-                color: Colors.black54,
-                fontSize: 13,
+                color: muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Flexible(
             child: Text(
               nilai,
               textAlign: TextAlign.end,
               style: const TextStyle(
                 color: navy,
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
             ),

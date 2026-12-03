@@ -12,21 +12,29 @@ class KartuRiwayatAktivitas extends StatelessWidget {
     required this.formatNilai,
   });
 
-  static const Color navy = Color(0xFF142D59);
-  static const Color blue = Color(0xFF2456A6);
+  static const Color navy = Color(0xFF00007A);
+  static const Color blue = Color(0xFF0000CC);
+  static const Color muted = Color(0xFF5B6192);
 
   @override
   Widget build(BuildContext context) {
+    final daftarRiwayat = riwayat.take(6).toList();
+
     return Card(
-      elevation: 1,
+      margin: EdgeInsets.zero,
+      elevation: 2,
+      shadowColor: navy.withValues(alpha: 0.07),
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xFFE5EAF3)),
+        side: const BorderSide(
+          color: Color(0xFFE5EAF3),
+        ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
@@ -35,55 +43,133 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                     'Pemantauan terbaru',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
+                      fontSize: 15,
                       color: navy,
                     ),
                   ),
                 ),
-                Text(
-                  '${riwayat.length} data',
-                  style: const TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEEF0FA),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${riwayat.length} data',
+                    style: const TextStyle(
+                      color: navy,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
             ),
-            const Divider(height: 22),
-            if (riwayat.isEmpty)
+            const SizedBox(height: 12),
+            const Divider(
+              height: 1,
+              color: Color(0xFFE5EAF3),
+            ),
+            const SizedBox(height: 8),
+            if (daftarRiwayat.isEmpty)
               const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text(
-                  'Belum ada riwayat pemantauan.',
+                padding: EdgeInsets.symmetric(vertical: 18),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.history_rounded,
+                        size: 30,
+                        color: muted,
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        'Belum ada riwayat pemantauan.',
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               )
             else
-              ...riwayat.take(6).map((item) {
+              ...daftarRiwayat.asMap().entries.map((entry) {
+                final index = entry.key;
+                final item = entry.value;
+
                 final baris = item is Map
                     ? Map<String, dynamic>.from(item)
                     : <String, dynamic>{};
 
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFE8EEF9),
-                    child: Icon(
-                      Icons.history,
-                      color: blue,
-                    ),
+                return TweenAnimationBuilder<double>(
+                  key: ValueKey(index),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: Duration(
+                    milliseconds: 300 + (index * 70),
                   ),
-                  title: Text(
-                    formatNilai(baris['status']),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, animation, child) {
+                    return Opacity(
+                      opacity: animation,
+                      child: Transform.translate(
+                        offset: Offset(0, 8 * (1 - animation)),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: Column(
+                    children: [
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        minLeadingWidth: 42,
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEEF0FA),
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: const Icon(
+                            Icons.history_rounded,
+                            color: blue,
+                            size: 21,
+                          ),
+                        ),
+                        title: Text(
+                          formatNilai(baris['status']),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            color: navy,
+                          ),
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            formatWaktu(
+                              baris['at'] ?? baris['waktu_prediksi'],
+                            ),
+                            style: const TextStyle(
+                              color: muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                        dense: true,
+                      ),
+                      if (index != daftarRiwayat.length - 1)
+                        const Divider(
+                          height: 1,
+                          indent: 52,
+                          color: Color(0xFFEFF1F7),
+                        ),
+                    ],
                   ),
-                  subtitle: Text(
-                    formatWaktu(
-                      baris['at'] ?? baris['waktu_prediksi'],
-                    ),
-                  ),
-                  dense: true,
                 );
               }),
           ],

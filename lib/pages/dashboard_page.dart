@@ -25,8 +25,9 @@ class _DashboardPageState extends State<DashboardPage> {
   DateTime? _waktuPembaruan;
   bool _isRefreshing = false;
 
-  static const Color navy = Color(0xFF142D59);
-  static const Color background = Color(0xFFF3F6FC);
+  static const Color navy = Color(0xFF00007A);
+  static const Color background = Color(0xFFEEF0FA);
+  static const Color muted = Color(0xFF5B6192);
 
   @override
   void initState() {
@@ -172,9 +173,12 @@ class _DashboardPageState extends State<DashboardPage> {
         : null;
 
     return RefreshIndicator(
+      color: navy,
+      backgroundColor: Colors.white,
       onRefresh: _refreshDashboard,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+        physics: const AlwaysScrollableScrollPhysics(),
         children: [
           KartuStatusSaluran(status: status),
           BagianPembaruanDashboard(
@@ -216,69 +220,111 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  // Tampilan loading disamakan dengan Visual Terkini.
+  Widget _tampilanMemuat() {
+    return const Center(
+      child: CircularProgressIndicator(
+        color: navy,
+      ),
+    );
+  }
+
+  // Tampilan error disamakan dengan Visual Terkini.
+  Widget _tampilanError(Object error) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                color: navy.withValues(alpha: 0.07),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.cloud_off_outlined,
+                size: 38,
+                color: navy,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Gagal mengambil data Dashboard',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: navy,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              error.toString(),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                color: muted,
+              ),
+            ),
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              onPressed: _refreshDashboard,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: navy,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: navy,
+        backgroundColor: navy,
+        foregroundColor: Colors.white,
         elevation: 0,
         title: const Text(
           'Dashboard RAIDAS',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         actions: [
           IconButton(
             onPressed: _refreshDashboard,
-            icon: const Icon(Icons.refresh),
             tooltip: 'Muat ulang',
+            icon: const Icon(Icons.refresh_rounded),
           ),
+          const SizedBox(width: 6),
         ],
       ),
       body: FutureBuilder<Map<String, dynamic>>(
         future: _dashboardFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return _tampilanMemuat();
           }
 
           if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      color: Colors.red,
-                      size: 48,
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Gagal mengambil data Dashboard',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${snapshot.error}',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: _refreshDashboard,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Coba Lagi'),
-                    ),
-                  ],
-                ),
-              ),
-            );
+            return _tampilanError(snapshot.error!);
           }
 
           return _tampilanDashboard(snapshot.data ?? {});

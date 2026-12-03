@@ -24,33 +24,53 @@ class KartuCNN extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final warnaStatus =
+        dataBaru ? const Color(0xFF008A50) : const Color(0xFFB7791F);
+
+    final ikonStatus =
+        dataBaru ? Icons.fiber_new_rounded : Icons.history_rounded;
+
     return KartuSensor(
-      ikon: Icons.delete_outline,
+      ikon: Icons.delete_outline_rounded,
       judul: 'Penumpukan sampah',
       nilai: sampah,
       satuan: '',
       rincian: [
-        Row(
-          children: [
-            Icon(
-              dataBaru ? Icons.fiber_new : Icons.check_circle_outline,
-              size: 16,
-              color: dataBaru ? Colors.green : Colors.orange,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              dataBaru
-                  ? 'Hasil CNN baru terdeteksi'
-                  : 'Menggunakan hasil CNN terakhir',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: dataBaru ? Colors.green : Colors.orange,
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeInOut,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 11,
+            vertical: 9,
+          ),
+          decoration: BoxDecoration(
+            color: warnaStatus.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                ikonStatus,
+                size: 18,
+                color: warnaStatus,
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  dataBaru
+                      ? 'Hasil CNN baru terdeteksi'
+                      : 'Menggunakan hasil CNN terakhir',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: warnaStatus,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         if (confidence != null)
           BarisRincian(
             label: 'Confidence CNN',

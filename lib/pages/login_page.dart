@@ -17,6 +17,7 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _pass = TextEditingController();
 
   bool _isLoading = false;
+  bool _isPasswordVisible = false;
 
   @override
   void dispose() {
@@ -44,7 +45,9 @@ class _LoginPageState extends State<LoginPage> {
         email: _email.text.trim(),
         password: _pass.text,
       );
-        await MessagingService().registerCurrentDevice();
+
+      await MessagingService().registerCurrentDevice();
+
       if (!mounted) return;
 
       Navigator.of(context).pushReplacement(
@@ -146,7 +149,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Masuk untuk menerima notifikasi peringatan dini saluran drainase.',
+                  'Masuk untuk melihat kondisi saluran drainase.',
                   style: inter(
                     15,
                     c: Colors.white.withAlpha(217),
@@ -212,11 +215,28 @@ class _LoginPageState extends State<LoginPage> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: _pass,
-                        obscureText: true,
+                        obscureText: !_isPasswordVisible,
                         onSubmitted: (_) {
                           if (!_isLoading) _masuk();
                         },
-                        decoration: _dec('Kata sandi'),
+                        decoration: _dec('Kata sandi').copyWith(
+                          suffixIcon: IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _isPasswordVisible = !_isPasswordVisible;
+                              });
+                            },
+                            icon: Icon(
+                              _isPasswordVisible
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              color: const Color(0xFF5B6192),
+                            ),
+                            tooltip: _isPasswordVisible
+                                ? 'Sembunyikan kata sandi'
+                                : 'Lihat kata sandi',
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 26),
                       SizedBox(

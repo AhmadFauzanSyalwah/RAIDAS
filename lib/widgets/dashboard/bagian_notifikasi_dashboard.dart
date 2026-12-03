@@ -137,40 +137,41 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
       stream: ref.onValue,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SizedBox(
-            height: 100,
-            child: Center(
-              child: CircularProgressIndicator(),
+          return Container(
+            height: 110,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const CircularProgressIndicator(
+              color: C.navy,
+              strokeWidth: 2.5,
             ),
           );
         }
 
         if (snapshot.hasError) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text('Gagal mengambil notifikasi: ${snapshot.error}'),
+          return _pesanStatus(
+            icon: Icons.cloud_off_rounded,
+            pesan: 'Gagal mengambil notifikasi: ${snapshot.error}',
+            warna: Colors.red,
           );
         }
 
         if (!snapshot.hasData || snapshot.data!.snapshot.value == null) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text(
-              'Menunggu data dari alat sensor...',
-              style: inter(14, c: C.mu),
-            ),
+          return _pesanStatus(
+            icon: Icons.sensors_off_rounded,
+            pesan: 'Menunggu data dari alat sensor...',
           );
         }
 
         final rawData = snapshot.data!.snapshot.value;
 
         if (rawData is! Map) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text(
-              'Format data Firebase tidak sesuai.',
-              style: inter(14, c: C.mu),
-            ),
+          return _pesanStatus(
+            icon: Icons.warning_amber_rounded,
+            pesan: 'Format data Firebase tidak sesuai.',
           );
         }
 
@@ -197,36 +198,53 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
             Text(
               'Hari ini',
               style: inter(
                 13,
-                w: FontWeight.w600,
+                w: FontWeight.w700,
                 c: C.mu,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 11),
             if (shown.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 32),
-                child: Center(
-                  child: Text(
-                    'Belum ada notifikasi.',
-                    style: inter(14, c: C.mu),
-                  ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 30),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.notifications_none_rounded,
+                      size: 34,
+                      color: C.mu.withValues(alpha: 0.55),
+                    ),
+                    const SizedBox(height: 9),
+                    Text(
+                      'Belum ada notifikasi.',
+                      style: inter(
+                        13,
+                        w: FontWeight.w500,
+                        c: C.mu,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            for (final item in shown)
+            for (int i = 0; i < shown.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: _NotifTile(
-                  item: item,
+                  item: shown[i],
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => DetailPage(item: item),
+                        builder: (_) => DetailPage(item: shown[i]),
                       ),
                     );
                   },
@@ -235,6 +253,36 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
           ],
         );
       },
+    );
+  }
+
+  Widget _pesanStatus({
+    required IconData icon,
+    required String pesan,
+    Color warna = C.mu,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 20,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: warna, size: 23),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              pesan,
+              style: inter(13, c: warna),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -247,7 +295,7 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
         label: Text(
           label,
           style: inter(
-            14,
+            13,
             w: FontWeight.w600,
             c: selected ? Colors.white : C.navy,
           ),
@@ -261,8 +309,16 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
         showCheckmark: false,
         selectedColor: C.navy,
         backgroundColor: Colors.white,
-        side: const BorderSide(color: C.bd),
-        shape: const StadiumBorder(),
+        side: BorderSide(
+          color: selected ? C.navy : C.bd,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(30),
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: 5,
+        ),
       ),
     );
   }
@@ -279,66 +335,120 @@ class _NotifTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      elevation: 1.5,
-      shadowColor: const Color(0x2600003C),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 12 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: Material(
+        color: Colors.white,
+        elevation: 1,
+        shadowColor: const Color(0x2600003C),
         borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: CircleAvatar(
-                  radius: 6,
-                  backgroundColor: item.level.dot,
-                ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: C.bd.withValues(alpha: 0.65),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      style: inter(
-                        14,
-                        w: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      item.desc,
-                      style: inter(13, c: C.mu),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        LevelBadge(item.level),
-                        const SizedBox(width: 8),
-                        Text(
-                          item.time,
-                          style: inter(13, c: C.mu),
+            ),
+            padding: const EdgeInsets.all(15),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 4,
+                  height: 62,
+                  decoration: BoxDecoration(
+                    color: item.level.dot,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        style: inter(
+                          14,
+                          w: FontWeight.w700,
+                          c: C.navy2,
                         ),
-                      ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        item.desc,
+                        style: inter(
+                          12,
+                          c: C.mu,
+                        ),
+                      ),
+                      const SizedBox(height: 11),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 9,
+                        runSpacing: 6,
+                        children: [
+                          LevelBadge(item.level),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.access_time_rounded,
+                                size: 13,
+                                color: C.mu,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                item.time,
+                                style: inter(
+                                  11,
+                                  w: FontWeight.w500,
+                                  c: C.mu,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Column(
+                  children: [
+                    if (!item.read)
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: C.blue,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    const SizedBox(height: 14),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 21,
+                      color: C.mu.withValues(alpha: 0.7),
                     ),
                   ],
                 ),
-              ),
-              if (!item.read)
-                const Padding(
-                  padding: EdgeInsets.only(left: 8, top: 2),
-                  child: CircleAvatar(
-                    radius: 4,
-                    backgroundColor: C.blue,
-                  ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
