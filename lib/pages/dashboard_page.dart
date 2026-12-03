@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
 import '../services/dashboard_service.dart';
+import '../widgets/dashboard/bagian_judul.dart';
+import '../widgets/dashboard/kartu_sensor.dart';
+import '../widgets/dashboard/baris_rincian.dart';
+import '../widgets/dashboard/kartu_pembaruan.dart';
+import '../widgets/dashboard/kartu_status_saluran.dart';
+import '../widgets/dashboard/kartu_riwayat_aktivitas.dart';
+import '../widgets/dashboard/kartu_cnn.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -11,8 +18,14 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   late Future<Map<String, dynamic>> _dashboardFuture;
 
+  String? _cnnTimestampTerakhir;
+  bool _cnnDataBaru = false;
+  bool _cnnSudahDiterima = false;
+
+  DateTime? _waktuPembaruan;
+  bool _isRefreshing = false;
+
   static const Color navy = Color(0xFF142D59);
-  static const Color blue = Color(0xFF2456A6);
   static const Color background = Color(0xFFF3F6FC);
 
   @override
@@ -22,16 +35,64 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _muatDashboard() {
-    _dashboardFuture = DashboardService().getDashboard();
+    _dashboardFuture = DashboardService().getDashboard().then((data) {
+      _periksaPerubahanCNN(data);
+      _waktuPembaruan = DateTime.now();
+      return data;
+    });
+  }
+
+  String? _ambilIdentitasCNN(Map<String, dynamic> data) {
+    final rawTerbaru = data['terbaru'];
+
+    if (rawTerbaru is! Map) return null;
+
+    final terbaru = Map<String, dynamic>.from(rawTerbaru);
+    final waktu = terbaru['waktu_prediksi'] ?? terbaru['at'];
+
+    if (waktu == null) return null;
+
+    return waktu.toString();
+  }
+
+  void _periksaPerubahanCNN(Map<String, dynamic> data) {
+    final identitasCNN = _ambilIdentitasCNN(data);
+
+    if (identitasCNN == null) return;
+
+    if (!_cnnSudahDiterima) {
+      _cnnTimestampTerakhir = identitasCNN;
+      _cnnSudahDiterima = true;
+      _cnnDataBaru = false;
+    } else if (identitasCNN != _cnnTimestampTerakhir) {
+      _cnnTimestampTerakhir = identitasCNN;
+      _cnnDataBaru = true;
+    } else {
+      _cnnDataBaru = false;
+    }
   }
 
   Future<void> _refreshDashboard() async {
-    setState(_muatDashboard);
+    if (!mounted || _isRefreshing) return;
+
+    _isRefreshing = true;
 
     try {
+      final futureBaru = DashboardService().getDashboard();
+
+      setState(() {
+        _dashboardFuture = futureBaru.then((data) {
+          _periksaPerubahanCNN(data);
+          _waktuPembaruan = DateTime.now();
+          return data;
+        });
+      });
+
       await _dashboardFuture;
     } catch (_) {
       // Error ditampilkan oleh FutureBuilder.
+    } finally {
+      _isRefreshing = false;
     }
   }
 
@@ -85,115 +146,6 @@ class _DashboardPageState extends State<DashboardPage> {
     return '${hasil.toStringAsFixed(1).replaceAll('.', ',')}%';
   }
 
-  Widget _kartuSensor({
-    required IconData ikon,
-    required String judul,
-    required String nilai,
-    required String satuan,
-    required List<Widget> rincian,
-  }) {
-    return Card(
-      elevation: 1,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xFFE5EAF3)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(ikon, color: blue, size: 25),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    judul,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: navy,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            RichText(
-              text: TextSpan(
-                style: const TextStyle(
-                  color: navy,
-                  fontSize: 27,
-                  fontWeight: FontWeight.bold,
-                ),
-                children: [
-                  TextSpan(text: nilai),
-                  TextSpan(
-                    text: satuan,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.normal,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            ...rincian,
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _barisRincian(String label, String nilai) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.black54,
-                fontSize: 13,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              nilai,
-              textAlign: TextAlign.end,
-              style: const TextStyle(
-                color: navy,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _bagianJudul(String judul) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 10),
-      child: Text(
-        judul,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: navy,
-        ),
-      ),
-    );
-  }
-
   Widget _tampilanDashboard(Map<String, dynamic> data) {
     final rawTerbaru = data['terbaru'];
 
@@ -202,8 +154,7 @@ class _DashboardPageState extends State<DashboardPage> {
         : <String, dynamic>{};
 
     final status = _nilai(terbaru['status']);
-
-    final waktu = terbaru['at'] ?? terbaru['waktu_prediksi'];
+    final waktu = _waktuPembaruan;
 
     final riwayat =
         data['riwayat'] is List ? data['riwayat'] as List : <dynamic>[];
@@ -226,140 +177,43 @@ class _DashboardPageState extends State<DashboardPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          // STATUS KONDISI SALURAN
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [
-                  Color(0xFF142D59),
-                  Color(0xFF2865B5),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'STATUS KONDISI SALURAN',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    letterSpacing: 1,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  status,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 27,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Kondisi saluran drainase RAIDAS',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ),
+          KartuStatusSaluran(status: status),
+          const BagianJudul(judul: 'Pembaruan terakhir'),
+          KartuPembaruan(
+            waktu: _waktu(waktu),
+            adaData: terbaru.isNotEmpty,
           ),
-
-          // PEMBARUAN TERAKHIR
-          _bagianJudul('Pembaruan terakhir'),
-
-          Card(
-            elevation: 1,
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: Color(0xFFE5EAF3)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Waktu pembaruan',
-                    style: TextStyle(color: Colors.black54),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    _waktu(waktu),
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                      color: navy,
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  LinearProgressIndicator(
-                    value: terbaru.isEmpty ? 0 : 1,
-                    minHeight: 7,
-                    backgroundColor: const Color(0xFFE7ECF5),
-                    color: blue,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    terbaru.isEmpty
-                        ? 'Menunggu data pertama dari perangkat.'
-                        : 'Data pemantauan berhasil diterima dari perangkat.',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.black54,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // KETINGGIAN AIR
-          _bagianJudul('Pemantauan sensor'),
-
-          _kartuSensor(
+          const BagianJudul(judul: 'Pemantauan sensor'),
+          KartuSensor(
             ikon: Icons.water,
             judul: 'Ketinggian air',
             nilai: _nilai(terbaru['air']),
             satuan: ' cm',
             rincian: [
-              _barisRincian(
-                'Status sensor',
-                _nilai(terbaru['status_sensor_air']),
+              BarisRincian(
+                label: 'Status sensor',
+                nilai: _nilai(terbaru['status_sensor_air']),
               ),
-              _barisRincian(
-                'Kategori',
-                _nilai(terbaru['level_air']),
+              BarisRincian(
+                label: 'Kategori',
+                nilai: _nilai(terbaru['level_air']),
               ),
             ],
           ),
-
-          // KEKERUHAN AIR
           const SizedBox(height: 12),
-
-          _kartuSensor(
+          KartuSensor(
             ikon: Icons.opacity,
             judul: 'Nilai sensor kekeruhan',
             nilai: _nilai(terbaru['nilai_adc']),
             satuan: ' ADC',
             rincian: [
-              _barisRincian(
-                'Tegangan ADC',
-                '${_nilai(terbaru['tegangan_adc'])} V',
+              BarisRincian(
+                label: 'Tegangan ADC',
+                nilai: '${_nilai(terbaru['tegangan_adc'])} V',
               ),
-              _barisRincian(
-                'Status sensor',
-                _nilai(terbaru['status_sensor_keruh']),
+              BarisRincian(
+                label: 'Status sensor',
+                nilai: _nilai(terbaru['status_sensor_keruh']),
               ),
               const Text(
                 'Kategori NTU belum tersedia karena sensor belum dikalibrasi.',
@@ -370,113 +224,21 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ],
           ),
-
-          // SAMPAH DAN PENCAHAYAAN
           const SizedBox(height: 12),
-
-          _kartuSensor(
-            ikon: Icons.delete_outline,
-            judul: 'Penumpukan sampah',
-            nilai: sampah,
-            satuan: '',
-            rincian: [
-              if (confidence != null)
-                _barisRincian(
-                  'Confidence CNN',
-                  confidence,
-                ),
-              _barisRincian(
-                'Probabilitas berisiko',
-                terbaru['prob_berisiko'] == null
-                    ? 'Belum tersedia'
-                    : _persentase(terbaru['prob_berisiko']),
-              ),
-              _barisRincian(
-                'Kondisi cahaya',
-                _nilai(terbaru['cahaya']),
-              ),
-              _barisRincian(
-                'Status lampu',
-                _nilai(terbaru['status_lampu']),
-              ),
-            ],
+          KartuCNN(
+            sampah: sampah,
+            confidence: confidence,
+            probabilitasBerisiko: terbaru['prob_berisiko'],
+            cahaya: _nilai(terbaru['cahaya']),
+            statusLampu: _nilai(terbaru['status_lampu']),
+            dataBaru: _cnnDataBaru,
+            formatPersentase: _persentase,
           ),
-
-          // RIWAYAT AKTIVITAS
-          _bagianJudul('Riwayat aktivitas'),
-
-          Card(
-            elevation: 1,
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: Color(0xFFE5EAF3)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Pemantauan terbaru',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: navy,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '${riwayat.length} data',
-                        style: const TextStyle(
-                          color: Colors.black54,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 22),
-                  if (riwayat.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Text(
-                        'Belum ada riwayat pemantauan.',
-                      ),
-                    )
-                  else
-                    ...riwayat.take(6).map((item) {
-                      final baris = item is Map
-                          ? Map<String, dynamic>.from(item)
-                          : <String, dynamic>{};
-
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xFFE8EEF9),
-                          child: Icon(
-                            Icons.history,
-                            color: blue,
-                          ),
-                        ),
-                        title: Text(
-                          _nilai(baris['status']),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        subtitle: Text(
-                          _waktu(
-                            baris['at'] ?? baris['waktu_prediksi'],
-                          ),
-                        ),
-                        dense: true,
-                      );
-                    }),
-                ],
-              ),
-            ),
+          const BagianJudul(judul: 'Riwayat aktivitas'),
+          KartuRiwayatAktivitas(
+            riwayat: riwayat,
+            formatWaktu: _waktu,
+            formatNilai: _nilai,
           ),
         ],
       ),
