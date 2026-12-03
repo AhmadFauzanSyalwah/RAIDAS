@@ -6,6 +6,7 @@ import '../widgets/dashboard/kartu_status_saluran.dart';
 import '../widgets/dashboard/kartu_riwayat_aktivitas.dart';
 import '../widgets/dashboard/kartu_cnn.dart';
 import '../widgets/dashboard/kartu_pemantauan_sensor.dart';
+import '../widgets/dashboard/bagian_notifikasi_dashboard.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -207,6 +208,9 @@ class _DashboardPageState extends State<DashboardPage> {
             formatWaktu: _waktu,
             formatNilai: _nilai,
           ),
+          const SizedBox(height: 20),
+          const BagianJudul(judul: 'Notifikasi dan Peringatan'),
+          const BagianNotifikasiDashboard(),
         ],
       ),
     );

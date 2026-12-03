@@ -1,7 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:raidas_mobile/pages/dashboard_page.dart';
-import 'package:raidas_mobile/pages/notif_list_page.dart';
+import 'package:raidas_mobile/pages/visual_terkini_page.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -15,7 +14,7 @@ class _HomeShellState extends State<HomeShell> {
 
   final List<Widget> _pages = const [
     DashboardPage(),
-    NotifListPage(),
+    VisualTerkiniPage(),
   ];
 
   void _onItemTapped(int index) {
@@ -41,9 +40,9 @@ class _HomeShellState extends State<HomeShell> {
             label: 'Dashboard',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.notifications_outlined),
-            activeIcon: Icon(Icons.notifications),
-            label: 'Notifikasi',
+            icon: Icon(Icons.camera_alt_outlined),
+            activeIcon: Icon(Icons.camera_alt),
+            label: 'Visual Terkini',
           ),
         ],
       ),
