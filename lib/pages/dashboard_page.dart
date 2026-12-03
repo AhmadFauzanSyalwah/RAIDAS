@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import '../services/dashboard_service.dart';
 import '../widgets/dashboard/bagian_judul.dart';
-import '../widgets/dashboard/kartu_sensor.dart';
-import '../widgets/dashboard/baris_rincian.dart';
-import '../widgets/dashboard/kartu_pembaruan.dart';
+import '../widgets/dashboard/bagian_pembaruan_dashboard.dart';
 import '../widgets/dashboard/kartu_status_saluran.dart';
 import '../widgets/dashboard/kartu_riwayat_aktivitas.dart';
 import '../widgets/dashboard/kartu_cnn.dart';
+import '../widgets/dashboard/kartu_pemantauan_sensor.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -154,7 +153,6 @@ class _DashboardPageState extends State<DashboardPage> {
         : <String, dynamic>{};
 
     final status = _nilai(terbaru['status']);
-    final waktu = _waktuPembaruan;
 
     final riwayat =
         data['riwayat'] is List ? data['riwayat'] as List : <dynamic>[];
@@ -178,51 +176,20 @@ class _DashboardPageState extends State<DashboardPage> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           KartuStatusSaluran(status: status),
-          const BagianJudul(judul: 'Pembaruan terakhir'),
-          KartuPembaruan(
-            waktu: _waktu(waktu),
+          BagianPembaruanDashboard(
+            waktu: _waktu(_waktuPembaruan),
             adaData: terbaru.isNotEmpty,
           ),
           const BagianJudul(judul: 'Pemantauan sensor'),
-          KartuSensor(
-            ikon: Icons.water,
-            judul: 'Ketinggian air',
-            nilai: _nilai(terbaru['air']),
-            satuan: ' cm',
-            rincian: [
-              BarisRincian(
-                label: 'Status sensor',
-                nilai: _nilai(terbaru['status_sensor_air']),
-              ),
-              BarisRincian(
-                label: 'Kategori',
-                nilai: _nilai(terbaru['level_air']),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          KartuSensor(
-            ikon: Icons.opacity,
-            judul: 'Nilai sensor kekeruhan',
-            nilai: _nilai(terbaru['nilai_adc']),
-            satuan: ' ADC',
-            rincian: [
-              BarisRincian(
-                label: 'Tegangan ADC',
-                nilai: '${_nilai(terbaru['tegangan_adc'])} V',
-              ),
-              BarisRincian(
-                label: 'Status sensor',
-                nilai: _nilai(terbaru['status_sensor_keruh']),
-              ),
-              const Text(
-                'Kategori NTU belum tersedia karena sensor belum dikalibrasi.',
-                style: TextStyle(
-                  color: Colors.black54,
-                  fontSize: 12,
-                ),
-              ),
-            ],
+          KartuPemantauanSensor(
+            ketinggianAir: _nilai(terbaru['air']),
+            statusSensorAir: _nilai(terbaru['status_sensor_air']),
+            kategoriAir: _nilai(terbaru['level_air']),
+            nilaiKekeruhan: _nilai(terbaru['nilai_adc']),
+            teganganAdc: _nilai(terbaru['tegangan_adc']),
+            statusSensorKekeruhan: _nilai(
+              terbaru['status_sensor_keruh'],
+            ),
           ),
           const SizedBox(height: 12),
           KartuCNN(
