@@ -1,4 +1,3 @@
-
 :root {
     --navy: #00007a;
     --navy2: #10143a;
@@ -22,6 +21,18 @@
     --focus: #3d3dd6;
     --line-a: #3d3dd6;
     --line-b: #007a38;
+    --sw-off-bg: var(--navy);
+    --sw-off-tx: #fff;
+    --sw-on-bg: #2563eb;
+    --sw-on-tx: #fff;
+
+    /* Kecepatan animasi & transisi sidebar */
+    --nav-fade: 160ms;
+    --sub-fade: 140ms;
+    --logo-pulse-speed: 0.5s;
+    --bar-slide-speed: 0.5s;
+    --water-drop-speed: 500ms;
+
     color-scheme: light;
 }
 
@@ -43,6 +54,10 @@
     --focus: #8c8cff;
     --line-a: #8c8cff;
     --line-b: #4bd98a;
+    --sw-off-bg: #1e293b;
+    --sw-off-tx: #fff;
+    --sw-on-bg: #38bdf8;
+    --sw-on-tx: #fff;
     color-scheme: dark;
 }
 
@@ -50,9 +65,6 @@
 *::before,
 *::after {
     box-sizing: border-box;
-}
-
-* {
     margin: 0;
 }
 
@@ -77,6 +89,14 @@ h1, h2, h3, .m {
 
 img, svg {
     max-width: 100%;
+}
+
+img.logo,
+img.brand-logo,
+img[src*="raidas-logo"],
+.rail .logo {
+    height: auto;
+    object-fit: contain;
 }
 
 svg {
@@ -636,10 +656,12 @@ td {
 }
 
 .sw a,
-.sw button {
-    background: var(--card);
-    color: var(--tx);
-    border: 1px solid var(--mu);
+.sw button,
+.c.p .sw a,
+.c.p .sw button {
+    background: var(--sw-off-bg);
+    color: var(--sw-off-tx);
+    border: 1px solid var(--sw-off-bg);
     padding: 6px 14px;
 }
 
@@ -654,19 +676,12 @@ td {
 }
 
 .sw button[aria-pressed='true'],
-.sw a[aria-current='true'] {
-    background: var(--gr);
-    border-color: var(--gr);
-    color: #fff;
-}
-
-.c.p .sw a,
-.sw button {
-    background: var(--panel);
-}
-
-.c.p .sw button[aria-pressed='true'] {
-    background: var(--gr);
+.sw a[aria-current='true'],
+.c.p .sw button[aria-pressed='true'],
+.c.p .sw a[aria-current='true'] {
+    background: var(--sw-on-bg);
+    border-color: var(--sw-on-bg);
+    color: var(--sw-on-tx);
 }
 
 .banner {
@@ -679,12 +694,191 @@ td {
 }
 
 .banner.err {
-    background: var(--db);
-    color: var(--df);
+    display: none !important;
 }
 
-.banner[hidden] {
-    display: none;
+/* ---- overlay perpindahan menu sidebar (logo RAIDAS + loading ~500 ms) ---- */
+.page-nav-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: grid;
+    place-items: center;
+    background: rgba(11, 13, 38, 0.84);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity var(--nav-fade) ease, visibility var(--nav-fade) ease;
+}
+
+.page-nav-loader.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.page-nav-loader__box {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    padding: 24px 28px;
+}
+
+.page-nav-loader__logo {
+    width: clamp(82px, 17vw, 128px);
+    height: auto;
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+    animation: navLogoPulse var(--logo-pulse-speed) ease-in-out infinite alternate;
+}
+
+.page-nav-loader__bar {
+    width: 160px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    overflow: hidden;
+}
+
+.page-nav-loader__bar i {
+    display: block;
+    height: 100%;
+    width: 45%;
+    border-radius: 999px;
+    background: #38bdf8;
+    animation: navBarSlide var(--bar-slide-speed) ease-in-out infinite alternate;
+}
+
+.page-nav-loader__text {
+    color: #fff;
+    font: 600 13px Inter, sans-serif;
+    letter-spacing: 0.04em;
+}
+
+@keyframes navLogoPulse {
+    from {
+        transform: scale(0.96);
+    }
+    to {
+        transform: scale(1.04);
+    }
+}
+
+@keyframes navBarSlide {
+    from {
+        transform: translateX(-25%);
+    }
+    to {
+        transform: translateX(145%);
+    }
+}
+
+/* ---- overlay animasi air jatuh khusus perpindahan submenu (~500 ms) ---- */
+.sub-water-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(6, 16, 28, 0.58);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity var(--sub-fade) ease, visibility var(--sub-fade) ease;
+}
+
+.sub-water-loader.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.sub-water-loader__box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 20px 26px;
+    border-radius: 16px;
+    background: rgba(10, 26, 44, 0.94);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+.sub-water-loader__stage {
+    position: relative;
+    width: 64px;
+    height: 54px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.sub-water-loader__drop {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    width: 12px;
+    height: 16px;
+    margin-left: -6px;
+    border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+    background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 100%);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+    animation: waterDropFall var(--water-drop-speed) cubic-bezier(0.4, 0, 0.85, 0.6) infinite;
+}
+
+.sub-water-loader__ripple {
+    width: 34px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid rgba(125, 211, 252, 0.82);
+    animation: waterRippleExpand var(--water-drop-speed) ease-out infinite;
+}
+
+.sub-water-loader__text {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #e0f2fe;
+    letter-spacing: 0.2px;
+}
+
+@keyframes waterDropFall {
+    0% {
+        transform: translateY(0) scale(0.9);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    82% {
+        transform: translateY(34px) scale(1.05, 0.9);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(38px) scale(1.2, 0.5);
+        opacity: 0;
+    }
+}
+
+@keyframes waterRippleExpand {
+    0%, 60% {
+        width: 12px;
+        height: 4px;
+        opacity: 0;
+    }
+    70% {
+        opacity: 0.9;
+    }
+    100% {
+        width: 48px;
+        height: 14px;
+        opacity: 0;
+    }
 }
 
 .empty {
@@ -943,6 +1137,8 @@ dialog.md::backdrop {
     .rail .logo {
         display: block;
         width: 44px;
+        height: auto;
+        object-fit: contain;
         margin-bottom: 20px;
         flex: 0 0 auto;
     }
@@ -1025,6 +1221,8 @@ dialog.md::backdrop {
 
     .rail .logo {
         width: 52px;
+        height: auto;
+        object-fit: contain;
         margin-bottom: 28px;
     }
 
@@ -1082,6 +1280,16 @@ dialog.md::backdrop {
 @media (prefers-reduced-motion: reduce) {
     button:not(:disabled):active {
         transform: none;
+    }
+
+    .page-nav-loader,
+    .page-nav-loader__logo,
+    .page-nav-loader__bar i,
+    .sub-water-loader,
+    .sub-water-loader__drop,
+    .sub-water-loader__ripple {
+        animation: none !important;
+        transition: none !important;
     }
 }
 

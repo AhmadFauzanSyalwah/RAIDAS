@@ -237,5 +237,95 @@
 
     </div>
 
+    {{-- Overlay loading logo RAIDAS khusus pindah menu sidebar utama --}}
+    <div id="page-nav-loader" class="page-nav-loader" aria-hidden="true">
+        <div class="page-nav-loader__box">
+            <img src="{{ asset('images/raidas-logo2.png') }}" alt="RAIDAS" class="page-nav-loader__logo">
+            <span class="page-nav-loader__bar"><i></i></span>
+            <span class="page-nav-loader__text">Memuat halaman...</span>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            // Durasi total perpindahan menu sidebar (sekitar 500 ms)
+            var SIDEBAR_NAV_MS = 500;
+            var NAV_FADE_MS = 160;
+
+            function initSidebarPageTransitionLoader() {
+                var loader = document.getElementById('page-nav-loader');
+                if (!loader) return;
+
+                loader.style.setProperty('--nav-fade', NAV_FADE_MS + 'ms');
+                var navigating = false;
+
+                function showLoader() {
+                    loader.classList.add('is-active');
+                    loader.setAttribute('aria-hidden', 'false');
+                }
+
+                function hideLoader() {
+                    navigating = false;
+                    loader.classList.remove('is-active');
+                    loader.setAttribute('aria-hidden', 'true');
+                }
+
+                document.addEventListener('click', function (e) {
+                    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+                        return;
+                    }
+
+                    // Hanya aktif untuk tautan di menu utama sidebar (.rail a[href])
+                    var link = e.target.closest ? e.target.closest('nav.rail a[href]') : null;
+                    if (!link) return;
+
+                    var href = link.getAttribute('href');
+                    if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.hasAttribute('download')) {
+                        return;
+                    }
+
+                    if (link.target && link.target.toLowerCase() === '_blank') {
+                        return;
+                    }
+
+                    try {
+                        var targetUrl = new URL(link.href, window.location.href);
+                        if (targetUrl.origin !== window.location.origin) {
+                            return;
+                        }
+                        if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) {
+                            return;
+                        }
+
+                        e.preventDefault();
+                        if (navigating) return;
+                        navigating = true;
+                        showLoader();
+
+                        setTimeout(function () {
+                            window.location.href = targetUrl.href;
+                        }, SIDEBAR_NAV_MS);
+                    } catch (err) {
+                        return;
+                    }
+                });
+
+                window.addEventListener('pageshow', function () {
+                    hideLoader();
+                });
+
+                window.addEventListener('load', function () {
+                    hideLoader();
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initSidebarPageTransitionLoader);
+            } else {
+                initSidebarPageTransitionLoader();
+            }
+        })();
+    </script>
+
 </body>
 </html>

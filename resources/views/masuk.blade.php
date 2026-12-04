@@ -11,6 +11,10 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,600;0,700;1,700&display=swap">
     @vite(['resources/css/masuk.css'])
     <style>
+        .brand-logo {
+            height: auto;
+            object-fit: contain;
+        }
         .password-wrapper {
             position: relative;
             display: flex;
@@ -52,9 +56,103 @@
             height: 20px;
             pointer-events: none;
         }
+
+        /* ---- animasi masuk logo RAIDAS ---- */
+        .login-splash {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(160deg, #1b2254 0%, #00007a 65%, #10143a 100%);
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+        [data-theme="dark"] .login-splash {
+            background: linear-gradient(160deg, #0b0d26 0%, #161a44 65%, #06081a 100%);
+        }
+        .login-splash.is-done {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .login-splash__box {
+            display: grid;
+            justify-items: center;
+            gap: 22px;
+            padding: 28px;
+            animation: logoSplashIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .login-splash__logo {
+            width: clamp(112px, 24vw, 176px);
+            height: auto;
+            max-width: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
+            animation: logoSplashFloat 1.6s ease-in-out infinite alternate;
+        }
+        .login-splash__bar {
+            width: 180px;
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.22);
+            overflow: hidden;
+        }
+        .login-splash__bar i {
+            display: block;
+            height: 100%;
+            width: 45%;
+            border-radius: 999px;
+            background: #38bdf8;
+            animation: splashBarMove 1.2s ease-in-out infinite alternate;
+        }
+        @keyframes logoSplashIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        @keyframes logoSplashFloat {
+            from {
+                transform: translateY(4px) scale(0.98);
+            }
+            to {
+                transform: translateY(-6px) scale(1.03);
+            }
+        }
+        @keyframes splashBarMove {
+            from {
+                transform: translateX(-25%);
+            }
+            to {
+                transform: translateX(145%);
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .login-splash,
+            .login-splash__box,
+            .login-splash__logo,
+            .login-splash__bar i {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
     </style>
 </head>
 <body>
+    <!-- Animasi masuk logo RAIDAS -->
+    <div id="login-splash" class="login-splash" aria-hidden="true">
+        <div class="login-splash__box">
+            <img src="{{ asset('images/raidas-logo.png') }}" alt="RAIDAS" class="login-splash__logo">
+            <span class="login-splash__bar"><i></i></span>
+        </div>
+    </div>
+
     <main class="lg">
         <section class="l" style="--logo-url: url('{{ asset('images/raidas-logo.png') }}');">
             <div class="l-inner">
@@ -101,21 +199,45 @@
             const eyeOpen = document.getElementById('eyeOpen');
             const eyeClosed = document.getElementById('eyeClosed');
 
-            if (!toggleBtn || !inputPw) return;
+            if (toggleBtn && inputPw) {
+                toggleBtn.addEventListener('click', function () {
+                    const show = inputPw.type === 'password';
+                    inputPw.type = show ? 'text' : 'password';
 
-            toggleBtn.addEventListener('click', function () {
-                const show = inputPw.type === 'password';
-                inputPw.type = show ? 'text' : 'password';
+                    if (eyeOpen && eyeClosed) {
+                        eyeOpen.style.display = show ? 'none' : 'block';
+                        eyeClosed.style.display = show ? 'block' : 'none';
+                    }
 
-                if (eyeOpen && eyeClosed) {
-                    eyeOpen.style.display = show ? 'none' : 'block';
-                    eyeClosed.style.display = show ? 'block' : 'none';
-                }
+                    const label = show ? 'Sembunyikan kata sandi' : 'Lihat kata sandi';
+                    toggleBtn.setAttribute('aria-label', label);
+                    toggleBtn.setAttribute('title', label);
+                });
+            }
 
-                const label = show ? 'Sembunyikan kata sandi' : 'Lihat kata sandi';
-                toggleBtn.setAttribute('aria-label', label);
-                toggleBtn.setAttribute('title', label);
-            });
+            const splash = document.getElementById('login-splash');
+            if (splash) {
+                const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const delay = prefersReduced ? 0 : 1800;
+                const fadeMs = prefersReduced ? 0 : 600;
+                let hidden = false;
+
+                const hideSplash = function () {
+                    if (hidden) return;
+                    hidden = true;
+                    splash.classList.add('is-done');
+                    setTimeout(function () {
+                        if (splash.parentNode) {
+                            splash.remove();
+                        }
+                    }, fadeMs);
+                };
+
+                setTimeout(hideSplash, delay);
+                window.addEventListener('load', function () {
+                    setTimeout(hideSplash, delay);
+                }, { once: true });
+            }
         });
     </script>
 </body>
