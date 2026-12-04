@@ -32,13 +32,11 @@ class KontrolController extends Controller
             return $this->gagal('Data perangkat belum ada. Jalankan php artisan db:seed.', 409);
         }
 
-        $menunggu = PermintaanGambar::where('id_perangkat', $perangkat->id_perangkat)
+        // Tandai permintaan "menunggu" yang lama sebagai dibatalkan/kedaluwarsa
+        // agar klik baru tidak terblokir antrean lama yang menggantung.
+        PermintaanGambar::where('id_perangkat', $perangkat->id_perangkat)
             ->where('status_permintaan', 'menunggu')
-            ->where('waktu_permintaan', '>=', now()->subSeconds(config('raidas.tunggu_permintaan_detik')))
-            ->first();
-        if ($menunggu) {
-            return response()->json(['request_id' => $menunggu->id_permintaan, 'message' => 'Permintaan sebelumnya masih menunggu perangkat.'], 202);
-        }
+            ->update(['status_permintaan' => 'dibatalkan']);
 
         $permintaan = PermintaanGambar::create([
             'status_permintaan' => 'menunggu',
@@ -50,6 +48,7 @@ class KontrolController extends Controller
             $this->firebase->set('devices/'.config('raidas.device_key').'/commands/capture', [
                 'request_id' => $permintaan->id_permintaan,
                 'requested_at' => time(),
+                'status' => 'pending',
             ]);
         } catch (Throwable $e) {
             report($e);

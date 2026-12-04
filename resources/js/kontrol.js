@@ -7,16 +7,23 @@ const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 async function kirim(url, body = {}) {
     const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': csrf,
+        },
         credentials: 'same-origin',
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        const pesan = { 401: 'Sesi habis. Masuk lagi.', 419: 'Sesi habis. Muat ulang halaman.' }[res.status];
+        const pesan = {
+            401: 'Sesi habis. Masuk lagi.',
+            419: 'Sesi habis. Muat ulang halaman.',
+        }[res.status];
         throw new Error(data.message || pesan || 'Permintaan gagal.');
     }
-    return data;
+    return { status: res.status, data };
 }
 
 function pasangAmbil() {
@@ -26,8 +33,26 @@ function pasangAmbil() {
     const status = $$('[data-ambil-status]');
     const tulis = (t) => status.forEach((s) => (s.textContent = t));
     const kunci = (ya) => tombol.forEach((b) => (b.disabled = ya));
-    let menunggu = null;
+
+    let menungguId = null;
     let timer = null;
+
+    const bersihkanTimer = () => {
+        if (timer) {
+            clearTimeout(timer);
+            timer = null;
+        }
+    };
+
+    const selesaiMenunggu = (pesan, reload = false) => {
+        bersihkanTimer();
+        menungguId = null;
+        kunci(false);
+        tulis(pesan);
+        if (reload) {
+            setTimeout(() => window.location.reload(), 600);
+        }
+    };
 
     if (!cfg.firebase) {
         kunci(true);
@@ -38,29 +63,44 @@ function pasangAmbil() {
     tombol.forEach((b) =>
         b.addEventListener('click', async () => {
             kunci(true);
-            tulis('Mengirim permintaan ke perangkat…');
+            bersihkanTimer();
+            tulis('Mengirim perintah ambil data ke perangkat…');
+
             try {
-                const d = await kirim(cfg.url.ambil);
-                menunggu = Number(d.request_id);
-                tulis('Permintaan terkirim. Menunggu perangkat mengambil data…');
+                const { data: d } = await kirim(cfg.url.ambil);
+                menungguId = d.request_id ? Number(d.request_id) : null;
+
+                if (state.connected === false) {
+                    tulis('Perintah terkirim ke Firebase, namun koneksi browser sedang terputus. Menunggu perangkat…');
+                } else {
+                    tulis('Perintah terkirim. Jika perangkat menyala, pengambilan data akan segera diproses…');
+                }
+
+                const batasDetik = Number(cfg.tungguDetik) || 120;
                 timer = setTimeout(() => {
-                    menunggu = null;
-                    kunci(false);
-                    tulis('Perangkat belum menanggapi dalam 2 menit. Periksa daya dan Wi-Fi ESP32, lalu coba lagi.');
-                }, cfg.tungguDetik * 1000);
+                    selesaiMenunggu(
+                        `Perangkat belum menanggapi dalam ${batasDetik} detik. Pastikan perangkat menyala & terhubung Wi-Fi, lalu klik lagi untuk mencoba.`,
+                    );
+                }, batasDetik * 1000);
             } catch (e) {
-                kunci(false);
-                tulis(e.message);
+                selesaiMenunggu(e.message);
             }
         }),
     );
 
+    bus.addEventListener('capture-done', (e) => {
+        if (menungguId === null) return;
+        const reqId = e.detail?.requestId ? Number(e.detail.requestId) : null;
+        if (!reqId || reqId === menungguId) {
+            selesaiMenunggu('Pengambilan data selesai. Memperbarui tampilan…', true);
+        }
+    });
+
     bus.addEventListener('reading', (e) => {
-        if (menunggu !== null && Number(e.detail.requestId) === menunggu) {
-            clearTimeout(timer);
-            menunggu = null;
-            kunci(false);
-            tulis('Data baru diterima.');
+        if (menungguId === null) return;
+        const reqId = e.detail?.requestId ? Number(e.detail.requestId) : null;
+        if (!reqId || reqId === menungguId) {
+            selesaiMenunggu('Data baru diterima. Memperbarui tampilan…', true);
         }
     });
 }
@@ -71,7 +111,10 @@ function pasangLed() {
 
     const toggle = $('[data-led-toggle]');
     const status = $('[data-led-status]');
-    const keterangan = { otomatis: 'Mode otomatis: LED menyala sendiri saat kondisi gelap.', manual: 'Mode manual: LED dinyalakan dan dimatikan dari sini.' };
+    const keterangan = {
+        otomatis: 'Mode otomatis: LED menyala sendiri saat kondisi gelap.',
+        manual: 'Mode manual: LED dinyalakan dan dimatikan dari sini.',
+    };
 
     const nyala = () => Boolean(state.status?.led_on ?? state.control?.led_on);
     const tampil = () => {

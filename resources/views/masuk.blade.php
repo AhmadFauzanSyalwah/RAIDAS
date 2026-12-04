@@ -11,6 +11,53 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,600;0,700;1,700&display=swap">
     @vite(['resources/css/masuk.css'])
     <style>
+        :root {
+            --accent: #2563eb;
+            --accent-hover: #3b82f6;
+            --accent-glow: rgba(37, 99, 235, 0.32);
+        }
+        html[data-theme="light"] {
+            --accent: #1d4ed8;
+            --accent-hover: #2563eb;
+            --accent-glow: rgba(29, 78, 216, 0.24);
+        }
+
+        /* Scrollbar biru */
+        html,
+        body {
+            scrollbar-width: thin;
+            scrollbar-color: #3b82f6 rgba(15, 23, 42, 0.35);
+        }
+        html[data-theme="light"] {
+            scrollbar-color: #2563eb rgba(219, 234, 254, 0.75);
+        }
+        *::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        *::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.35);
+        }
+        *::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+            border-radius: 999px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+        *::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+        html[data-theme="light"] *::-webkit-scrollbar-track {
+            background: rgba(219, 234, 254, 0.75);
+        }
+        html[data-theme="light"] *::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+
         .brand-logo {
             height: auto;
             object-fit: contain;
@@ -41,6 +88,7 @@
             align-items: center;
             justify-content: center;
             color: #6b7280;
+            transition: color 180ms ease;
         }
         .toggle-password:hover {
             color: #111827;
@@ -55,6 +103,40 @@
             width: 20px;
             height: 20px;
             pointer-events: none;
+        }
+
+        /* Style button utama */
+        .lg .r .btn {
+            width: 100%;
+            height: 46px;
+            border: none;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #ffffff;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 13.5px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            box-shadow: 0 12px 24px -8px var(--accent-glow);
+            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, box-shadow 220ms ease;
+        }
+        .lg .r .btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 16px 28px -8px var(--accent-glow);
+        }
+        .lg .r .btn:active {
+            transform: translateY(0);
+        }
+        .lg .l .btn-more {
+            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, border-color 220ms ease;
+        }
+        .lg .l .btn-more:hover {
+            transform: translateY(-2px);
+        }
+        .lg .l .btn-more:active {
+            transform: translateY(0);
         }
 
         /* ---- animasi masuk logo RAIDAS ---- */

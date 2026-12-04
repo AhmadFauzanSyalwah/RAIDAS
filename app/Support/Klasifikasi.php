@@ -56,10 +56,14 @@ class Klasifikasi
 
     public static function kelasBadge(?string $label): string
     {
-        return match ($label) {
-            'Aman', 'Rendah', 'Aktif' => 'sf',
-            'Netral', 'Sedang', 'Siaga', 'Menyala' => 'wb',
-            'Bahaya', 'Tinggi', 'Banyak', 'Tidak aktif' => 'db',
+        if ($label === null || trim($label) === '') {
+            return 'nt';
+        }
+
+        return match (strtolower(trim($label))) {
+            'aman', 'rendah', 'aktif', 'bersih' => 'sf',
+            'netral', 'sedang', 'siaga', 'menyala', 'kotor' => 'wb',
+            'bahaya', 'tinggi', 'banyak', 'tidak aktif', 'penuh' => 'db',
             default => 'nt',
         };
     }

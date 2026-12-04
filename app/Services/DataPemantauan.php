@@ -32,6 +32,31 @@ class DataPemantauan
     {
         $base = $this->terbaru() ?? [];
 
+        if (($base['air'] ?? null) === null || ($base['keruh'] ?? null) === null) {
+            $sensorTerakhir = Pemantauan::with('dataSensor')
+                ->whereHas('dataSensor', function ($q) {
+                    $q->whereNotNull('ketinggian_air')
+                        ->orWhereNotNull('tingkat_kekeruhan')
+                        ->orWhereNotNull('nilai_adc_kekeruhan');
+                })
+                ->orderByDesc('waktu_pemantauan')
+                ->first();
+
+            if ($sensorTerakhir?->dataSensor) {
+                if (($base['air'] ?? null) === null && $sensorTerakhir->dataSensor->ketinggian_air !== null) {
+                    $base['air'] = $sensorTerakhir->dataSensor->ketinggian_air;
+                    $base['level_air'] = Klasifikasi::air((float) $sensorTerakhir->dataSensor->ketinggian_air);
+                }
+                if (($base['keruh'] ?? null) === null && $sensorTerakhir->dataSensor->tingkat_kekeruhan !== null) {
+                    $base['keruh'] = $sensorTerakhir->dataSensor->tingkat_kekeruhan;
+                    $base['level_keruh'] = Klasifikasi::kekeruhan((float) $sensorTerakhir->dataSensor->tingkat_kekeruhan);
+                }
+                if (($base['nilai_adc'] ?? null) === null && $sensorTerakhir->dataSensor->nilai_adc_kekeruhan !== null) {
+                    $base['nilai_adc'] = $sensorTerakhir->dataSensor->nilai_adc_kekeruhan;
+                }
+            }
+        }
+
         $cnn = DB::table('public.hasil_prediksi_cnn')
             ->orderByDesc('waktu_prediksi')
             ->orderByDesc('id_prediksi')
@@ -181,12 +206,12 @@ class DataPemantauan
     }
 
     /**
-     * Data grafik 24 jam terakhir.
+     * Data grafik 24 jam terakhir (dengan fallback histori terakhir bila rentang 24 jam kosong).
      */
     public function deret24Jam(): array
     {
-        return Pemantauan::query()
-            ->join(
+        $rows = Pemantauan::query()
+            ->leftJoin(
                 'data_sensor',
                 'data_sensor.id_pemantauan',
                 '=',
@@ -204,7 +229,30 @@ class DataPemantauan
                 'data_sensor.tingkat_kekeruhan',
                 'data_sensor.pencahayaan',
                 'data_sensor.nilai_adc_kekeruhan',
-            ])
+            ]);
+
+        if ($rows->isEmpty()) {
+            $rows = Pemantauan::query()
+                ->leftJoin(
+                    'data_sensor',
+                    'data_sensor.id_pemantauan',
+                    '=',
+                    'pemantauan.id_pemantauan'
+                )
+                ->orderByDesc('pemantauan.waktu_pemantauan')
+                ->limit(20)
+                ->get([
+                    'pemantauan.waktu_pemantauan',
+                    'data_sensor.ketinggian_air',
+                    'data_sensor.tingkat_kekeruhan',
+                    'data_sensor.pencahayaan',
+                    'data_sensor.nilai_adc_kekeruhan',
+                ])
+                ->reverse()
+                ->values();
+        }
+
+        return $rows
             ->map(fn ($r) => [
                 't' => Carbon::parse($r->waktu_pemantauan)->timestamp,
 

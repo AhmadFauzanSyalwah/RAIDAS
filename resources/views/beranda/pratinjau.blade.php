@@ -21,17 +21,19 @@
         : '–';
 
     $badgeSampah = $labelKelas ?? ($dataTerbaru['level_sampah'] ?? null);
+    $statusAsli = $dataTerbaru['status'] ?? null;
+    $levelKeruh = $dataTerbaru['level_keruh'] ?? null;
 @endphp
 
 @section('content')
     @include('partials.kosong', ['ada' => $dataTerbaru ?: null])
-    <div class="g g2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start">
-        <div class="stack">
-            <div class="c p">
+    <div class="g g2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:stretch;gap:14px">
+        <div class="stack" style="gap:14px">
+            <div class="c p" style="border-radius:12px">
                 <h3>Ketinggian dan kekeruhan air, 24 jam terakhir</h3>
                 @include('partials.grafik', ['deret' => $dataDeret])
             </div>
-            <div class="c p">
+            <div class="c p" style="flex:1;border-radius:12px">
                 <h3>Tingkat penumpukan sampah</h3>
                 <div class="val" data-bind="level-sampah-teks">{{ $tingkatTampil }}</div>
                 <div class="s">
@@ -51,7 +53,11 @@
                     <span>Kekeruhan air</span>
                     <b>
                         <span data-bind="keruh">{{ Klasifikasi::angka($dataTerbaru['keruh'] ?? null) }}</span> NTU
-                        (<span data-bind="level-keruh-teks">{{ $dataTerbaru['level_keruh'] ?? '–' }}</span>)
+                        @if (filled($levelKeruh))
+                            (<span data-bind="level-keruh-teks">{{ $levelKeruh }}</span>)
+                        @else
+                            <span data-bind="level-keruh-teks"></span>
+                        @endif
                     </b>
                 </div>
                 <div class="row">
@@ -60,16 +66,24 @@
                 </div>
             </div>
         </div>
-        <div class="c p">
-            <div class="head">
-                <h3>Gambar kondisi saluran (terbaru)</h3>
-                @include('partials.badge', ['label' => $dataTerbaru['status'] ?? null, 'bind' => 'status'])
+        <div class="c p" style="display:flex;flex-direction:column;justify-content:space-between;border-radius:12px">
+            <div>
+                <div class="head">
+                    <h3>Gambar kondisi saluran (terbaru)</h3>
+                    @if (filled($statusAsli))
+                        @include('partials.badge', ['label' => $statusAsli, 'bind' => 'status'])
+                    @endif
+                </div>
+                @include('partials.kamera', ['t' => $dataTerbaru])
             </div>
-            @include('partials.kamera', ['t' => $dataTerbaru])
             <div class="mini" style="margin-top:12px">
                 <div>
                     <div class="s">Status kondisi</div>
-                    @include('partials.badge', ['label' => $dataTerbaru['status'] ?? null, 'bind' => 'status'])
+                    @if (filled($statusAsli))
+                        @include('partials.badge', ['label' => $statusAsli, 'bind' => 'status'])
+                    @else
+                        <span class="s">Belum ada status</span>
+                    @endif
                 </div>
                 <div>
                     <div class="s">Confidence CNN</div>

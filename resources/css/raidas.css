@@ -357,6 +357,65 @@ main {
     text-decoration: none;
 }
 
+.top .ic.tema-btn {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: auto;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--bd);
+    color: var(--tx);
+    font: 600 12.5px/1 Inter, sans-serif;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.top .ic.tema-btn:hover {
+    background: var(--card);
+    border-color: var(--focus);
+}
+
+.top .ic.tema-btn svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    flex-shrink: 0;
+}
+
+.top .ic.tema-btn .tema-label {
+    display: inline-block;
+    line-height: 1;
+}
+
+:root:not([data-theme='dark']) .top .ic.tema-btn .ikon-matahari {
+    display: none;
+}
+
+:root[data-theme='dark'] .top .ic.tema-btn .ikon-bulan {
+    display: none;
+}
+
+@media (max-width: 539px) {
+    .top .ic.tema-btn {
+        width: 38px;
+        height: 38px;
+        min-height: 38px;
+        padding: 0;
+    }
+
+    .top .ic.tema-btn .tema-label {
+        display: none;
+    }
+}
+
 .av {
     display: none;
     align-items: center;

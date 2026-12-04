@@ -142,7 +142,7 @@ function normalisasi(v) {
         statusCahaya: cahaya.status_cahaya ?? null,
         statusLampu: cahaya.status_lampu ?? null,
 
-        requestId: null,
+        requestId: ambilAngka(v.request_id ?? air.request_id),
         image: null,
         yolo: null,
     };
@@ -427,6 +427,17 @@ async function sambung() {
             tampilkanPembacaan(state.reading);
 
             emit('reading', state.reading);
+
+            window.dispatchEvent(
+                new CustomEvent('raidas:reading', {
+                    detail: {
+                        t: state.reading.at,
+                        air: state.reading.water,
+                        adc: state.reading.adc,
+                        requestId: state.reading.requestId,
+                    },
+                })
+            );
         },
         (error) => {
             console.error('Gagal membaca Firebase RAIDAS:', error);
@@ -437,6 +448,23 @@ async function sambung() {
             );
         }
     );
+
+    // Memantau status penyelesaian perintah capture jika tersedia di Firebase.
+    if (cfg.deviceKey) {
+        onValue(
+            ref(db, `devices/${cfg.deviceKey}/commands/capture`),
+            (snap) => {
+                const cap = snap.val();
+                if (!cap || typeof cap !== 'object') return;
+                if (cap.status === 'done' || cap.status === 'selesai' || cap.completed_at) {
+                    emit('capture-done', { requestId: cap.request_id ?? null });
+                }
+            },
+            () => {
+                /* abaikan jika aturan baca node capture belum dibuka */
+            }
+        );
+    }
 
     state.control = null;
     state.settings = null;

@@ -9,6 +9,21 @@ export function tampilkanBanner(teks, galat = false) {
     banner.classList.toggle('err', galat);
 }
 
+function sinkronkanTombolTema() {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    const labelAksi = isDark ? 'Terang' : 'Gelap';
+    const deskripsi = isDark ? 'Aktifkan tema terang' : 'Aktifkan tema gelap';
+
+    $$('[data-ganti-tema]').forEach((tombol) => {
+        tombol.setAttribute('aria-pressed', String(isDark));
+        tombol.setAttribute('aria-label', deskripsi);
+        tombol.setAttribute('title', deskripsi);
+
+        const label = $('[data-label-tema]', tombol);
+        if (label) label.textContent = labelAksi;
+    });
+}
+
 function isiRincian(dialog, d) {
     ['waktu', 'air', 'keruh', 'sampah', 'cahaya'].forEach((k) => {
         $(`[data-d="${k}"]`, dialog).textContent = d[k];
@@ -26,11 +41,14 @@ function isiRincian(dialog, d) {
 export function pasangUmum() {
     $$('[data-muat-ulang]').forEach((tombol) => tombol.addEventListener('click', () => location.reload()));
 
+    sinkronkanTombolTema();
+
     $$('[data-ganti-tema]').forEach((tombol) =>
         tombol.addEventListener('click', () => {
             const root = document.documentElement;
             const baru = root.dataset.theme === 'dark' ? 'light' : 'dark';
             root.dataset.theme = baru;
+            sinkronkanTombolTema();
             try {
                 localStorage.setItem('raidas-tema', baru);
             } catch {

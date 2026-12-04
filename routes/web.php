@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AmbilDataController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\KontrolController;
@@ -18,6 +19,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'destroy'])->name('logout');
 
     Route::get('/beranda', [HalamanController::class, 'beranda'])->name('beranda');
+    Route::post('/beranda/ambil-data', [AmbilDataController::class, 'ambil'])->name('beranda.ambil');
     Route::get('/beranda/pratinjau', [HalamanController::class, 'pratinjau'])->name('pratinjau');
     Route::get('/beranda/visual', [HalamanController::class, 'visual'])->name('visual');
     Route::get('/peringatan', [HalamanController::class, 'peringatan'])->name('peringatan');
