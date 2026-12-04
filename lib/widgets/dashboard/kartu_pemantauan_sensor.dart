@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'baris_rincian.dart';
 import 'kartu_sensor.dart';
@@ -10,6 +9,7 @@ class KartuPemantauanSensor extends StatelessWidget {
   final String nilaiKekeruhan;
   final String teganganAdc;
   final String statusSensorKekeruhan;
+  final VoidCallback? onTapKetinggianAir;
 
   const KartuPemantauanSensor({
     super.key,
@@ -19,27 +19,32 @@ class KartuPemantauanSensor extends StatelessWidget {
     required this.nilaiKekeruhan,
     required this.teganganAdc,
     required this.statusSensorKekeruhan,
+    this.onTapKetinggianAir,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        KartuSensor(
-          ikon: Icons.water,
-          judul: 'Ketinggian air',
-          nilai: ketinggianAir,
-          satuan: ' cm',
-          rincian: [
-            BarisRincian(
-              label: 'Status sensor',
-              nilai: statusSensorAir,
-            ),
-            BarisRincian(
-              label: 'Kategori',
-              nilai: kategoriAir,
-            ),
-          ],
+        InkWell(
+          onTap: onTapKetinggianAir,
+          borderRadius: BorderRadius.circular(18),
+          child: KartuSensor(
+            ikon: Icons.water,
+            judul: 'Ketinggian air',
+            nilai: ketinggianAir,
+            satuan: ' cm',
+            rincian: [
+              BarisRincian(
+                label: 'Status sensor',
+                nilai: statusSensorAir,
+              ),
+              BarisRincian(
+                label: 'Kategori',
+                nilai: kategoriAir,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         KartuSensor(
