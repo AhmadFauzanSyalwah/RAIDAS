@@ -110,7 +110,7 @@ function normalisasi(v) {
     const statusSensorAir = air.status_sensor ?? null;
     const statusAir = air.status_air ?? null;
 
-    let water = ambilAngka(air.ketinggian_air_cm);
+    let water = ambilAngka(air.ketinggian_air_cm ?? air.tinggi_air_cm);
 
     // Jangan tampilkan angka ketinggian jika sensor tidak valid.
     if (
@@ -438,8 +438,6 @@ async function sambung() {
         }
     );
 
-    // Struktur /RAIDAS saat ini belum menyediakan
-    // control, settings, dan led_log seperti struktur lama.
     state.control = null;
     state.settings = null;
 
