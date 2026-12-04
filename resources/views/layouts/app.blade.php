@@ -122,7 +122,7 @@
 
     <title>{{ $judul }} | RAIDAS</title>
 
-    <link rel="icon" href="{{ asset('images/raidas-logo.png') }}" type="image/png">
+    <link rel="icon" href="{{ asset('images/logoraidasASLI.png') }}" type="image/png">
 
     <script>
         try {
