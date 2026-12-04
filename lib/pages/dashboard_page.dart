@@ -1,6 +1,8 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
+
 import '../services/dashboard_service.dart';
 import '../widgets/dashboard/bagian_judul.dart';
 import '../widgets/dashboard/bagian_pembaruan_dashboard.dart';
@@ -19,11 +21,17 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   late Future<Map<String, dynamic>> _dashboardFuture;
 
+  late final Stream<DatabaseEvent> _sensorStream;
+  late final Stream<DatabaseEvent> _intervalStream;
+  late final Stream<DatabaseEvent> _captureStream;
+
+  Timer? _timer;
+  DateTime _sekarang = DateTime.now();
+
   String? _cnnTimestampTerakhir;
   bool _cnnDataBaru = false;
   bool _cnnSudahDiterima = false;
 
-  DateTime? _waktuPembaruan;
   bool _isRefreshing = false;
 
   static const Color navy = Color(0xFF00007A);
@@ -33,19 +41,50 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
+
+    _sensorStream =
+        FirebaseDatabase.instance.ref('RAIDAS').onValue.asBroadcastStream();
+
+    _intervalStream = FirebaseDatabase.instance
+        .ref('devices/raidas-01/settings/interval_minutes')
+        .onValue
+        .asBroadcastStream();
+
+    _captureStream = FirebaseDatabase.instance
+        .ref('devices/raidas-01/commands/capture/requested_at')
+        .onValue
+        .asBroadcastStream();
+
     _muatDashboard();
+
+    _timer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) {
+        if (!mounted) return;
+
+        setState(() {
+          _sekarang = DateTime.now();
+        });
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   void _muatDashboard() {
     _dashboardFuture = DashboardService().getDashboard().then((data) {
       _periksaPerubahanCNN(data);
-      _waktuPembaruan = DateTime.now();
       return data;
     });
   }
 
   String? _ambilIdentitasCNN(Map<String, dynamic> data) {
     final rawTerbaru = data['terbaru'];
+
     if (rawTerbaru is! Map) return null;
 
     final terbaru = Map<String, dynamic>.from(rawTerbaru);
@@ -56,6 +95,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _periksaPerubahanCNN(Map<String, dynamic> data) {
     final identitasCNN = _ambilIdentitasCNN(data);
+
     if (identitasCNN == null) return;
 
     if (!_cnnSudahDiterima) {
@@ -72,6 +112,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _refreshDashboard() async {
     if (!mounted || _isRefreshing) return;
+
     _isRefreshing = true;
 
     try {
@@ -80,7 +121,6 @@ class _DashboardPageState extends State<DashboardPage> {
       setState(() {
         _dashboardFuture = futureBaru.then((data) {
           _periksaPerubahanCNN(data);
-          _waktuPembaruan = DateTime.now();
           return data;
         });
       });
@@ -93,10 +133,76 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  String _nilai(dynamic value, {String kosong = 'Belum tersedia'}) {
+  double _hitungProgress(
+    dynamic intervalValue,
+    dynamic requestedAtValue,
+  ) {
+    final intervalMenit = intervalValue is num
+        ? intervalValue.toInt()
+        : int.tryParse(intervalValue?.toString() ?? '');
+
+    var requestedAt = requestedAtValue is num
+        ? requestedAtValue.toInt()
+        : int.tryParse(requestedAtValue?.toString() ?? '');
+
+    if (intervalMenit == null ||
+        intervalMenit <= 0 ||
+        requestedAt == null ||
+        requestedAt <= 0) {
+      return 0;
+    }
+
+    // Mendukung timestamp Unix dalam detik maupun milidetik.
+    if (requestedAt > 1000000000000) {
+      requestedAt = requestedAt ~/ 1000;
+    }
+
+    final intervalMs = intervalMenit * 60 * 1000;
+    final waktuMulaiMs = requestedAt * 1000;
+    final sekarangMs = _sekarang.millisecondsSinceEpoch;
+
+    final selisihMs = sekarangMs - waktuMulaiMs;
+
+    if (selisihMs < 0) {
+      return 0;
+    }
+
+    final waktuDalamSiklus = selisihMs % intervalMs;
+
+    return waktuDalamSiklus / intervalMs;
+  }
+
+  String _jamBerjalan() {
+    const bulan = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+
+    return '${_sekarang.day} ${bulan[_sekarang.month - 1]} '
+        '${_sekarang.year}, '
+        '${_sekarang.hour.toString().padLeft(2, '0')}.'
+        '${_sekarang.minute.toString().padLeft(2, '0')}.'
+        '${_sekarang.second.toString().padLeft(2, '0')}';
+  }
+
+  String _nilai(
+    dynamic value, {
+    String kosong = 'Belum tersedia',
+  }) {
     if (value == null || value.toString().trim().isEmpty) {
       return kosong;
     }
+
     return value.toString();
   }
 
@@ -104,12 +210,24 @@ class _DashboardPageState extends State<DashboardPage> {
     if (value == null) return 'Belum ada data';
 
     final tanggal = DateTime.tryParse(value.toString());
+
     if (tanggal == null) return value.toString();
 
     final lokal = tanggal.toLocal();
+
     const bulan = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
 
     return '${lokal.day} ${bulan[lokal.month - 1]} '
@@ -122,9 +240,11 @@ class _DashboardPageState extends State<DashboardPage> {
     if (value == null) return 'Belum tersedia';
 
     final angka = double.tryParse(value.toString());
+
     if (angka == null) return value.toString();
 
     final hasil = angka.abs() <= 1 ? angka * 100 : angka;
+
     return '${hasil.toStringAsFixed(1).replaceAll('.', ',')}%';
   }
 
@@ -144,17 +264,24 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  String _formatAngka(dynamic value, {int desimal = 1}) {
+  String _formatAngka(
+    dynamic value, {
+    int desimal = 1,
+  }) {
     final angka = double.tryParse(value?.toString() ?? '');
+
     if (angka == null) return _nilai(value);
+
     return angka.toStringAsFixed(desimal).replaceAll('.', ',');
   }
 
   Widget _tampilanDashboard(
     Map<String, dynamic> data,
     Map<dynamic, dynamic> sensor,
+    double progress,
   ) {
     final rawTerbaru = data['terbaru'];
+
     final terbaru = rawTerbaru is Map
         ? Map<String, dynamic>.from(rawTerbaru)
         : <String, dynamic>{};
@@ -163,9 +290,13 @@ class _DashboardPageState extends State<DashboardPage> {
         data['riwayat'] is List ? data['riwayat'] as List : <dynamic>[];
 
     final kelas = terbaru['kelas'];
+
     final sampah = kelas != null
         ? kelas.toString().toUpperCase()
-        : _nilai(terbaru['level_sampah'], kosong: 'Belum dianalisis');
+        : _nilai(
+            terbaru['level_sampah'],
+            kosong: 'Belum dianalisis',
+          );
 
     final confidence = terbaru['confidence'] != null
         ? _persentase(terbaru['confidence'])
@@ -187,8 +318,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final nilaiAdc = keruhMap['nilai_adc'];
     final teganganAdc = keruhMap['tegangan_adc'];
 
-    final valid =
-        nilaiTinggi != null &&
+    final valid = nilaiTinggi != null &&
         nilaiAdc != null &&
         statusSensorAir?.toString().toUpperCase() == 'VALID' &&
         statusSensorKeruh?.toString().toUpperCase() == 'NORMAL';
@@ -205,17 +335,26 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           KartuStatusSaluran(status: status),
           BagianPembaruanDashboard(
-            waktu: _waktu(_waktuPembaruan),
+            waktu: _jamBerjalan(),
             adaData: sensor.isNotEmpty,
+            progress: progress,
           ),
           const BagianJudul(judul: 'Pemantauan sensor'),
           KartuPemantauanSensor(
             ketinggianAir: _formatAngka(nilaiTinggi),
             statusSensorAir: _nilai(statusSensorAir),
             kategoriAir: _nilai(statusAir),
-            nilaiKekeruhan: _formatAngka(nilaiAdc, desimal: 0),
-            teganganAdc: _formatAngka(teganganAdc, desimal: 3),
-            statusSensorKekeruhan: _nilai(keruhMap['status_kekeruhan']),
+            nilaiKekeruhan: _formatAngka(
+              nilaiAdc,
+              desimal: 0,
+            ),
+            teganganAdc: _formatAngka(
+              teganganAdc,
+              desimal: 3,
+            ),
+            statusSensorKekeruhan: _nilai(
+              keruhMap['status_kekeruhan'],
+            ),
           ),
           const SizedBox(height: 12),
           KartuCNN(
@@ -240,7 +379,9 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _tampilanMemuat() {
-    return const Center(child: CircularProgressIndicator(color: navy));
+    return const Center(
+      child: CircularProgressIndicator(color: navy),
+    );
   }
 
   Widget _tampilanError(Object error) {
@@ -257,19 +398,30 @@ class _DashboardPageState extends State<DashboardPage> {
                 color: navy.withValues(alpha: 0.07),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.cloud_off_outlined, size: 38, color: navy),
+              child: const Icon(
+                Icons.cloud_off_outlined,
+                size: 38,
+                color: navy,
+              ),
             ),
             const SizedBox(height: 16),
             const Text(
               'Gagal mengambil data Dashboard',
               textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.w800, color: navy, fontSize: 16),
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: navy,
+                fontSize: 16,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               error.toString(),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: muted),
+              style: const TextStyle(
+                fontSize: 12,
+                color: muted,
+              ),
             ),
             const SizedBox(height: 18),
             ElevatedButton.icon(
@@ -277,8 +429,13 @@ class _DashboardPageState extends State<DashboardPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: navy,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Coba Lagi'),
@@ -291,8 +448,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ref = FirebaseDatabase.instance.ref('RAIDAS');
-
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
@@ -301,7 +456,10 @@ class _DashboardPageState extends State<DashboardPage> {
         elevation: 0,
         title: const Text(
           'Dashboard RAIDAS',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         actions: [
           IconButton(
@@ -313,7 +471,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ],
       ),
       body: StreamBuilder<DatabaseEvent>(
-        stream: ref.onValue,
+        stream: _sensorStream,
         builder: (context, sensorSnapshot) {
           if (sensorSnapshot.connectionState == ConnectionState.waiting) {
             return _tampilanMemuat();
@@ -324,8 +482,11 @@ class _DashboardPageState extends State<DashboardPage> {
           }
 
           final rawSensor = sensorSnapshot.data?.snapshot.value;
+
           if (rawSensor is! Map) {
-            return _tampilanError(Exception('Data sensor Firebase tidak tersedia.'));
+            return _tampilanError(
+              Exception('Data sensor Firebase tidak tersedia.'),
+            );
           }
 
           final sensor = Map<dynamic, dynamic>.from(rawSensor);
@@ -333,7 +494,8 @@ class _DashboardPageState extends State<DashboardPage> {
           return FutureBuilder<Map<String, dynamic>>(
             future: _dashboardFuture,
             builder: (context, dashboardSnapshot) {
-              if (dashboardSnapshot.connectionState == ConnectionState.waiting) {
+              if (dashboardSnapshot.connectionState ==
+                  ConnectionState.waiting) {
                 return _tampilanMemuat();
               }
 
@@ -341,9 +503,58 @@ class _DashboardPageState extends State<DashboardPage> {
                 return _tampilanError(dashboardSnapshot.error!);
               }
 
-              return _tampilanDashboard(
-                dashboardSnapshot.data ?? {},
-                sensor,
+              return StreamBuilder<DatabaseEvent>(
+                stream: _intervalStream,
+                builder: (context, intervalSnapshot) {
+                  return StreamBuilder<DatabaseEvent>(
+                    stream: _captureStream,
+                    builder: (context, captureSnapshot) {
+                      final intervalValue =
+                          intervalSnapshot.data?.snapshot.value;
+
+                      final requestedAtValue =
+                          captureSnapshot.data?.snapshot.value;
+
+                      final progress = _hitungProgress(
+                        intervalValue,
+                        requestedAtValue,
+                      );
+
+                      debugPrint(
+                        'INTERVAL: $intervalValue | '
+                        'STATE: ${intervalSnapshot.connectionState}',
+                      );
+
+                      debugPrint(
+                        'REQUESTED_AT: $requestedAtValue | '
+                        'STATE: ${captureSnapshot.connectionState}',
+                      );
+
+                      debugPrint(
+                        'PROGRESS: '
+                        '${(progress * 100).toStringAsFixed(2)}%',
+                      );
+
+                      if (intervalSnapshot.hasError) {
+                        debugPrint(
+                          'ERROR INTERVAL: ${intervalSnapshot.error}',
+                        );
+                      }
+
+                      if (captureSnapshot.hasError) {
+                        debugPrint(
+                          'ERROR REQUESTED_AT: ${captureSnapshot.error}',
+                        );
+                      }
+
+                      return _tampilanDashboard(
+                        dashboardSnapshot.data ?? {},
+                        sensor,
+                        progress,
+                      );
+                    },
+                  );
+                },
               );
             },
           );

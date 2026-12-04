@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 class KartuPembaruan extends StatelessWidget {
   final String waktu;
   final bool adaData;
+  final double progress;
 
   const KartuPembaruan({
     super.key,
     required this.waktu,
     required this.adaData,
+    this.progress = 0,
   });
 
   static const Color navy = Color(0xFF00007A);
@@ -18,6 +20,8 @@ class KartuPembaruan extends StatelessWidget {
   Widget build(BuildContext context) {
     final warnaStatus =
         adaData ? const Color(0xFF008A50) : const Color(0xFFB7791F);
+
+    final nilaiProgress = progress.clamp(0.0, 1.0).toDouble();
 
     return Card(
       margin: EdgeInsets.zero,
@@ -75,21 +79,11 @@ class KartuPembaruan extends StatelessWidget {
             const SizedBox(height: 16),
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(
-                  begin: 0,
-                  end: adaData ? 1 : 0,
-                ),
-                duration: const Duration(milliseconds: 600),
-                curve: Curves.easeOutCubic,
-                builder: (context, value, child) {
-                  return LinearProgressIndicator(
-                    value: value,
-                    minHeight: 7,
-                    backgroundColor: const Color(0xFFE7ECF5),
-                    color: blue,
-                  );
-                },
+              child: LinearProgressIndicator(
+                value: nilaiProgress,
+                minHeight: 7,
+                backgroundColor: const Color(0xFFE7ECF5),
+                color: blue,
               ),
             ),
             const SizedBox(height: 12),
