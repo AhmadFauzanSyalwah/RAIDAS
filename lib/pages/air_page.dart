@@ -1,14 +1,39 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
 
+import '../services/dashboard_service.dart';
 import '../widgets/dashboard/kartu_pemantauan_sensor.dart';
 
-class AirPage extends StatelessWidget {
+class AirPage extends StatefulWidget {
   const AirPage({super.key});
 
+  @override
+  State<AirPage> createState() => _AirPageState();
+}
+
+class _AirPageState extends State<AirPage> {
   static const Color navy = Color(0xFF00007A);
   static const Color background = Color(0xFFEEF0FA);
   static const Color muted = Color(0xFF5B6192);
+  static const Color airColor = Color(0xFF2563EB);
+  static const Color adcColor = Color(0xFF16A6A1);
+
+  final DashboardService _service = DashboardService();
+
+  late Future<Map<String, dynamic>> _futureDashboard;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureDashboard = _service.getDashboard();
+  }
+
+  void _muatUlang() {
+    setState(() {
+      _futureDashboard = _service.getDashboard();
+    });
+  }
 
   String _nilai(
     dynamic value, {
@@ -21,15 +46,63 @@ class AirPage extends StatelessWidget {
     return value.toString();
   }
 
+  double? _angka(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '');
+  }
+
   String _formatAngka(
     dynamic value, {
     int desimal = 1,
   }) {
-    final angka = double.tryParse(value?.toString() ?? '');
+    final angka = _angka(value);
 
     if (angka == null) return _nilai(value);
 
     return angka.toStringAsFixed(desimal).replaceAll('.', ',');
+  }
+
+  String _formatPersentase(dynamic value) {
+    final angka = _angka(value);
+
+    if (angka == null) return 'Belum dianalisis';
+
+    final hasil = angka.abs() <= 1 ? angka * 100 : angka;
+
+    return '${hasil.toStringAsFixed(1).replaceAll('.', ',')}%';
+  }
+
+  String _waktu(dynamic value) {
+    if (value == null) return '';
+
+    final tanggal = DateTime.tryParse(value.toString());
+
+    if (tanggal == null) return '';
+
+    final lokal = tanggal.toLocal();
+
+    const bulan = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+
+    final hari = lokal.day.toString();
+    final namaBulan = bulan[lokal.month - 1];
+    final tahun = lokal.year;
+    final jam = lokal.hour.toString().padLeft(2, '0');
+    final menit = lokal.minute.toString().padLeft(2, '0');
+
+    return '$hari $namaBulan $tahun, $jam.$menit';
   }
 
   Widget _tampilanMemuat() {
@@ -75,7 +148,70 @@ class AirPage extends StatelessWidget {
     );
   }
 
-  Widget _tampilanAir(Map<dynamic, dynamic> sensor) {
+  Widget _kartu({
+    required String judul,
+    required Widget isi,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            judul,
+            style: const TextStyle(
+              color: navy,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 16),
+          isi,
+        ],
+      ),
+    );
+  }
+
+  Widget _barisSensor(
+    String label,
+    String nilai,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: muted,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              nilai,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                color: navy,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kartuSensorLangsung(Map<dynamic, dynamic> sensor) {
     final rawTinggi = sensor['ketinggian_air'];
     final rawKeruh = sensor['kekeruhan_air'];
 
@@ -87,14 +223,14 @@ class AirPage extends StatelessWidget {
         ? Map<dynamic, dynamic>.from(rawKeruh)
         : <dynamic, dynamic>{};
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Pemantauan Air',
+          'Pemantauan Sensor Langsung',
           style: TextStyle(
             color: navy,
-            fontSize: 20,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -106,7 +242,7 @@ class AirPage extends StatelessWidget {
             fontSize: 13,
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         KartuPemantauanSensor(
           ketinggianAir: _formatAngka(
             tinggi['tinggi_air_cm'],
@@ -133,6 +269,432 @@ class AirPage extends StatelessWidget {
     );
   }
 
+  List<FlSpot> _buatTitik(
+    List<Map<String, dynamic>> data,
+    String field,
+    DateTime sekarang,
+  ) {
+    final awal = sekarang.subtract(const Duration(hours: 24));
+
+    final valid = data.where((item) {
+      final waktu = _angka(item['t']);
+      final nilai = _angka(item[field]);
+
+      if (waktu == null || nilai == null) return false;
+
+      final tanggal = DateTime.fromMillisecondsSinceEpoch(
+        (waktu * 1000).round(),
+      );
+
+      return !tanggal.isBefore(awal) && !tanggal.isAfter(sekarang);
+    }).toList();
+
+    if (valid.isEmpty) return [];
+
+    final nilaiList = valid.map((item) => _angka(item[field])!).toList();
+
+    final minimum = nilaiList.reduce(
+      (a, b) => a < b ? a : b,
+    );
+
+    final maksimum = nilaiList.reduce(
+      (a, b) => a > b ? a : b,
+    );
+
+    return valid.map((item) {
+      final waktu = _angka(item['t'])!;
+      final nilai = _angka(item[field])!;
+
+      final tanggal = DateTime.fromMillisecondsSinceEpoch(
+        (waktu * 1000).round(),
+      );
+
+      final x = tanggal.difference(awal).inSeconds / 3600;
+
+      final y = maksimum == minimum
+          ? 50.0
+          : ((nilai - minimum) / (maksimum - minimum)) * 100;
+
+      return FlSpot(x, y);
+    }).toList();
+  }
+
+  String _rentang(
+    List<Map<String, dynamic>> data,
+    String field,
+    String satuan,
+  ) {
+    final nilai =
+        data.map((item) => _angka(item[field])).whereType<double>().toList();
+
+    if (nilai.isEmpty) return 'Belum tersedia';
+
+    final minimum = nilai.reduce(
+      (a, b) => a < b ? a : b,
+    );
+
+    final maksimum = nilai.reduce(
+      (a, b) => a > b ? a : b,
+    );
+
+    final hasil = '${minimum.toStringAsFixed(1).replaceAll('.', ',')}'
+        ' – ${maksimum.toStringAsFixed(1).replaceAll('.', ',')}';
+
+    return satuan.isEmpty ? hasil : '$hasil $satuan';
+  }
+
+  Widget _legenda(Color warna, String teks) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Row(
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: warna,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              teks,
+              style: const TextStyle(
+                color: muted,
+                fontSize: 11,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _grafik(Map<String, dynamic> dashboard) {
+    final raw = dashboard['grafik_24_jam'];
+
+    final data = raw is List
+        ? raw
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList()
+        : <Map<String, dynamic>>[];
+
+    final sekarang = DateTime.now();
+
+    final titikAir = _buatTitik(data, 'air', sekarang);
+    final titikAdc = _buatTitik(data, 'adc', sekarang);
+
+    if (titikAir.isEmpty && titikAdc.isEmpty) {
+      return _kartu(
+        judul: 'Grafik Pemantauan 24 Jam',
+        isi: const Padding(
+          padding: EdgeInsets.symmetric(vertical: 22),
+          child: Center(
+            child: Text(
+              'Belum ada pembacaan numerik dalam 24 jam terakhir.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: muted,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final garis = <LineChartBarData>[];
+
+    if (titikAir.isNotEmpty) {
+      garis.add(
+        LineChartBarData(
+          spots: titikAir,
+          isCurved: false,
+          color: airColor,
+          barWidth: 2.5,
+          dotData: FlDotData(show: titikAir.length == 1),
+          belowBarData: BarAreaData(show: false),
+        ),
+      );
+    }
+
+    if (titikAdc.isNotEmpty) {
+      garis.add(
+        LineChartBarData(
+          spots: titikAdc,
+          isCurved: false,
+          color: adcColor,
+          barWidth: 2.5,
+          dotData: FlDotData(show: titikAdc.length == 1),
+          belowBarData: BarAreaData(show: false),
+        ),
+      );
+    }
+
+    return _kartu(
+      judul: 'Grafik Pemantauan 24 Jam',
+      isi: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Grafik ketinggian dan kekeruhan air. '
+            'Skala tiap garis dihitung sendiri, jadi bandingkan pola perubahan.',
+            style: TextStyle(
+              color: muted,
+              fontSize: 11,
+            ),
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 190,
+            child: LineChart(
+              LineChartData(
+                minX: 0,
+                maxX: 24,
+                minY: 0,
+                maxY: 100,
+                gridData: const FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  horizontalInterval: 50,
+                ),
+                borderData: FlBorderData(show: false),
+                titlesData: FlTitlesData(
+                  leftTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      interval: 12,
+                      reservedSize: 28,
+                      getTitlesWidget: (value, meta) {
+                        if (value == 0) {
+                          return const Text(
+                            '24 jam lalu',
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: 9,
+                            ),
+                          );
+                        }
+
+                        if (value == 12) {
+                          return const Text(
+                            '12 jam',
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: 9,
+                            ),
+                          );
+                        }
+
+                        if (value == 24) {
+                          return const Text(
+                            'Sekarang',
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: 9,
+                            ),
+                          );
+                        }
+
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  ),
+                ),
+                lineBarsData: garis,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (titikAir.isNotEmpty)
+            _legenda(
+              airColor,
+              'Ketinggian air: ${_rentang(data, 'air', 'cm')}',
+            ),
+          if (titikAdc.isNotEmpty)
+            _legenda(
+              adcColor,
+              'Nilai ADC: ${_rentang(data, 'adc', '')}',
+            ),
+          const SizedBox(height: 6),
+          Text(
+            '${data.length} pembacaan tersedia dalam data grafik.',
+            style: const TextStyle(
+              color: muted,
+              fontSize: 10,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kartuSampah(Map<String, dynamic> terbaru) {
+    final kelas = terbaru['kelas']?.toString().toUpperCase();
+    final risiko = terbaru['prob_berisiko'];
+    final confidence = terbaru['confidence'];
+    final waktu = terbaru['waktu_prediksi'] ?? terbaru['at'];
+
+    final tingkat = risiko != null
+        ? _formatPersentase(risiko)
+        : _nilai(terbaru['level_sampah']);
+
+    return _kartu(
+      judul: 'Tingkat Penumpukan Sampah',
+      isi: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            tingkat,
+            style: const TextStyle(
+              color: navy,
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (kelas != null && kelas.isNotEmpty) ...[
+            Text(
+              'Klasifikasi CNN: $kelas',
+              style: const TextStyle(
+                color: navy,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (confidence != null)
+              _barisSensor(
+                'Confidence',
+                _formatPersentase(confidence),
+              ),
+            if (waktu != null)
+              _barisSensor(
+                'Waktu analisis',
+                _waktu(waktu),
+              ),
+          ] else
+            const Text(
+              'Hasil analisis CNN belum tersedia untuk pembacaan terakhir.',
+              style: TextStyle(
+                color: muted,
+                fontSize: 12,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bagianDataWebsite() {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _futureDashboard,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return _kartu(
+            judul: 'Data Pemantauan Website',
+            isi: const Center(
+              child: Padding(
+                padding: EdgeInsets.all(18),
+                child: CircularProgressIndicator(color: navy),
+              ),
+            ),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return _kartu(
+            judul: 'Data Pemantauan Website',
+            isi: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Grafik dan analisis CNN gagal dimuat.',
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  snapshot.error.toString(),
+                  style: const TextStyle(
+                    color: muted,
+                    fontSize: 11,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _muatUlang,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Coba lagi'),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        if (!snapshot.hasData) {
+          return _kartu(
+            judul: 'Data Pemantauan Website',
+            isi: const Text(
+              'Data website belum tersedia.',
+              style: TextStyle(color: muted, fontSize: 12),
+            ),
+          );
+        }
+
+        final dashboard = snapshot.data!;
+        final rawTerbaru = dashboard['terbaru'];
+
+        final terbaru = rawTerbaru is Map
+            ? Map<String, dynamic>.from(rawTerbaru)
+            : <String, dynamic>{};
+
+        return Column(
+          children: [
+            _grafik(dashboard),
+            const SizedBox(height: 16),
+            _kartuSampah(terbaru),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _tampilanAir(Map<dynamic, dynamic> sensor) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+      children: [
+        _kartuSensorLangsung(sensor),
+        const SizedBox(height: 20),
+        const Text(
+          'Grafik dan Analisis Pemantauan',
+          style: TextStyle(
+            color: navy,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 12),
+        _bagianDataWebsite(),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -148,6 +710,13 @@ class AirPage extends StatelessWidget {
             fontWeight: FontWeight.w800,
           ),
         ),
+        actions: [
+          IconButton(
+            onPressed: _muatUlang,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Muat ulang data website',
+          ),
+        ],
       ),
       body: StreamBuilder<DatabaseEvent>(
         stream: FirebaseDatabase.instance.ref('RAIDAS').onValue,
