@@ -491,59 +491,62 @@ class _DashboardPageState extends State<DashboardPage> {
 
           final sensor = Map<dynamic, dynamic>.from(rawSensor);
 
-          return FutureBuilder<Map<String, dynamic>>(
-            future: _dashboardFuture,
-            builder: (context, dashboardSnapshot) {
-              if (dashboardSnapshot.connectionState ==
-                  ConnectionState.waiting) {
-                return _tampilanMemuat();
-              }
-
-              if (dashboardSnapshot.hasError) {
-                return _tampilanError(dashboardSnapshot.error!);
-              }
-
+          // Stream interval tetap terpasang saat dashboard di-refresh.
+          return StreamBuilder<DatabaseEvent>(
+            stream: _intervalStream,
+            builder: (context, intervalSnapshot) {
               return StreamBuilder<DatabaseEvent>(
-                stream: _intervalStream,
-                builder: (context, intervalSnapshot) {
-                  return StreamBuilder<DatabaseEvent>(
-                    stream: _captureStream,
-                    builder: (context, captureSnapshot) {
-                      final intervalValue =
-                          intervalSnapshot.data?.snapshot.value;
+                stream: _captureStream,
+                builder: (context, captureSnapshot) {
+                  final intervalValue = intervalSnapshot.data?.snapshot.value;
 
-                      final requestedAtValue =
-                          captureSnapshot.data?.snapshot.value;
+                  final requestedAtValue = captureSnapshot.data?.snapshot.value;
 
-                      final progress = _hitungProgress(
-                        intervalValue,
-                        requestedAtValue,
-                      );
+                  final progress = _hitungProgress(
+                    intervalValue,
+                    requestedAtValue,
+                  );
 
-                      debugPrint(
-                        'INTERVAL: $intervalValue | '
-                        'STATE: ${intervalSnapshot.connectionState}',
-                      );
+                  if (intervalSnapshot.hasError) {
+                    debugPrint(
+                      'ERROR INTERVAL: ${intervalSnapshot.error}',
+                    );
+                  }
 
-                      debugPrint(
-                        'REQUESTED_AT: $requestedAtValue | '
-                        'STATE: ${captureSnapshot.connectionState}',
-                      );
+                  if (captureSnapshot.hasError) {
+                    debugPrint(
+                      'ERROR REQUESTED_AT: ${captureSnapshot.error}',
+                    );
+                  }
 
-                      debugPrint(
-                        'PROGRESS: '
-                        '${(progress * 100).toStringAsFixed(2)}%',
-                      );
+                  debugPrint(
+                    'INTERVAL: $intervalValue | '
+                    'STATE: ${intervalSnapshot.connectionState}',
+                  );
 
-                      if (intervalSnapshot.hasError) {
-                        debugPrint(
-                          'ERROR INTERVAL: ${intervalSnapshot.error}',
-                        );
+                  debugPrint(
+                    'REQUESTED_AT: $requestedAtValue | '
+                    'STATE: ${captureSnapshot.connectionState}',
+                  );
+
+                  debugPrint(
+                    'PROGRESS: '
+                    '${(progress * 100).toStringAsFixed(2)}%',
+                  );
+
+                  // FutureBuilder berada di dalam StreamBuilder.
+                  // Refresh dashboard tidak melepas stream Firebase.
+                  return FutureBuilder<Map<String, dynamic>>(
+                    future: _dashboardFuture,
+                    builder: (context, dashboardSnapshot) {
+                      if (dashboardSnapshot.connectionState ==
+                          ConnectionState.waiting) {
+                        return _tampilanMemuat();
                       }
 
-                      if (captureSnapshot.hasError) {
-                        debugPrint(
-                          'ERROR REQUESTED_AT: ${captureSnapshot.error}',
+                      if (dashboardSnapshot.hasError) {
+                        return _tampilanError(
+                          dashboardSnapshot.error!,
                         );
                       }
 
