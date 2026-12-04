@@ -46,5 +46,5 @@ void loop() {
     Serial.println("Gagal membaca sensor");
   }
 
-  delay(5);
+  delay(1333);
 }
