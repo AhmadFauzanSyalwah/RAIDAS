@@ -1,4 +1,6 @@
+
 import 'package:flutter/material.dart';
+import 'package:firebase_database/firebase_database.dart';
 import '../services/dashboard_service.dart';
 import '../widgets/dashboard/bagian_judul.dart';
 import '../widgets/dashboard/bagian_pembaruan_dashboard.dart';
@@ -6,7 +8,6 @@ import '../widgets/dashboard/kartu_status_saluran.dart';
 import '../widgets/dashboard/kartu_riwayat_aktivitas.dart';
 import '../widgets/dashboard/kartu_cnn.dart';
 import '../widgets/dashboard/kartu_pemantauan_sensor.dart';
-import '../widgets/dashboard/bagian_notifikasi_dashboard.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -45,20 +46,16 @@ class _DashboardPageState extends State<DashboardPage> {
 
   String? _ambilIdentitasCNN(Map<String, dynamic> data) {
     final rawTerbaru = data['terbaru'];
-
     if (rawTerbaru is! Map) return null;
 
     final terbaru = Map<String, dynamic>.from(rawTerbaru);
     final waktu = terbaru['waktu_prediksi'] ?? terbaru['at'];
 
-    if (waktu == null) return null;
-
-    return waktu.toString();
+    return waktu?.toString();
   }
 
   void _periksaPerubahanCNN(Map<String, dynamic> data) {
     final identitasCNN = _ambilIdentitasCNN(data);
-
     if (identitasCNN == null) return;
 
     if (!_cnnSudahDiterima) {
@@ -75,7 +72,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _refreshDashboard() async {
     if (!mounted || _isRefreshing) return;
-
     _isRefreshing = true;
 
     try {
@@ -101,7 +97,6 @@ class _DashboardPageState extends State<DashboardPage> {
     if (value == null || value.toString().trim().isEmpty) {
       return kosong;
     }
-
     return value.toString();
   }
 
@@ -109,24 +104,12 @@ class _DashboardPageState extends State<DashboardPage> {
     if (value == null) return 'Belum ada data';
 
     final tanggal = DateTime.tryParse(value.toString());
-
     if (tanggal == null) return value.toString();
 
     final lokal = tanggal.toLocal();
-
     const bulan = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
     ];
 
     return '${lokal.day} ${bulan[lokal.month - 1]} '
@@ -139,38 +122,78 @@ class _DashboardPageState extends State<DashboardPage> {
     if (value == null) return 'Belum tersedia';
 
     final angka = double.tryParse(value.toString());
-
     if (angka == null) return value.toString();
 
     final hasil = angka.abs() <= 1 ? angka * 100 : angka;
-
     return '${hasil.toStringAsFixed(1).replaceAll('.', ',')}%';
   }
 
-  Widget _tampilanDashboard(Map<String, dynamic> data) {
-    final rawTerbaru = data['terbaru'];
+  String _statusSaluran(dynamic statusAir) {
+    switch (statusAir?.toString().toUpperCase()) {
+      case 'RENDAH':
+      case 'AMAN':
+        return 'AMAN';
+      case 'SEDANG':
+      case 'SIAGA':
+        return 'SIAGA';
+      case 'TINGGI':
+      case 'BAHAYA':
+        return 'BAHAYA';
+      default:
+        return 'DATA TIDAK VALID';
+    }
+  }
 
+  String _formatAngka(dynamic value, {int desimal = 1}) {
+    final angka = double.tryParse(value?.toString() ?? '');
+    if (angka == null) return _nilai(value);
+    return angka.toStringAsFixed(desimal).replaceAll('.', ',');
+  }
+
+  Widget _tampilanDashboard(
+    Map<String, dynamic> data,
+    Map<dynamic, dynamic> sensor,
+  ) {
+    final rawTerbaru = data['terbaru'];
     final terbaru = rawTerbaru is Map
         ? Map<String, dynamic>.from(rawTerbaru)
         : <String, dynamic>{};
-
-    final status = _nilai(terbaru['status']);
 
     final riwayat =
         data['riwayat'] is List ? data['riwayat'] as List : <dynamic>[];
 
     final kelas = terbaru['kelas'];
-
     final sampah = kelas != null
         ? kelas.toString().toUpperCase()
-        : _nilai(
-            terbaru['level_sampah'],
-            kosong: 'Belum dianalisis',
-          );
+        : _nilai(terbaru['level_sampah'], kosong: 'Belum dianalisis');
 
     final confidence = terbaru['confidence'] != null
         ? _persentase(terbaru['confidence'])
         : null;
+
+    final tinggi = sensor['ketinggian_air'];
+    final keruh = sensor['kekeruhan_air'];
+    final cahaya = sensor['pencahayaan'];
+
+    final tinggiMap = tinggi is Map ? tinggi : <dynamic, dynamic>{};
+    final keruhMap = keruh is Map ? keruh : <dynamic, dynamic>{};
+    final cahayaMap = cahaya is Map ? cahaya : <dynamic, dynamic>{};
+
+    final statusAir = tinggiMap['status_air'];
+    final statusSensorAir = tinggiMap['status_sensor'];
+    final statusSensorKeruh = keruhMap['status_sensor'];
+
+    final nilaiTinggi = tinggiMap['tinggi_air_cm'];
+    final nilaiAdc = keruhMap['nilai_adc'];
+    final teganganAdc = keruhMap['tegangan_adc'];
+
+    final valid =
+        nilaiTinggi != null &&
+        nilaiAdc != null &&
+        statusSensorAir?.toString().toUpperCase() == 'VALID' &&
+        statusSensorKeruh?.toString().toUpperCase() == 'NORMAL';
+
+    final status = valid ? _statusSaluran(statusAir) : 'DATA TIDAK VALID';
 
     return RefreshIndicator(
       color: navy,
@@ -183,26 +206,24 @@ class _DashboardPageState extends State<DashboardPage> {
           KartuStatusSaluran(status: status),
           BagianPembaruanDashboard(
             waktu: _waktu(_waktuPembaruan),
-            adaData: terbaru.isNotEmpty,
+            adaData: sensor.isNotEmpty,
           ),
           const BagianJudul(judul: 'Pemantauan sensor'),
           KartuPemantauanSensor(
-            ketinggianAir: _nilai(terbaru['air']),
-            statusSensorAir: _nilai(terbaru['status_sensor_air']),
-            kategoriAir: _nilai(terbaru['level_air']),
-            nilaiKekeruhan: _nilai(terbaru['nilai_adc']),
-            teganganAdc: _nilai(terbaru['tegangan_adc']),
-            statusSensorKekeruhan: _nilai(
-              terbaru['status_sensor_keruh'],
-            ),
+            ketinggianAir: _formatAngka(nilaiTinggi),
+            statusSensorAir: _nilai(statusSensorAir),
+            kategoriAir: _nilai(statusAir),
+            nilaiKekeruhan: _formatAngka(nilaiAdc, desimal: 0),
+            teganganAdc: _formatAngka(teganganAdc, desimal: 3),
+            statusSensorKekeruhan: _nilai(keruhMap['status_kekeruhan']),
           ),
           const SizedBox(height: 12),
           KartuCNN(
             sampah: sampah,
             confidence: confidence,
             probabilitasBerisiko: terbaru['prob_berisiko'],
-            cahaya: _nilai(terbaru['cahaya']),
-            statusLampu: _nilai(terbaru['status_lampu']),
+            cahaya: _nilai(cahayaMap['intensitas_cahaya']),
+            statusLampu: _nilai(cahayaMap['status_lampu']),
             dataBaru: _cnnDataBaru,
             formatPersentase: _persentase,
           ),
@@ -213,23 +234,15 @@ class _DashboardPageState extends State<DashboardPage> {
             formatNilai: _nilai,
           ),
           const SizedBox(height: 20),
-          const BagianJudul(judul: 'Notifikasi dan Peringatan'),
-          const BagianNotifikasiDashboard(),
         ],
       ),
     );
   }
 
-  // Tampilan loading disamakan dengan Visual Terkini.
   Widget _tampilanMemuat() {
-    return const Center(
-      child: CircularProgressIndicator(
-        color: navy,
-      ),
-    );
+    return const Center(child: CircularProgressIndicator(color: navy));
   }
 
-  // Tampilan error disamakan dengan Visual Terkini.
   Widget _tampilanError(Object error) {
     return Center(
       child: Padding(
@@ -244,30 +257,19 @@ class _DashboardPageState extends State<DashboardPage> {
                 color: navy.withValues(alpha: 0.07),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.cloud_off_outlined,
-                size: 38,
-                color: navy,
-              ),
+              child: const Icon(Icons.cloud_off_outlined, size: 38, color: navy),
             ),
             const SizedBox(height: 16),
             const Text(
               'Gagal mengambil data Dashboard',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: navy,
-                fontSize: 16,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w800, color: navy, fontSize: 16),
             ),
             const SizedBox(height: 8),
             Text(
               error.toString(),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 12,
-                color: muted,
-              ),
+              style: const TextStyle(fontSize: 12, color: muted),
             ),
             const SizedBox(height: 18),
             ElevatedButton.icon(
@@ -275,13 +277,8 @@ class _DashboardPageState extends State<DashboardPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: navy,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Coba Lagi'),
@@ -294,6 +291,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final ref = FirebaseDatabase.instance.ref('RAIDAS');
+
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
@@ -302,10 +301,7 @@ class _DashboardPageState extends State<DashboardPage> {
         elevation: 0,
         title: const Text(
           'Dashboard RAIDAS',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
         actions: [
           IconButton(
@@ -316,18 +312,41 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(width: 6),
         ],
       ),
-      body: FutureBuilder<Map<String, dynamic>>(
-        future: _dashboardFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+      body: StreamBuilder<DatabaseEvent>(
+        stream: ref.onValue,
+        builder: (context, sensorSnapshot) {
+          if (sensorSnapshot.connectionState == ConnectionState.waiting) {
             return _tampilanMemuat();
           }
 
-          if (snapshot.hasError) {
-            return _tampilanError(snapshot.error!);
+          if (sensorSnapshot.hasError) {
+            return _tampilanError(sensorSnapshot.error!);
           }
 
-          return _tampilanDashboard(snapshot.data ?? {});
+          final rawSensor = sensorSnapshot.data?.snapshot.value;
+          if (rawSensor is! Map) {
+            return _tampilanError(Exception('Data sensor Firebase tidak tersedia.'));
+          }
+
+          final sensor = Map<dynamic, dynamic>.from(rawSensor);
+
+          return FutureBuilder<Map<String, dynamic>>(
+            future: _dashboardFuture,
+            builder: (context, dashboardSnapshot) {
+              if (dashboardSnapshot.connectionState == ConnectionState.waiting) {
+                return _tampilanMemuat();
+              }
+
+              if (dashboardSnapshot.hasError) {
+                return _tampilanError(dashboardSnapshot.error!);
+              }
+
+              return _tampilanDashboard(
+                dashboardSnapshot.data ?? {},
+                sensor,
+              );
+            },
+          );
         },
       ),
     );
