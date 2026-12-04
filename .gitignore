@@ -119,3 +119,6 @@ Recordings/
 *.opendb
 *.VC.db
 sysinfo.txt
+
+# gambar hasil upload dan pengujian FastAPI
+uploads/
