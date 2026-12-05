@@ -10,6 +10,7 @@ class KartuPemantauanSensor extends StatelessWidget {
   final String teganganAdc;
   final String statusSensorKekeruhan;
   final VoidCallback? onTapKetinggianAir;
+  final VoidCallback? onTapKekeruhanAir;
 
   const KartuPemantauanSensor({
     super.key,
@@ -20,6 +21,7 @@ class KartuPemantauanSensor extends StatelessWidget {
     required this.teganganAdc,
     required this.statusSensorKekeruhan,
     this.onTapKetinggianAir,
+    this.onTapKekeruhanAir,
   });
 
   @override
@@ -47,28 +49,32 @@ class KartuPemantauanSensor extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        KartuSensor(
-          ikon: Icons.opacity,
-          judul: 'Nilai sensor kekeruhan',
-          nilai: nilaiKekeruhan,
-          satuan: ' ADC',
-          rincian: [
-            BarisRincian(
-              label: 'Tegangan ADC',
-              nilai: '$teganganAdc V',
-            ),
-            BarisRincian(
-              label: 'Status sensor',
-              nilai: statusSensorKekeruhan,
-            ),
-            const Text(
-              'Kategori NTU belum tersedia karena sensor belum dikalibrasi.',
-              style: TextStyle(
-                color: Colors.black54,
-                fontSize: 12,
+        InkWell(
+          onTap: onTapKekeruhanAir,
+          borderRadius: BorderRadius.circular(18),
+          child: KartuSensor(
+            ikon: Icons.opacity,
+            judul: 'Nilai sensor kekeruhan',
+            nilai: nilaiKekeruhan,
+            satuan: ' ADC',
+            rincian: [
+              BarisRincian(
+                label: 'Tegangan ADC',
+                nilai: '$teganganAdc V',
               ),
-            ),
-          ],
+              BarisRincian(
+                label: 'Status sensor',
+                nilai: statusSensorKekeruhan,
+              ),
+              const Text(
+                'Kategori NTU belum tersedia karena sensor belum dikalibrasi.',
+                style: TextStyle(
+                  color: Colors.black54,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../services/dashboard_service.dart';
 import '../widgets/dashboard/kartu_pemantauan_sensor.dart';
 import 'detail_ketinggian_air_page.dart';
+import 'detail_kekeruhan_air_page.dart';
 
 class AirPage extends StatefulWidget {
   const AirPage({super.key});
@@ -270,6 +271,14 @@ class _AirPageState extends State<AirPage> {
               context,
               MaterialPageRoute(
                 builder: (_) => const DetailKetinggianAirPage(),
+              ),
+            );
+          },
+          onTapKekeruhanAir: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const DetailKekeruhanAirPage(),
               ),
             );
           },
