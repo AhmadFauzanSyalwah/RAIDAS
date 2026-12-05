@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
 
 import '../services/dashboard_service.dart';
+import '../services/riwayat_service.dart';
 import '../widgets/dashboard/bagian_judul.dart';
 import '../widgets/dashboard/bagian_pembaruan_dashboard.dart';
 import '../widgets/dashboard/kartu_status_saluran.dart';
@@ -76,11 +77,69 @@ class _DashboardPageState extends State<DashboardPage> {
     super.dispose();
   }
 
+  // Mengambil data Dashboard dan Riwayat Pemantauan.
+  Future<Map<String, dynamic>> _ambilDataDashboard() async {
+    final data = await DashboardService().getDashboard();
+
+    // Periksa perubahan data CNN.
+    _periksaPerubahanCNN(data);
+
+    try {
+      // Gunakan sumber data yang sama dengan halaman Riwayat Pemantauan.
+      final hasilRiwayat = await RiwayatService().getRiwayat(
+        page: 1,
+      );
+
+      final rawRiwayat = hasilRiwayat['data'];
+      final rawPagination = hasilRiwayat['pagination'];
+
+      // Ambil jumlah seluruh riwayat, bukan hanya halaman pertama.
+      if (rawPagination is Map) {
+        data['riwayat_total'] =
+            int.tryParse(rawPagination['total']?.toString() ?? '') ?? 0;
+      } else {
+        data['riwayat_total'] = 0;
+      }
+
+      if (rawRiwayat is List) {
+        data['riwayat'] = rawRiwayat.map((item) {
+          final baris = item is Map
+              ? Map<String, dynamic>.from(item)
+              : <String, dynamic>{};
+
+          // Samakan pemetaan status dengan halaman Riwayat Pemantauan.
+          final status = baris['status_air'] ??
+              baris['status_sensor_air'] ??
+              baris['level_air'] ??
+              baris['level_sampah'] ??
+              baris['deteksi'] ??
+              'Data pemantauan';
+
+          // Samakan pemetaan waktu dengan halaman Riwayat Pemantauan.
+          final waktu = baris['at'] ?? baris['diterima'];
+
+          return <String, dynamic>{
+            ...baris,
+            'status': status,
+            'waktu_prediksi': waktu,
+          };
+        }).toList();
+      } else {
+        data['riwayat'] = <dynamic>[];
+      }
+    } catch (e) {
+      debugPrint('GAGAL MEMUAT RIWAYAT DASHBOARD: $e');
+
+      // Kegagalan riwayat tidak mengganggu data Dashboard lainnya.
+      data['riwayat'] = <dynamic>[];
+      data['riwayat_total'] = 0;
+    }
+
+    return data;
+  }
+
   void _muatDashboard() {
-    _dashboardFuture = DashboardService().getDashboard().then((data) {
-      _periksaPerubahanCNN(data);
-      return data;
-    });
+    _dashboardFuture = _ambilDataDashboard();
   }
 
   String? _ambilIdentitasCNN(Map<String, dynamic> data) {
@@ -117,18 +176,15 @@ class _DashboardPageState extends State<DashboardPage> {
     _isRefreshing = true;
 
     try {
-      final futureBaru = DashboardService().getDashboard();
+      final futureBaru = _ambilDataDashboard();
 
       setState(() {
-        _dashboardFuture = futureBaru.then((data) {
-          _periksaPerubahanCNN(data);
-          return data;
-        });
+        _dashboardFuture = futureBaru;
       });
 
-      await _dashboardFuture;
+      await futureBaru;
     } catch (_) {
-      // Error ditampilkan oleh FutureBuilder.
+      // Error Dashboard ditampilkan oleh FutureBuilder.
     } finally {
       _isRefreshing = false;
     }
@@ -210,7 +266,20 @@ class _DashboardPageState extends State<DashboardPage> {
   String _waktu(dynamic value) {
     if (value == null) return 'Belum ada data';
 
-    final tanggal = DateTime.tryParse(value.toString());
+    DateTime? tanggal;
+
+    if (value is num) {
+      var timestamp = value.toInt();
+
+      // Mendukung Unix timestamp detik dan milidetik.
+      if (timestamp.abs() < 1000000000000) {
+        timestamp *= 1000;
+      }
+
+      tanggal = DateTime.fromMillisecondsSinceEpoch(timestamp);
+    } else {
+      tanggal = DateTime.tryParse(value.toString());
+    }
 
     if (tanggal == null) return value.toString();
 
@@ -289,6 +358,11 @@ class _DashboardPageState extends State<DashboardPage> {
 
     final riwayat =
         data['riwayat'] is List ? data['riwayat'] as List : <dynamic>[];
+
+    final totalRiwayat = int.tryParse(
+          data['riwayat_total']?.toString() ?? '',
+        ) ??
+        riwayat.length;
 
     final kelas = terbaru['kelas'];
 
@@ -385,6 +459,7 @@ class _DashboardPageState extends State<DashboardPage> {
             riwayat: riwayat,
             formatWaktu: _waktu,
             formatNilai: _nilai,
+            totalData: totalRiwayat,
           ),
           const SizedBox(height: 20),
         ],
@@ -505,7 +580,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
           final sensor = Map<dynamic, dynamic>.from(rawSensor);
 
-          // Stream interval tetap terpasang saat dashboard di-refresh.
+          // Stream interval tetap terpasang saat Dashboard di-refresh.
           return StreamBuilder<DatabaseEvent>(
             stream: _intervalStream,
             builder: (context, intervalSnapshot) {
@@ -548,8 +623,8 @@ class _DashboardPageState extends State<DashboardPage> {
                     '${(progress * 100).toStringAsFixed(2)}%',
                   );
 
-                  // FutureBuilder berada di dalam StreamBuilder.
-                  // Refresh dashboard tidak melepas stream Firebase.
+                  // FutureBuilder tetap berada di dalam StreamBuilder.
+                  // Refresh Dashboard tidak melepas stream Firebase.
                   return FutureBuilder<Map<String, dynamic>>(
                     future: _dashboardFuture,
                     builder: (context, dashboardSnapshot) {

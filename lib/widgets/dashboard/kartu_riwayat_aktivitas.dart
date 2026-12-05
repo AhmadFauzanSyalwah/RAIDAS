@@ -4,21 +4,55 @@ class KartuRiwayatAktivitas extends StatelessWidget {
   final List<dynamic> riwayat;
   final String Function(dynamic) formatWaktu;
   final String Function(dynamic) formatNilai;
+  final int? totalData;
 
   const KartuRiwayatAktivitas({
     super.key,
     required this.riwayat,
     required this.formatWaktu,
     required this.formatNilai,
+    this.totalData,
   });
 
   static const Color navy = Color(0xFF00007A);
   static const Color blue = Color(0xFF0000CC);
   static const Color muted = Color(0xFF5B6192);
 
+  String _titleCase(String value) {
+    final teks = value.trim();
+
+    if (teks.isEmpty) return 'Belum tersedia';
+
+    return teks.split(RegExp(r'\s+')).map((kata) {
+      if (kata.isEmpty) return kata;
+
+      return '${kata[0].toUpperCase()}'
+          '${kata.substring(1).toLowerCase()}';
+    }).join(' ');
+  }
+
+  Color _warnaStatus(String? status) {
+    final nilai = (status ?? '').toLowerCase().trim();
+
+    if (nilai.contains('penuh')) {
+      return Colors.red;
+    }
+
+    if (nilai.contains('kotor')) {
+      return Colors.amber;
+    }
+
+    if (nilai.contains('bersih')) {
+      return Colors.green;
+    }
+
+    return Colors.blue;
+  }
+
   @override
   Widget build(BuildContext context) {
     final daftarRiwayat = riwayat.take(6).toList();
+    final jumlahData = totalData ?? riwayat.length;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -58,7 +92,7 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '${riwayat.length} data',
+                    '$jumlahData Data',
                     style: const TextStyle(
                       color: navy,
                       fontSize: 11,
@@ -106,6 +140,10 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                     ? Map<String, dynamic>.from(item)
                     : <String, dynamic>{};
 
+                final statusAsli = formatNilai(baris['status']);
+                final status = _titleCase(statusAsli);
+                final warna = _warnaStatus(statusAsli);
+
                 return TweenAnimationBuilder<double>(
                   key: ValueKey(index),
                   tween: Tween(begin: 0, end: 1),
@@ -131,21 +169,21 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEEF0FA),
+                            color: warna.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(13),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.history_rounded,
-                            color: blue,
+                            color: warna,
                             size: 21,
                           ),
                         ),
                         title: Text(
-                          formatNilai(baris['status']),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
+                          status,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
                             fontSize: 13,
-                            color: navy,
+                            color: warna,
                           ),
                         ),
                         subtitle: Padding(
