@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:raidas_mobile/pages/dashboard_page.dart';
 import 'package:raidas_mobile/pages/air_page.dart';
+import 'package:raidas_mobile/pages/cahaya_page.dart';
 import 'package:raidas_mobile/pages/visual_terkini_page.dart';
-import 'package:raidas_mobile/pages/notif_list_page.dart';
+import 'package:raidas_mobile/pages/riwayat_pemantauan_page.dart';
+import 'package:raidas_mobile/pages/profile_page.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -20,8 +22,10 @@ class _HomeShellState extends State<HomeShell> {
   final List<Widget> _pages = const [
     DashboardPage(),
     AirPage(),
+    CahayaPage(),
     VisualTerkiniPage(),
-    NotifListPage(),
+    RiwayatPemantauanPage(),
+    ProfilePage(),
   ];
 
   void _onItemTapped(int index) {
@@ -71,70 +75,68 @@ class _HomeShellState extends State<HomeShell> {
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(
-                    Icons.dashboard_outlined,
-                    size: 23,
-                  ),
+                  child: Icon(Icons.dashboard_outlined, size: 23),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(
-                    Icons.dashboard_rounded,
-                    size: 25,
-                  ),
+                  child: Icon(Icons.dashboard_rounded, size: 25),
                 ),
                 label: 'Dashboard',
               ),
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(
-                    Icons.water_drop_outlined,
-                    size: 23,
-                  ),
+                  child: Icon(Icons.water_drop_outlined, size: 23),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(
-                    Icons.water_drop_rounded,
-                    size: 25,
-                  ),
+                  child: Icon(Icons.water_drop_rounded, size: 25),
                 ),
                 label: 'Air',
               ),
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(
-                    Icons.camera_alt_outlined,
-                    size: 23,
-                  ),
+                  child: Icon(Icons.light_mode_outlined, size: 23),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(
-                    Icons.camera_alt_rounded,
-                    size: 25,
-                  ),
+                  child: Icon(Icons.light_mode_rounded, size: 25),
                 ),
-                label: 'Visual Terkini',
+                label: 'Cahaya',
               ),
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(
-                    Icons.notifications_none_rounded,
-                    size: 23,
-                  ),
+                  child: Icon(Icons.camera_alt_outlined, size: 23),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(
-                    Icons.notifications_rounded,
-                    size: 25,
-                  ),
+                  child: Icon(Icons.camera_alt_rounded, size: 25),
                 ),
-                label: 'Notifikasi',
+                label: 'Kamera',
+              ),
+              BottomNavigationBarItem(
+                icon: Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Icon(Icons.history_rounded, size: 23),
+                ),
+                activeIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Icon(Icons.history_rounded, size: 25),
+                ),
+                label: 'Riwayat',
+              ),
+              BottomNavigationBarItem(
+                icon: Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Icon(Icons.person_outline_rounded, size: 23),
+                ),
+                activeIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Icon(Icons.person_rounded, size: 25),
+                ),
+                label: 'Profil',
               ),
             ],
           ),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:raidas_mobile/pages/login_page.dart';
+import 'package:raidas_mobile/pages/home_shell.dart';
 import 'package:raidas_mobile/theme/app_theme.dart';
 import 'package:raidas_mobile/services/messaging_service.dart';
 
@@ -15,7 +17,6 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // Inisialisasi Firebase Cloud Messaging
   await MessagingService().initialize();
 
   runApp(const RaidasApp());
@@ -38,7 +39,33 @@ class RaidasApp extends StatelessWidget {
         scaffoldBackgroundColor: C.page,
         textTheme: GoogleFonts.interTextTheme(),
       ),
-      home: const LoginPage(),
+      home: const AuthGate(),
+    );
+  }
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        if (snapshot.hasData) {
+          return const HomeShell();
+        }
+
+        return const LoginPage();
+      },
     );
   }
 }

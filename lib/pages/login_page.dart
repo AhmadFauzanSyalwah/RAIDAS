@@ -1,6 +1,6 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:raidas_mobile/pages/home_shell.dart';
 import 'package:raidas_mobile/theme/app_theme.dart';
 import 'package:raidas_mobile/widgets/logo.dart';
 import 'package:raidas_mobile/services/messaging_service.dart';
@@ -48,13 +48,7 @@ class _LoginPageState extends State<LoginPage> {
 
       await MessagingService().registerCurrentDevice();
 
-      if (!mounted) return;
-
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => const HomeShell(),
-        ),
-      );
+      // AuthGate akan otomatis menampilkan HomeShell.
     } on FirebaseAuthException catch (e) {
       String pesanError = 'Gagal masuk. Periksa koneksi Anda.';
 
@@ -223,7 +217,8 @@ class _LoginPageState extends State<LoginPage> {
                           suffixIcon: IconButton(
                             onPressed: () {
                               setState(() {
-                                _isPasswordVisible = !_isPasswordVisible;
+                                _isPasswordVisible =
+                                    !_isPasswordVisible;
                               });
                             },
                             icon: Icon(

@@ -63,6 +63,31 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     return '$tanggal-$bulan-$tahun, $jam:$menit';
   }
 
+  String _buatCatatanKondisi(String status, String kelas) {
+    final kondisi = '$status $kelas'.toLowerCase();
+
+    if (kondisi.contains('penuh') || kondisi.contains('db')) {
+      return 'Penumpukan sampah terdeteksi pada tingkat tinggi. '
+          'Saluran berpotensi tersumbat dan perlu segera dibersihkan.';
+    }
+
+    if (kondisi.contains('kotor') ||
+        kondisi.contains('berisiko') ||
+        kondisi.contains('wb')) {
+      return 'Terdapat sampah di area saluran. Pantau perkembangan '
+          'penumpukan agar tidak menghambat aliran air.';
+    }
+
+    if (kondisi.contains('bersih') ||
+        kondisi.contains('sf') ||
+        kondisi.contains('aman')) {
+      return 'Kondisi visual saluran terpantau aman tanpa penumpukan '
+          'sampah yang terindikasi berisiko.';
+    }
+
+    return 'Menunggu hasil klasifikasi model CNN dari gambar terbaru saluran.';
+  }
+
   Widget _informasi(
     String judul,
     String nilai,
@@ -213,6 +238,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     final hasil = Map<String, dynamic>.from(terbaru);
 
     final gambar = hasil['gambar']?.toString();
+
     final kelas = hasil['kelas']?.toString() ??
         hasil['deteksi']?.toString() ??
         'Belum tersedia';
@@ -227,6 +253,17 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
 
     final waktu = _formatWaktu(
       hasil['waktu_prediksi'] ?? hasil['at'],
+    );
+
+    final sumberKamera = hasil['sumber']?.toString() ??
+        hasil['device_id']?.toString() ??
+        'Kamera Saluran';
+
+    final statusKondisi = hasil['status']?.toString() ?? '';
+
+    final catatanKondisi = _buatCatatanKondisi(
+      statusKondisi,
+      kelas,
     );
 
     return TweenAnimationBuilder<double>(
@@ -334,6 +371,18 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
                   waktu,
                   Icons.access_time_rounded,
                 ),
+                const SizedBox(height: 11),
+                _informasi(
+                  'Sumber Kamera',
+                  sumberKamera,
+                  Icons.camera_alt_outlined,
+                ),
+                const SizedBox(height: 11),
+                _informasi(
+                  'Catatan Kondisi',
+                  catatanKondisi,
+                  Icons.info_outline_rounded,
+                ),
               ],
             ),
           ),
@@ -413,7 +462,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text(
-          'Visual Terkini',
+          'Kamera',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
