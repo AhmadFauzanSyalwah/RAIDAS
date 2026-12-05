@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/dashboard_service.dart';
+import '../services/camera_capture_service.dart';
 
 class VisualTerkiniPage extends StatefulWidget {
   const VisualTerkiniPage({super.key});
@@ -10,8 +11,11 @@ class VisualTerkiniPage extends StatefulWidget {
 
 class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
   final DashboardService _dashboardService = DashboardService();
+  final CameraCaptureService _cameraCaptureService = CameraCaptureService();
 
   late Future<Map<String, dynamic>> _futureData;
+
+  bool _sedangMemintaGambar = false;
 
   @override
   void initState() {
@@ -27,6 +31,47 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     setState(() {
       _futureData = _ambilData();
     });
+  }
+
+  Future<void> _ambilGambar() async {
+    if (_sedangMemintaGambar) return;
+
+    setState(() {
+      _sedangMemintaGambar = true;
+    });
+
+    try {
+      final requestId = await _cameraCaptureService.requestCapture();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Permintaan gambar berhasil dikirim. ID: $requestId',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.toString().replaceFirst('Exception: ', ''),
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _sedangMemintaGambar = false;
+        });
+      }
+    }
   }
 
   String _formatPersen(dynamic nilai) {
@@ -511,43 +556,73 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
           const SizedBox(width: 6),
         ],
       ),
-      body: FutureBuilder<Map<String, dynamic>>(
-        future: _futureData,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(
-              child: CircularProgressIndicator(
-                color: colors.primary,
-              ),
-            );
-          }
-
-          if (snapshot.hasError) {
-            return _tampilanGagal(
-              context,
-              snapshot.error.toString(),
-            );
-          }
-
-          return RefreshIndicator(
-            color: colors.primary,
-            backgroundColor: colors.surface,
-            onRefresh: () async {
-              _muatUlang();
-              await _futureData;
-            },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              children: [
-                _tampilkanData(
-                  context,
-                  snapshot.data ?? {},
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton.icon(
+                onPressed: _sedangMemintaGambar ? null : _ambilGambar,
+                icon: _sedangMemintaGambar
+                    ? const SizedBox(
+                        width: 19,
+                        height: 19,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Icon(Icons.camera_alt_rounded),
+                label: Text(
+                  _sedangMemintaGambar
+                      ? 'Mengirim Permintaan...'
+                      : 'Ambil Gambar',
                 ),
-              ],
+              ),
             ),
-          );
-        },
+          ),
+          Expanded(
+            child: FutureBuilder<Map<String, dynamic>>(
+              future: _futureData,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Center(
+                    child: CircularProgressIndicator(
+                      color: colors.primary,
+                    ),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return _tampilanGagal(
+                    context,
+                    snapshot.error.toString(),
+                  );
+                }
+
+                return RefreshIndicator(
+                  color: colors.primary,
+                  backgroundColor: colors.surface,
+                  onRefresh: () async {
+                    _muatUlang();
+                    await _futureData;
+                  },
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      _tampilkanData(
+                        context,
+                        snapshot.data ?? {},
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
