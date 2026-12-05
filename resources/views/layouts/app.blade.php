@@ -347,10 +347,10 @@
         .app .rail a:not(.logo-link):hover svg {
             transform: scale(1.12);
         }
-        .app .sub nav a {
+        .app .sub nav a:not([aria-current="page"]) {
             transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), background-color 170ms ease, color 170ms ease, padding-left 170ms ease;
         }
-        .app .sub nav a:hover {
+        .app .sub nav a:not([aria-current="page"]):hover {
             transform: translateX(3px);
             background: rgba(59, 130, 246, 0.18);
             color: #eff6ff;
@@ -443,12 +443,12 @@
             color: #64748b;
         }
 
-        /* Tombol tema tanpa border luar & tanpa teks, indikator dibalik */
+        /* Tombol tema tanpa border luar & tanpa teks, indikator dibalik (diperbesar) */
         .top .tema-toggle {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            height: 36px;
+            height: 44px;
             padding: 0 4px;
             border: none;
             background: transparent;
@@ -460,9 +460,9 @@
             position: relative;
             display: inline-flex;
             align-items: center;
-            width: 44px;
-            height: 24px;
-            padding: 2px;
+            width: 58px;
+            height: 32px;
+            padding: 3px;
             border-radius: 999px;
             background: rgba(30, 41, 59, 0.92);
             transition: background-color 480ms ease;
@@ -471,12 +471,12 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 20px;
-            height: 20px;
+            width: 26px;
+            height: 26px;
             border-radius: 999px;
             background: #1e293b;
             color: #f8fafc;
-            transform: translateX(20px);
+            transform: translateX(26px);
             transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), background-color 450ms ease, color 450ms ease;
         }
         html[data-theme="light"] .tema-toggle__track {
@@ -488,8 +488,8 @@
             color: #ffffff;
         }
         .tema-toggle__thumb svg {
-            width: 12px;
-            height: 12px;
+            width: 16px;
+            height: 16px;
         }
         /* Mode gelap: thumb di kanan -> ikon bulan; Mode terang: thumb di kiri -> ikon matahari */
         .tema-toggle .ikon-matahari {
@@ -505,39 +505,54 @@
             display: none;
         }
 
-        /* Mode terang: sidebar biru muda, logo putih, tulisan & ikon biru */
+        /* Mode terang: sidebar biru seperti kartu "Belum tersedia", lingkaran ikon putih & ikon biru */
         html[data-theme="light"] .app .rail {
-            background: linear-gradient(180deg, #7db2fc 0%, #5b9bf8 100%) !important;
-            border-right-color: #3b82f6 !important;
-            color: #07136b !important;
+            background: linear-gradient(180deg, #2f6cf0 0%, #2558d8 100%) !important;
+            border-right-color: #1d4ed8 !important;
+            color: #ffffff !important;
         }
         html[data-theme="light"] .app .rail a:not(.logo-link),
-        html[data-theme="light"] .app .rail a:not(.logo-link) i,
-        html[data-theme="light"] .app .rail a:not(.logo-link) svg,
         html[data-theme="light"] .app .rail a:not(.logo-link) span {
-            color: #07136b !important;
-            fill: currentColor;
+            color: #ffffff !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            font-weight: 600;
+        }
+        html[data-theme="light"] .app .rail a:not(.logo-link):hover {
+            background: rgba(255, 255, 255, 0.14) !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"],
+        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"]:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2f6cf0 100%) !important;
+            color: #ffffff !important;
+            transform: none !important;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.24);
+        }
+
+        /* Lingkaran ikon putih & seluruh ikon di dalamnya berwarna biru (tanpa menimpa atribut SVG asli) */
+        html[data-theme="light"] .app .rail a:not(.logo-link) i {
+            background: #ffffff !important;
+            color: #2558d8 !important;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
             opacity: 1 !important;
             visibility: visible !important;
         }
-        html[data-theme="light"] .app .rail a:not(.logo-link) {
-            font-weight: 600;
+        html[data-theme="light"] .app .rail a:not(.logo-link) i svg {
+            color: #2558d8 !important;
         }
-        html[data-theme="light"] .app .rail a:not(.logo-link):hover,
-        html[data-theme="light"] .app .rail a:not(.logo-link):hover i,
-        html[data-theme="light"] .app .rail a:not(.logo-link):hover svg,
-        html[data-theme="light"] .app .rail a:not(.logo-link):hover span {
-            background: rgba(7, 19, 107, 0.14) !important;
-            color: #07136b !important;
+        html[data-theme="light"] .app .rail a:not(.logo-link):hover i {
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
         }
-        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"],
         html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"] i,
-        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"] svg,
-        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"] span {
-            background: #1d4ed8 !important;
-            color: #ffffff !important;
-            box-shadow: 0 6px 14px rgba(29, 78, 216, 0.35);
+        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"]:hover i {
+            background: #ffffff !important;
+            color: #1d4ed8 !important;
+            transform: none !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22);
         }
+
         html[data-theme="light"] .app .sub {
             background: linear-gradient(180deg, #c7defd 0%, #dfecfe 100%) !important;
             border-right-color: #93c5fd !important;
@@ -556,31 +571,18 @@
             opacity: 1 !important;
             visibility: visible !important;
         }
-        html[data-theme="light"] .app .sub nav a:hover {
+        html[data-theme="light"] .app .sub nav a:not([aria-current="page"]):hover {
             background: #a4cbfc !important;
             color: #07136b !important;
+            transform: translateX(3px);
         }
-        html[data-theme="light"] .app .sub nav a[aria-current="page"] {
-            background: #93c5fd !important;
-            color: #07136b !important;
-            font-weight: 700 !important;
-        }
-
-        /* ===== Perbaikan tampilan mode terang ===== */
-
-        /* 1. Ikon sidebar: lingkaran putih transparan, ikon biru tua */
-        html[data-theme="light"] .app .rail a:not(.logo-link) i {
-            background: rgba(255, 255, 255, 0.38) !important;
-            color: #07136b !important;
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
-        }
-        html[data-theme="light"] .app .rail a:not(.logo-link):hover i {
-            background: rgba(255, 255, 255, 0.6) !important;
-        }
-        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"] i {
-            background: transparent !important;
+        html[data-theme="light"] .app .sub nav a[aria-current="page"],
+        html[data-theme="light"] .app .sub nav a[aria-current="page"]:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2f6cf0 100%) !important;
             color: #ffffff !important;
-            box-shadow: none;
+            font-weight: 700 !important;
+            transform: none !important;
+            box-shadow: 0 4px 12px rgba(29, 78, 216, 0.24);
         }
 
         /* 2. Kartu status utama: biru cerah, kotak kanan tetap kontras */
@@ -843,8 +845,7 @@
 
             // Durasi total perpindahan menu sidebar utama (sekitar 1250 ms)
             var SIDEBAR_NAV_MS = 1250;
-            var NAV_FADE_MS = 550;
-            var loaderEl = null;
+            var loaderEl = document.getElementById('page-nav-loader');
             var navigating = false;
 
             function showSidebarLoader() {
@@ -871,204 +872,97 @@
                         window.location.href = targetUrl.href;
                         return;
                     }
-                    if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) {
-                        return;
-                    }
-                    if (navigating) return;
-                    navigating = true;
-
                     if (pakaiLoaderUtama) {
+                        if (navigating) return;
+                        navigating = true;
                         showSidebarLoader();
                         setTimeout(function () {
                             window.location.href = targetUrl.href;
                         }, SIDEBAR_NAV_MS);
                     } else {
-                        root.classList.add('halaman-keluar');
-                        setTimeout(function () {
-                            window.location.href = targetUrl.href;
-                        }, 360);
+                        window.location.href = targetUrl.href;
                     }
                 } catch (err) {
                     window.location.href = targetUrlStr;
                 }
             }
 
-            function initSidebarPageTransitionLoader() {
-                loaderEl = document.getElementById('page-nav-loader');
-                if (loaderEl) {
-                    loaderEl.style.setProperty('--nav-fade', NAV_FADE_MS + 'ms');
+            // Aktifkan loading saat klik menu sidebar utama (.app .rail a:not(.logo-link))
+            document.addEventListener('click', function (e) {
+                if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                    return;
+                }
+                var railLink = e.target.closest ? e.target.closest('.app .rail a:not(.logo-link)') : null;
+                if (!railLink || !railLink.href) return;
+
+                var currentUrl = new URL(window.location.href);
+                var nextUrl = new URL(railLink.href, window.location.href);
+                if (currentUrl.href === nextUrl.href) return;
+
+                e.preventDefault();
+                arahkanKeFitur(railLink.href, true);
+            });
+
+            // Dropdown pencarian cepat fitur sidebar
+            var srchForm = document.querySelector('.top .srch');
+            var srchInput = srchForm ? srchForm.querySelector('input[name="q"]') : null;
+            var srchHasil = document.getElementById('srch-hasil');
+            var daftarFitur = Array.isArray(window.RAIDAS_FITUR) ? window.RAIDAS_FITUR : [];
+
+            function renderHasilPencarian(query) {
+                if (!srchHasil) return;
+                var q = (query || '').trim().toLowerCase();
+                if (!q) {
+                    srchHasil.innerHTML = '';
+                    srchHasil.hidden = true;
+                    return;
                 }
 
+                var cocok = daftarFitur.filter(function (item) {
+                    return item.keywords && item.keywords.indexOf(q) !== -1;
+                });
+
+                if (cocok.length === 0) {
+                    srchHasil.innerHTML = '<div class="srch-hasil__kosong">Fitur tidak ditemukan</div>';
+                    srchHasil.hidden = false;
+                    return;
+                }
+
+                srchHasil.innerHTML = cocok.map(function (item) {
+                    return '<button type="button" class="srch-hasil__item" data-url="' + item.url + '">' +
+                        '<span class="srch-hasil__judul">' + item.judul + '</span>' +
+                        '<span class="srch-hasil__tag">' + item.kategori + '</span>' +
+                        '</button>';
+                }).join('');
+                srchHasil.hidden = false;
+            }
+
+            if (srchInput && srchHasil) {
+                srchInput.addEventListener('input', function () {
+                    renderHasilPencarian(srchInput.value);
+                });
+                srchInput.addEventListener('focus', function () {
+                    if (srchInput.value.trim()) {
+                        renderHasilPencarian(srchInput.value);
+                    }
+                });
+                srchHasil.addEventListener('click', function (e) {
+                    var itemBtn = e.target.closest ? e.target.closest('.srch-hasil__item') : null;
+                    if (!itemBtn) return;
+                    var url = itemBtn.getAttribute('data-url');
+                    if (url) {
+                        arahkanKeFitur(url, false);
+                    }
+                });
                 document.addEventListener('click', function (e) {
-                    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-                        return;
-                    }
-
-                    // Hanya aktif untuk tautan di menu utama sidebar (.rail a[href])
-                    var link = e.target.closest ? e.target.closest('nav.rail a[href]') : null;
-                    if (!link) return;
-
-                    var href = link.getAttribute('href');
-                    if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.hasAttribute('download')) {
-                        return;
-                    }
-
-                    if (link.target && link.target.toLowerCase() === '_blank') {
-                        return;
-                    }
-
-                    try {
-                        var targetUrl = new URL(link.href, window.location.href);
-                        if (targetUrl.origin !== window.location.origin) {
-                            return;
-                        }
-                        if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) {
-                            return;
-                        }
-
-                        e.preventDefault();
-                        arahkanKeFitur(targetUrl.href, true);
-                    } catch (err) {
-                        return;
-                    }
-                });
-
-                window.addEventListener('pageshow', function () {
-                    hideSidebarLoader();
-                    aktifkanMasuk();
-                });
-
-                window.addEventListener('load', function () {
-                    hideSidebarLoader();
-                });
-            }
-
-            function initPencarianFiturSidebar() {
-                var form = document.querySelector('.top .srch');
-                if (!form) return;
-
-                var input = form.querySelector('input[name="q"]');
-                var panel = document.getElementById('srch-hasil');
-                var katalog = Array.isArray(window.RAIDAS_FITUR) ? window.RAIDAS_FITUR : [];
-                if (!input || !panel) return;
-
-                var hasilSaatIni = [];
-                var indeksAktif = 0;
-                var bagianAktif = '{{ $bagian }}';
-
-                function cariFitur(teks) {
-                    var q = (teks || '').trim().toLowerCase();
-                    if (!q) return [];
-
-                    var kata = q.split(/\s+/).filter(Boolean);
-                    return katalog.filter(function (item) {
-                        var gabungan = (item.judul + ' ' + item.kategori + ' ' + item.keywords).toLowerCase();
-                        return kata.every(function (k) {
-                            return gabungan.indexOf(k) !== -1;
-                        });
-                    });
-                }
-
-                function renderHasil(teks) {
-                    var q = (teks || '').trim();
-                    if (!q) {
-                        hasilSaatIni = [];
-                        panel.innerHTML = '';
-                        panel.hidden = true;
-                        return;
-                    }
-
-                    hasilSaatIni = cariFitur(q);
-                    indeksAktif = 0;
-                    panel.hidden = false;
-
-                    if (!hasilSaatIni.length) {
-                        panel.innerHTML = '<div class="srch-hasil__kosong">Tidak ada fitur sidebar yang cocok dengan "' +
-                            q.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '"</div>';
-                        return;
-                    }
-
-                    panel.innerHTML = hasilSaatIni.map(function (item, idx) {
-                        var aktifClass = idx === indeksAktif ? ' is-active' : '';
-                        return '<button type="button" class="srch-hasil__item' + aktifClass + '" data-srch-idx="' + idx + '">' +
-                            '<span class="srch-hasil__judul">' + item.judul + '</span>' +
-                            '<span class="srch-hasil__tag">' + item.kategori + '</span>' +
-                            '</button>';
-                    }).join('');
-                }
-
-                function pilihHasil(idx) {
-                    var item = hasilSaatIni[idx];
-                    if (!item) return;
-                    panel.hidden = true;
-                    arahkanKeFitur(item.url, item.bagian !== bagianAktif);
-                }
-
-                input.addEventListener('input', function () {
-                    renderHasil(input.value);
-                });
-
-                input.addEventListener('focus', function () {
-                    if (input.value.trim()) {
-                        renderHasil(input.value);
-                    }
-                });
-
-                input.addEventListener('keydown', function (e) {
-                    if (panel.hidden || !hasilSaatIni.length) {
-                        if (e.key === 'Escape') panel.hidden = true;
-                        return;
-                    }
-
-                    if (e.key === 'ArrowDown') {
-                        e.preventDefault();
-                        indeksAktif = (indeksAktif + 1) % hasilSaatIni.length;
-                        renderHasil(input.value);
-                    } else if (e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        indeksAktif = (indeksAktif - 1 + hasilSaatIni.length) % hasilSaatIni.length;
-                        renderHasil(input.value);
-                    } else if (e.key === 'Enter') {
-                        e.preventDefault();
-                        pilihHasil(indeksAktif);
-                    } else if (e.key === 'Escape') {
-                        panel.hidden = true;
-                    }
-                });
-
-                panel.addEventListener('click', function (e) {
-                    var btn = e.target.closest ? e.target.closest('[data-srch-idx]') : null;
-                    if (!btn) return;
-                    pilihHasil(parseInt(btn.getAttribute('data-srch-idx'), 10));
-                });
-
-                form.addEventListener('submit', function (e) {
-                    var hasil = cariFitur(input.value);
-                    if (hasil.length) {
-                        e.preventDefault();
-                        hasilSaatIni = hasil;
-                        pilihHasil(indeksAktif < hasil.length ? indeksAktif : 0);
-                    }
-                });
-
-                document.addEventListener('click', function (e) {
-                    if (!form.contains(e.target)) {
-                        panel.hidden = true;
+                    if (!e.target.closest || !e.target.closest('.top .srch')) {
+                        srchHasil.hidden = true;
                     }
                 });
             }
 
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', function () {
-                    initSidebarPageTransitionLoader();
-                    initPencarianFiturSidebar();
-                });
-            } else {
-                initSidebarPageTransitionLoader();
-                initPencarianFiturSidebar();
-            }
+            window.addEventListener('pageshow', hideSidebarLoader);
         })();
     </script>
-
 </body>
 </html>

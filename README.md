@@ -1,58 +1,68 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+## Bagian Web (`se-website`) — Dashboard & Pemantauan Saluran Drainase
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Branch `se-website` berisi aplikasi web utama **RAIDAS** (Laravel + Vite + PostgreSQL) untuk memantau kondisi saluran drainase cerdas di **Jl. Bau Massepe, Kota Parepare**, berkolaborasi dengan Ahmad Fauzan Syalwah di repositori `RAIDAS`, lengkap dengan integrasi data sensor, hasil klasifikasi CNN (Sistem Cerdas), sinkronisasi _real-time_ Firebase, dan kontrol perangkat.
 
-## About Laravel
+### 1. Struktur Antarmuka, Halaman Web, dan Konfigurasi _Boot_
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Di sisi `se-website`, pengembangan antarmuka difokuskan pada aplikasi web berbasis **Laravel**, **Vite**, **PostgreSQL**, dan **Firebase** agar seluruh data pemantauan saluran drainase dapat ditampilkan dan dikelola secara jelas:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Layout & Halaman Utama**
+    - Menyiapkan serta merapikan _layout_ utama `resources/views/layouts/app.blade.php` sebagai kerangka bersama seluruh halaman web.
+    - Mengembangkan dan menata `resources/views/beranda.blade.php` untuk menampilkan ringkasan utama sistem: status kondisi saluran, waktu pembaruan terakhir, ketinggian air, nilai serta tegangan sensor kekeruhan (ADC), penumpukan sampah beserta _confidence_ klasifikasi CNN (Sistem Cerdas), kondisi pencahayaan/lampu, hingga tabel riwayat aktivitas.
+    - Menyiapkan dan memperbarui `resources/views/masuk.blade.php` sebagai halaman masuk aplikasi.
+- **Konfigurasi _Boot_ Aplikasi (`window.RAIDAS`)**
+    - Menyusun objek konfigurasi `window.RAIDAS` di _layout_ utama agar skrip sisi klien langsung memiliki data awal yang dibutuhkan: status konfigurasi Firebase, `deviceKey`, `timezone`, nilai `ambang`, `intervalMenit`, `tungguDetik`, stempel waktu pemantauan terakhir (`lastAt`), serta daftar _route_ kontrol perangkat.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 2. Animasi Transisi & Navigasi
 
-## Learning Laravel
+Untuk membuat perpindahan halaman terasa lebih halus dan terarah tanpa memperlambat interaksi lain, ditambahkan dua mekanisme _overlay_ transisi dengan durasi sekitar **500 ms**:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Transisi Menu Utama (`nav.rail`)**
+    - Menambahkan aset logo `public/images/raidas-logo2.png` untuk ditampilkan pada _overlay loading_ saat berpindah antar menu utama di _sidebar_ (`nav.rail`).
+    - Mengatur durasi transisi sekitar **500 ms**, sekaligus menjaga agar klik pada submenu, _submit form_, _refresh_, maupun tautan eksternal/tab baru tetap berjalan normal tanpa terganggu.
+- **Transisi Submenu (`.sub-water-loader`)**
+    - Menambahkan _overlay_ animasi tetesan air jatuh lengkap dengan efek riak berdurasi sekitar **500 ms** ketika berpindah melalui tautan di submenu (`aside.sub a[href]`), seperti _Kondisi Saluran_, _Pratinjau Visual_, _Visual Terkini_, _Peringatan Dini_, dan submenu lainnya.
+    - Menyusun seluruh gaya visual, _layout overlay_, serta _keyframes_ animasinya di `resources/css/raidas.css`, termasuk dukungan `prefers-reduced-motion: reduce` dan pembersihan _overlay_ saat halaman selesai dimuat atau dikembalikan lewat _history_ browser (`pageshow`).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 3. Kebersihan Antarmuka & Pemindahan Kontrol di Beranda
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Beberapa penyesuaian antarmuka dilakukan untuk menghilangkan gangguan visual dan menata ulang akses kontrol agar lebih ergonomis:
 
-## Agentic Development
+- **Penyembunyian Banner Peringatan Firebase**
+    - Menyembunyikan _banner_ peringatan _"Koneksi ke Firebase terputus..."_ (`.banner.err`) melalui aturan CSS (`display: none !important;`) serta pengamanan di _layout_ agar tampilan dashboard tetap bersih dan tidak terpotong oleh _banner_ galat koneksi.
+- **Pemindahan Kontrol Ganti Tema ke Pojok Kanan Bawah Beranda**
+    - Menghapus kontrol ganti tema dari bagian fitur pengguna (`pengaturan.pengguna`) dan menyiapkan penempatannya di pojok kanan bawah halaman Beranda (`resources/views/beranda.blade.php`) agar berdampingan dengan tombol air di area tersebut, lengkap dengan penyimpanan preferensi tema (`light` / `dark`) ke `localStorage` (`raidas-tema`) dan atribut `data-theme`.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### 4. Integrasi Basis Data, _Real-Time_, dan Konektivitas Pengujian Perangkat
+
+Dari sisi data dan lingkungan pengujian, alur kerja diselaraskan agar sesuai dengan kondisi pengembangan dan lapangan:
+
+- **Integrasi PostgreSQL & Firebase**
+    - Menghubungkan tampilan web dengan data pemantauan yang tersimpan di basis data PostgreSQL (melalui model `Pemantauan` dan skema `database_raidasSQL/raidas.sql`), berdampingan dengan sinkronisasi data dan kontrol _real-time_ melalui Firebase.
+- **Konektivitas & Lingkungan Pengujian**
+    - Seluruh pengujian dan koneksi perangkat dilakukan langsung menggunakan jaringan nyata—memanfaatkan _hotspot_ Wi-Fi pribadi dari **POCO X7 Pro** untuk pengujian perangkat, tanpa memakai Wokwi.
+    - Setiap perubahan aset CSS/JS dan _view_ dikompilasi dan diverifikasi melalui _build_ aset (`npm run build`), _hard refresh_ browser (`Ctrl + F5`), serta pencatatan riwayat perubahan lewat Git (`git commit -m "..."`).
+
+### 5. Menjalankan (`se-website`)
 
 ```bash
-composer require laravel/boost --dev
+git clone [https://github.com/AhmadFauzanSyalwah/RAIDAS.git](https://github.com/AhmadFauzanSyalwah/RAIDAS.git)
+cd RAIDAS
+git checkout se-website
 
-php artisan boost:install
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+Siapkan:
+
+- Database PostgreSQL raidas menggunakan skema di database_raidasSQL/raidas.sql (dan jalankan migrasi/seeder jika diperlukan).
+- Konfigurasi koneksi PostgreSQL dan Firebase di berkas .env.
+
+Jalankan server pengembangan dan build aset:
+- npm run build
+- php artisan serve
+
+6. Kesimpulan
+Di sisi se-website RAIDAS, sudah dirapikan tampilan & boot konfigurasi web (Laravel, Vite, PostgreSQL, Firebase), ditambahkan animasi transisi ~500 ms (logo RAIDAS di menu utama dan tetesan air jatuh di submenu), disembunyikan banner error Firebase, serta disiapkan pemindahan tombol ganti tema ke pojok kanan bawah Beranda berdampingan dengan tombol air—tinggal jalankan npm run build, Ctrl + F5, dan git commit -m "..." untuk menyimpannya.
 ```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
