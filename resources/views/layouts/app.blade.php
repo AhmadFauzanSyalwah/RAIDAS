@@ -189,48 +189,6 @@
             background-clip: content-box;
         }
 
-        /* Animasi loading simpel cukup logo saja, lebih besar & lebih pelan */
-        .page-nav-loader {
-            position: fixed;
-            inset: 0;
-            z-index: 9990;
-            display: grid;
-            place-items: center;
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-            background: rgba(9, 13, 22, 0.65);
-            transition: opacity var(--nav-fade, 550ms) ease, visibility var(--nav-fade, 550ms) ease;
-        }
-        .page-nav-loader.is-active {
-            opacity: 1;
-            visibility: visible;
-            pointer-events: auto;
-        }
-        .page-nav-loader__box {
-            display: grid;
-            place-items: center;
-            padding: 20px;
-        }
-        .page-nav-loader__logo {
-            display: block;
-            width: 84px;
-            height: auto;
-            object-fit: contain;
-            animation: simpleLogoFloat 2.2s ease-in-out infinite alternate;
-        }
-        @keyframes simpleLogoFloat {
-            from { transform: translateY(4px) scale(0.98); }
-            to { transform: translateY(-5px) scale(1.03); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .page-nav-loader,
-            .page-nav-loader__logo {
-                animation: none !important;
-                transition: none !important;
-            }
-        }
-
         /* Animasi masuk & keluar halaman yang lebih pelan dan mengalir */
         @keyframes halamanMasuk {
             from {
@@ -530,7 +488,7 @@
             box-shadow: 0 6px 14px rgba(15, 23, 42, 0.24);
         }
 
-        /* Lingkaran ikon putih & seluruh ikon di dalamnya berwarna biru (tanpa menimpa atribut SVG asli) */
+        /* Lingkaran ikon putih & seluruh ikon di dalamnya berwarna biru */
         html[data-theme="light"] .app .rail a:not(.logo-link) i {
             background: #ffffff !important;
             color: #2558d8 !important;
@@ -803,13 +761,6 @@
 
     </div>
 
-    {{-- Overlay loading logo RAIDAS khusus pindah menu sidebar utama --}}
-    <div id="page-nav-loader" class="page-nav-loader" aria-hidden="true">
-        <div class="page-nav-loader__box">
-            <img src="{{ asset('images/raidas-logo2.png') }}" alt="RAIDAS" class="page-nav-loader__logo">
-        </div>
-    </div>
-
     <script>
         (function () {
             var animTimer = null;
@@ -843,65 +794,14 @@
                 aktifkanMasuk();
             }
 
-            // Durasi total perpindahan menu sidebar utama (sekitar 1250 ms)
-            var SIDEBAR_NAV_MS = 1250;
-            var loaderEl = document.getElementById('page-nav-loader');
-            var navigating = false;
-
-            function showSidebarLoader() {
-                root.classList.add('halaman-keluar');
-                if (loaderEl) {
-                    loaderEl.classList.add('is-active');
-                    loaderEl.setAttribute('aria-hidden', 'false');
-                }
-            }
-
-            function hideSidebarLoader() {
-                navigating = false;
-                root.classList.remove('halaman-keluar');
-                if (loaderEl) {
-                    loaderEl.classList.remove('is-active');
-                    loaderEl.setAttribute('aria-hidden', 'true');
-                }
-            }
-
-            function arahkanKeFitur(targetUrlStr, pakaiLoaderUtama) {
+            function arahkanKeFitur(targetUrlStr) {
                 try {
                     var targetUrl = new URL(targetUrlStr, window.location.href);
-                    if (targetUrl.origin !== window.location.origin) {
-                        window.location.href = targetUrl.href;
-                        return;
-                    }
-                    if (pakaiLoaderUtama) {
-                        if (navigating) return;
-                        navigating = true;
-                        showSidebarLoader();
-                        setTimeout(function () {
-                            window.location.href = targetUrl.href;
-                        }, SIDEBAR_NAV_MS);
-                    } else {
-                        window.location.href = targetUrl.href;
-                    }
+                    window.location.href = targetUrl.href;
                 } catch (err) {
                     window.location.href = targetUrlStr;
                 }
             }
-
-            // Aktifkan loading saat klik menu sidebar utama (.app .rail a:not(.logo-link))
-            document.addEventListener('click', function (e) {
-                if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-                    return;
-                }
-                var railLink = e.target.closest ? e.target.closest('.app .rail a:not(.logo-link)') : null;
-                if (!railLink || !railLink.href) return;
-
-                var currentUrl = new URL(window.location.href);
-                var nextUrl = new URL(railLink.href, window.location.href);
-                if (currentUrl.href === nextUrl.href) return;
-
-                e.preventDefault();
-                arahkanKeFitur(railLink.href, true);
-            });
 
             // Dropdown pencarian cepat fitur sidebar
             var srchForm = document.querySelector('.top .srch');
@@ -951,7 +851,7 @@
                     if (!itemBtn) return;
                     var url = itemBtn.getAttribute('data-url');
                     if (url) {
-                        arahkanKeFitur(url, false);
+                        arahkanKeFitur(url);
                     }
                 });
                 document.addEventListener('click', function (e) {
@@ -960,8 +860,6 @@
                     }
                 });
             }
-
-            window.addEventListener('pageshow', hideSidebarLoader);
         })();
     </script>
 </body>
