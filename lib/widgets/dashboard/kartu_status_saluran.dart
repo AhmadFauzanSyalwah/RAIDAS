@@ -8,27 +8,62 @@ class KartuStatusSaluran extends StatelessWidget {
     required this.status,
   });
 
+  Color _warnaStatus() {
+    switch (status.toUpperCase()) {
+      case 'AMAN':
+        return const Color(0xFF20A477);
+      case 'SIAGA':
+        return const Color(0xFFE6A23C);
+      case 'BAHAYA':
+        return const Color(0xFFE05252);
+      default:
+        return const Color(0xFF718096);
+    }
+  }
+
+  IconData _ikonStatus() {
+    switch (status.toUpperCase()) {
+      case 'AMAN':
+        return Icons.check_circle_outline_rounded;
+      case 'SIAGA':
+        return Icons.warning_amber_rounded;
+      case 'BAHAYA':
+        return Icons.error_outline_rounded;
+      default:
+        return Icons.water_drop_rounded;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final warnaStatus = _warnaStatus();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF00007A),
-            Color(0xFF10143A),
-            Color(0xFF0000CC),
-          ],
+        gradient: LinearGradient(
+          colors: isDark
+              ? const [
+                  Color(0xFF182633),
+                  Color(0xFF123B63),
+                  Color(0xFF101820),
+                ]
+              : const [
+                  Color(0xFF123B63),
+                  Color(0xFF1A5688),
+                  Color(0xFF2584C7),
+                ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00007A).withValues(alpha: 0.16),
+            color: const Color(0xFF123B63).withValues(alpha: 0.16),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -82,6 +117,40 @@ class KartuStatusSaluran extends StatelessWidget {
                     fontSize: 13,
                   ),
                 ),
+                const SizedBox(height: 14),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 350),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: warnaStatus.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: warnaStatus.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _ikonStatus(),
+                        size: 15,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        status,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -97,8 +166,8 @@ class KartuStatusSaluran extends StatelessWidget {
                 width: 1,
               ),
             ),
-            child: const Icon(
-              Icons.water_drop_rounded,
+            child: Icon(
+              _ikonStatus(),
               color: Colors.white,
               size: 32,
             ),

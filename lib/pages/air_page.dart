@@ -13,11 +13,8 @@ class AirPage extends StatefulWidget {
 }
 
 class _AirPageState extends State<AirPage> {
-  static const Color navy = Color(0xFF00007A);
-  static const Color background = Color(0xFFEEF0FA);
-  static const Color muted = Color(0xFF5B6192);
-  static const Color airColor = Color(0xFF2563EB);
-  static const Color adcColor = Color(0xFF16A6A1);
+  static const Color airColor = Color(0xFF2584C7);
+  static const Color adcColor = Color(0xFF20A477);
 
   final DashboardService _service = DashboardService();
 
@@ -105,30 +102,36 @@ class _AirPageState extends State<AirPage> {
     return '$hari $namaBulan $tahun, $jam.$menit';
   }
 
-  Widget _tampilanMemuat() {
-    return const Center(
-      child: CircularProgressIndicator(color: navy),
+  Widget _tampilanMemuat(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Center(
+      child: CircularProgressIndicator(
+        color: colors.primary,
+      ),
     );
   }
 
-  Widget _tampilanError(String pesan) {
+  Widget _tampilanError(BuildContext context, String pesan) {
+    final colors = Theme.of(context).colorScheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_off_outlined,
-              color: navy,
+              color: colors.primary,
               size: 42,
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Gagal mengambil data sensor Air',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: navy,
+                color: colors.onSurface,
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
               ),
@@ -137,8 +140,8 @@ class _AirPageState extends State<AirPage> {
             Text(
               pesan,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: muted,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
                 fontSize: 12,
               ),
             ),
@@ -149,22 +152,35 @@ class _AirPageState extends State<AirPage> {
   }
 
   Widget _kartu({
+    required BuildContext context,
     required String judul,
     required Widget isi,
   }) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             judul,
-            style: const TextStyle(
-              color: navy,
+            style: TextStyle(
+              color: colors.onSurface,
               fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
@@ -177,9 +193,12 @@ class _AirPageState extends State<AirPage> {
   }
 
   Widget _barisSensor(
+    BuildContext context,
     String label,
     String nilai,
   ) {
+    final colors = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -188,8 +207,8 @@ class _AirPageState extends State<AirPage> {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                color: muted,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
                 fontSize: 13,
               ),
             ),
@@ -199,8 +218,8 @@ class _AirPageState extends State<AirPage> {
             child: Text(
               nilai,
               textAlign: TextAlign.end,
-              style: const TextStyle(
-                color: navy,
+              style: TextStyle(
+                color: colors.onSurface,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -211,7 +230,12 @@ class _AirPageState extends State<AirPage> {
     );
   }
 
-  Widget _kartuSensorLangsung(Map<dynamic, dynamic> sensor) {
+  Widget _kartuSensorLangsung(
+    BuildContext context,
+    Map<dynamic, dynamic> sensor,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     final rawTinggi = sensor['ketinggian_air'];
     final rawKeruh = sensor['kekeruhan_air'];
 
@@ -226,19 +250,19 @@ class _AirPageState extends State<AirPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Pemantauan Sensor Langsung',
           style: TextStyle(
-            color: navy,
+            color: colors.onSurface,
             fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Informasi kondisi ketinggian dan kekeruhan air secara langsung.',
           style: TextStyle(
-            color: muted,
+            color: colors.onSurfaceVariant,
             fontSize: 13,
           ),
         ),
@@ -363,7 +387,13 @@ class _AirPageState extends State<AirPage> {
     return satuan.isEmpty ? hasil : '$hasil $satuan';
   }
 
-  Widget _legenda(Color warna, String teks) {
+  Widget _legenda(
+    BuildContext context,
+    Color warna,
+    String teks,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Row(
@@ -380,8 +410,8 @@ class _AirPageState extends State<AirPage> {
           Expanded(
             child: Text(
               teks,
-              style: const TextStyle(
-                color: muted,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
                 fontSize: 11,
               ),
             ),
@@ -392,6 +422,7 @@ class _AirPageState extends State<AirPage> {
   }
 
   Widget _grafikParameter({
+    required BuildContext context,
     required List<Map<String, dynamic>> data,
     required String judul,
     required String field,
@@ -400,19 +431,21 @@ class _AirPageState extends State<AirPage> {
     required Color warna,
     required DateTime sekarang,
   }) {
+    final colors = Theme.of(context).colorScheme;
     final titik = _buatTitik(data, field, sekarang);
 
     return _kartu(
+      context: context,
       judul: judul,
       isi: titik.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.symmetric(vertical: 22),
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 22),
               child: Center(
                 child: Text(
                   'Belum ada pembacaan numerik dalam 24 jam terakhir.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: muted,
+                    color: colors.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
@@ -429,10 +462,16 @@ class _AirPageState extends State<AirPage> {
                       maxX: 24,
                       minY: 0,
                       maxY: 100,
-                      gridData: const FlGridData(
+                      gridData: FlGridData(
                         show: true,
                         drawVerticalLine: false,
                         horizontalInterval: 50,
+                        getDrawingHorizontalLine: (value) {
+                          return FlLine(
+                            color: colors.outlineVariant,
+                            strokeWidth: 1,
+                          );
+                        },
                       ),
                       borderData: FlBorderData(show: false),
                       titlesData: FlTitlesData(
@@ -467,8 +506,8 @@ class _AirPageState extends State<AirPage> {
                                 meta: meta,
                                 child: Text(
                                   teks,
-                                  style: const TextStyle(
-                                    color: muted,
+                                  style: TextStyle(
+                                    color: colors.onSurfaceVariant,
                                     fontSize: 10,
                                   ),
                                 ),
@@ -494,13 +533,14 @@ class _AirPageState extends State<AirPage> {
                 ),
                 const SizedBox(height: 16),
                 _legenda(
+                  context,
                   warna,
                   '$label: ${_rentang(data, field, satuan, sekarang)}',
                 ),
                 Text(
                   '${titik.length} pembacaan tersedia dalam 24 jam terakhir.',
-                  style: const TextStyle(
-                    color: muted,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
                     fontSize: 10,
                   ),
                 ),
@@ -509,7 +549,10 @@ class _AirPageState extends State<AirPage> {
     );
   }
 
-  Widget _grafik(Map<String, dynamic> dashboard) {
+  Widget _grafik(
+    BuildContext context,
+    Map<String, dynamic> dashboard,
+  ) {
     final raw = dashboard['grafik_24_jam'];
 
     final data = raw is List
@@ -521,9 +564,12 @@ class _AirPageState extends State<AirPage> {
 
     final sekarang = DateTime.now();
 
+    final colors = Theme.of(context).colorScheme;
+
     return Column(
       children: [
         _grafikParameter(
+          context: context,
           data: data,
           judul: 'Tren Ketinggian Air',
           field: 'air',
@@ -534,6 +580,7 @@ class _AirPageState extends State<AirPage> {
         ),
         const SizedBox(height: 16),
         _grafikParameter(
+          context: context,
           data: data,
           judul: 'Tren Kekeruhan Air',
           field: 'adc',
@@ -543,13 +590,13 @@ class _AirPageState extends State<AirPage> {
           sekarang: sekarang,
         ),
         const SizedBox(height: 8),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             'Catatan: Nilai NTU belum tersedia karena sensor kekeruhan '
             'belum dikalibrasi. Grafik kekeruhan menggunakan pembacaan ADC.',
             style: TextStyle(
-              color: muted,
+              color: colors.onSurfaceVariant,
               fontSize: 10,
               fontStyle: FontStyle.italic,
             ),
@@ -559,7 +606,12 @@ class _AirPageState extends State<AirPage> {
     );
   }
 
-  Widget _kartuSampah(Map<String, dynamic> terbaru) {
+  Widget _kartuSampah(
+    BuildContext context,
+    Map<String, dynamic> terbaru,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     final kelas = terbaru['kelas']?.toString().toUpperCase();
     final risiko = terbaru['prob_berisiko'];
     final confidence = terbaru['confidence'];
@@ -570,14 +622,15 @@ class _AirPageState extends State<AirPage> {
         : _nilai(terbaru['level_sampah']);
 
     return _kartu(
+      context: context,
       judul: 'Tingkat Penumpukan Sampah',
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             tingkat,
-            style: const TextStyle(
-              color: navy,
+            style: TextStyle(
+              color: colors.onSurface,
               fontSize: 30,
               fontWeight: FontWeight.w800,
             ),
@@ -586,27 +639,29 @@ class _AirPageState extends State<AirPage> {
           if (kelas != null && kelas.isNotEmpty) ...[
             Text(
               'Klasifikasi CNN: $kelas',
-              style: const TextStyle(
-                color: navy,
+              style: TextStyle(
+                color: colors.onSurface,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),
             if (confidence != null)
               _barisSensor(
+                context,
                 'Confidence',
                 _formatPersentase(confidence),
               ),
             if (waktu != null)
               _barisSensor(
+                context,
                 'Waktu analisis',
                 _waktu(waktu),
               ),
           ] else
-            const Text(
+            Text(
               'Hasil analisis CNN belum tersedia untuk pembacaan terakhir.',
               style: TextStyle(
-                color: muted,
+                color: colors.onSurfaceVariant,
                 fontSize: 12,
               ),
             ),
@@ -615,17 +670,22 @@ class _AirPageState extends State<AirPage> {
     );
   }
 
-  Widget _bagianDataWebsite() {
+  Widget _bagianDataWebsite(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return FutureBuilder<Map<String, dynamic>>(
       future: _futureDashboard,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return _kartu(
+            context: context,
             judul: 'Data Pemantauan Website',
-            isi: const Center(
+            isi: Center(
               child: Padding(
-                padding: EdgeInsets.all(18),
-                child: CircularProgressIndicator(color: navy),
+                padding: const EdgeInsets.all(18),
+                child: CircularProgressIndicator(
+                  color: colors.primary,
+                ),
               ),
             ),
           );
@@ -633,22 +693,23 @@ class _AirPageState extends State<AirPage> {
 
         if (snapshot.hasError) {
           return _kartu(
+            context: context,
             judul: 'Data Pemantauan Website',
             isi: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Grafik dan analisis CNN gagal dimuat.',
                   style: TextStyle(
-                    color: muted,
+                    color: colors.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   snapshot.error.toString(),
-                  style: const TextStyle(
-                    color: muted,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
                     fontSize: 11,
                   ),
                 ),
@@ -668,10 +729,14 @@ class _AirPageState extends State<AirPage> {
 
         if (!snapshot.hasData) {
           return _kartu(
+            context: context,
             judul: 'Data Pemantauan Website',
-            isi: const Text(
+            isi: Text(
               'Data website belum tersedia.',
-              style: TextStyle(color: muted, fontSize: 12),
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
           );
         }
@@ -685,48 +750,56 @@ class _AirPageState extends State<AirPage> {
 
         return Column(
           children: [
-            _grafik(dashboard),
+            _grafik(context, dashboard),
             const SizedBox(height: 16),
-            _kartuSampah(terbaru),
+            _kartuSampah(context, terbaru),
           ],
         );
       },
     );
   }
 
-  Widget _tampilanAir(Map<dynamic, dynamic> sensor) {
+  Widget _tampilanAir(
+    BuildContext context,
+    Map<dynamic, dynamic> sensor,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
       children: [
-        _kartuSensorLangsung(sensor),
+        _kartuSensorLangsung(context, sensor),
         const SizedBox(height: 20),
-        const Text(
+        Text(
           'Grafik Pemantauan',
           style: TextStyle(
-            color: navy,
+            color: colors.onSurface,
             fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 12),
-        _bagianDataWebsite(),
+        _bagianDataWebsite(context),
       ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: navy,
-        foregroundColor: Colors.white,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Pemantauan Air',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
+            color: colors.onSurface,
           ),
         ),
         actions: [
@@ -741,11 +814,12 @@ class _AirPageState extends State<AirPage> {
         stream: FirebaseDatabase.instance.ref('RAIDAS').onValue,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return _tampilanMemuat();
+            return _tampilanMemuat(context);
           }
 
           if (snapshot.hasError) {
             return _tampilanError(
+              context,
               snapshot.error.toString(),
             );
           }
@@ -754,13 +828,14 @@ class _AirPageState extends State<AirPage> {
 
           if (rawSensor is! Map) {
             return _tampilanError(
+              context,
               'Data sensor Firebase tidak tersedia.',
             );
           }
 
           final sensor = Map<dynamic, dynamic>.from(rawSensor);
 
-          return _tampilanAir(sensor);
+          return _tampilanAir(context, sensor);
         },
       ),
     );

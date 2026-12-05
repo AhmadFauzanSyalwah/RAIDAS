@@ -12,26 +12,26 @@ class KartuPembaruan extends StatelessWidget {
     this.progress = 0,
   });
 
-  static const Color navy = Color(0xFF00007A);
-  static const Color blue = Color(0xFF0000CC);
-  static const Color muted = Color(0xFF5B6192);
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     final warnaStatus =
-        adaData ? const Color(0xFF008A50) : const Color(0xFFB7791F);
+        adaData ? const Color(0xFF20A477) : const Color(0xFFE6A23C);
 
     final nilaiProgress = progress.clamp(0.0, 1.0).toDouble();
 
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 2,
-      shadowColor: navy.withValues(alpha: 0.07),
-      color: Colors.white,
+      elevation: isDark ? 0 : 1,
+      shadowColor: colors.primary.withValues(alpha: 0.07),
+      color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(
-          color: Color(0xFFE5EAF3),
+        side: BorderSide(
+          color: colors.outlineVariant,
         ),
       ),
       child: Padding(
@@ -45,21 +45,21 @@ class KartuPembaruan extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEEF0FA),
+                    color: colors.primary.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.update_rounded,
-                    color: blue,
+                    color: colors.primary,
                     size: 23,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Waktu pembaruan',
                     style: TextStyle(
-                      color: muted,
+                      color: colors.onSurfaceVariant,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -70,10 +70,10 @@ class KartuPembaruan extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               waktu,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
-                color: navy,
+                color: colors.onSurface,
               ),
             ),
             const SizedBox(height: 16),
@@ -82,8 +82,8 @@ class KartuPembaruan extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: nilaiProgress,
                 minHeight: 7,
-                backgroundColor: const Color(0xFFE7ECF5),
-                color: blue,
+                backgroundColor: colors.surfaceContainerHighest,
+                color: colors.primary,
               ),
             ),
             const SizedBox(height: 12),

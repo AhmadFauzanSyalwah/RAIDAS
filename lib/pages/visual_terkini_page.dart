@@ -9,12 +9,6 @@ class VisualTerkiniPage extends StatefulWidget {
 }
 
 class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
-  static const Color navy = Color(0xFF00007A);
-  static const Color blue = Color(0xFF0000CC);
-  static const Color background = Color(0xFFEEF0FA);
-  static const Color muted = Color(0xFF5B6192);
-  static const Color border = Color(0xFFD5D9EA);
-
   final DashboardService _dashboardService = DashboardService();
 
   late Future<Map<String, dynamic>> _futureData;
@@ -88,58 +82,64 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     return 'Menunggu hasil klasifikasi model CNN dari gambar terbaru saluran.';
   }
 
-  Widget _informasi(
-    String judul,
-    String nilai,
-    IconData ikon,
-  ) {
+  Widget _kartuInformasi(
+    BuildContext context, {
+    required String judul,
+    required String nilai,
+    required IconData ikon,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(14),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: border.withValues(alpha: 0.65),
+          color: colors.outlineVariant,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: 0.035),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
-              color: navy.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
+              color: colors.primary.withValues(alpha: 0.09),
+              borderRadius: BorderRadius.circular(11),
             ),
             child: Icon(
               ikon,
-              color: navy,
+              color: colors.primary,
               size: 21,
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  judul,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: muted,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  nilai,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: navy,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 12),
+          Text(
+            judul,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            nilai,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: colors.onSurface,
+              height: 1.35,
             ),
           ),
         ],
@@ -147,13 +147,18 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     );
   }
 
-  Widget _gambar(String? url) {
+  Widget _gambar(BuildContext context, String? url) {
+    final colors = Theme.of(context).colorScheme;
+
     if (url == null || url.isEmpty) {
-      return _placeholderGambar('Belum ada gambar CNN');
+      return _placeholderGambar(
+        context,
+        'Belum ada gambar CNN',
+      );
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(16),
       child: Image.network(
         url,
         width: double.infinity,
@@ -165,14 +170,15 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
           return Container(
             height: 230,
             alignment: Alignment.center,
-            color: Colors.white,
-            child: const CircularProgressIndicator(
-              color: navy,
+            color: colors.surface,
+            child: CircularProgressIndicator(
+              color: colors.primary,
             ),
           );
         },
         errorBuilder: (context, error, stackTrace) {
           return _placeholderGambar(
+            context,
             'Gambar tidak dapat dimuat',
           );
         },
@@ -180,14 +186,21 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     );
   }
 
-  Widget _placeholderGambar(String pesan) {
+  Widget _placeholderGambar(
+    BuildContext context,
+    String pesan,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       height: 230,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: border),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colors.outlineVariant,
+        ),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -196,22 +209,22 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
             width: 76,
             height: 76,
             decoration: BoxDecoration(
-              color: navy.withValues(alpha: 0.07),
+              color: colors.primary.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.camera_alt_outlined,
               size: 38,
-              color: navy,
+              color: colors.primary,
             ),
           ),
           const SizedBox(height: 14),
           Text(
             pesan,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: muted,
+              color: colors.onSurfaceVariant,
             ),
           ),
         ],
@@ -219,17 +232,23 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     );
   }
 
-  Widget _tampilkanData(Map<String, dynamic> data) {
+  Widget _tampilkanData(
+    BuildContext context,
+    Map<String, dynamic> data,
+  ) {
+    final colors = Theme.of(context).colorScheme;
     final terbaru = data['terbaru'];
 
     if (terbaru == null || terbaru is! Map) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Center(
           child: Text(
             'Belum ada hasil analisis CNN.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: muted),
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
+            ),
           ),
         ),
       );
@@ -282,116 +301,140 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Pemantauan Kamera',
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w800,
-              color: navy,
+              color: colors.onSurface,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Gambar terbaru dan hasil analisis CNN RAIDAS.',
             style: TextStyle(
               fontSize: 13,
-              color: muted,
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 18),
-          _gambar(gambar),
-          const SizedBox(height: 20),
+
+          // Card gambar kamera
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: border),
-              boxShadow: [
-                BoxShadow(
-                  color: navy.withValues(alpha: 0.05),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: colors.outlineVariant,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: blue.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.analytics_outlined,
-                        color: blue,
-                        size: 22,
-                      ),
+                    Icon(
+                      Icons.camera_alt_outlined,
+                      color: colors.primary,
+                      size: 20,
                     ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text(
-                        'Hasil Analisis CNN',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: navy,
-                        ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Gambar Kamera',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: colors.onSurface,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
-                _informasi(
-                  'Kelas Klasifikasi',
-                  kelas.toUpperCase(),
-                  Icons.category_outlined,
-                ),
-                const SizedBox(height: 11),
-                _informasi(
-                  'Probabilitas Berisiko',
-                  probabilitas,
-                  Icons.warning_amber_rounded,
-                ),
-                const SizedBox(height: 11),
-                _informasi(
-                  'Confidence CNN',
-                  confidence,
-                  Icons.verified_outlined,
-                ),
-                const SizedBox(height: 11),
-                _informasi(
-                  'Waktu Prediksi',
-                  waktu,
-                  Icons.access_time_rounded,
-                ),
-                const SizedBox(height: 11),
-                _informasi(
-                  'Sumber Kamera',
-                  sumberKamera,
-                  Icons.camera_alt_outlined,
-                ),
-                const SizedBox(height: 11),
-                _informasi(
-                  'Catatan Kondisi',
-                  catatanKondisi,
-                  Icons.info_outline_rounded,
-                ),
+                const SizedBox(height: 12),
+                _gambar(context, gambar),
               ],
             ),
+          ),
+
+          const SizedBox(height: 20),
+
+          Text(
+            'Hasil Analisis CNN',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: colors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Empat card informasi dalam dua kolom
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisSpacing: 11,
+            mainAxisSpacing: 11,
+            childAspectRatio: 1.45,
+            children: [
+              _kartuInformasi(
+                context,
+                judul: 'Kelas Klasifikasi',
+                nilai: kelas.toUpperCase(),
+                ikon: Icons.category_outlined,
+              ),
+              _kartuInformasi(
+                context,
+                judul: 'Probabilitas Berisiko',
+                nilai: probabilitas,
+                ikon: Icons.warning_amber_rounded,
+              ),
+              _kartuInformasi(
+                context,
+                judul: 'Confidence CNN',
+                nilai: confidence,
+                ikon: Icons.verified_outlined,
+              ),
+              _kartuInformasi(
+                context,
+                judul: 'Waktu Prediksi',
+                nilai: waktu,
+                ikon: Icons.access_time_rounded,
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 11),
+
+          // Card sumber kamera selebar layar
+          _kartuInformasi(
+            context,
+            judul: 'Sumber Kamera',
+            nilai: sumberKamera,
+            ikon: Icons.camera_alt_outlined,
+          ),
+
+          const SizedBox(height: 11),
+
+          // Card catatan kondisi selebar layar
+          _kartuInformasi(
+            context,
+            judul: 'Catatan Kondisi',
+            nilai: catatanKondisi,
+            ikon: Icons.info_outline_rounded,
           ),
         ],
       ),
     );
   }
 
-  Widget _tampilanGagal(String pesan) {
+  Widget _tampilanGagal(
+    BuildContext context,
+    String pesan,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -402,22 +445,22 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: navy.withValues(alpha: 0.07),
+                color: colors.primary.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.cloud_off_outlined,
                 size: 38,
-                color: navy,
+                color: colors.primary,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Gagal mengambil hasil CNN.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontWeight: FontWeight.w800,
-                color: navy,
+                color: colors.onSurface,
                 fontSize: 16,
               ),
             ),
@@ -425,25 +468,14 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
             Text(
               pesan,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: muted,
+                color: colors.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 18),
             ElevatedButton.icon(
               onPressed: _muatUlang,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: navy,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Coba Lagi'),
             ),
@@ -455,17 +487,19 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: navy,
-        foregroundColor: Colors.white,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Kamera',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
+            color: colors.onSurface,
           ),
         ),
         actions: [
@@ -481,21 +515,23 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
         future: _futureData,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(
-                color: navy,
+                color: colors.primary,
               ),
             );
           }
 
           if (snapshot.hasError) {
             return _tampilanGagal(
+              context,
               snapshot.error.toString(),
             );
           }
 
           return RefreshIndicator(
-            color: navy,
+            color: colors.primary,
+            backgroundColor: colors.surface,
             onRefresh: () async {
               _muatUlang();
               await _futureData;
@@ -504,7 +540,10 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
-                _tampilkanData(snapshot.data!),
+                _tampilkanData(
+                  context,
+                  snapshot.data ?? {},
+                ),
               ],
             ),
           );

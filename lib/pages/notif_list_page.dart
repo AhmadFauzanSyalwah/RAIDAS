@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:raidas_mobile/models/level.dart';
@@ -7,6 +6,7 @@ import 'package:raidas_mobile/theme/app_theme.dart';
 import 'package:raidas_mobile/widgets/level_badge.dart';
 import 'package:raidas_mobile/widgets/raidas_app_bar.dart';
 import 'package:raidas_mobile/pages/detail_page.dart';
+import 'package:raidas_mobile/services/dashboard_service.dart';
 
 class NotifListPage extends StatefulWidget {
   const NotifListPage({super.key});
@@ -18,8 +18,16 @@ class NotifListPage extends StatefulWidget {
 class _NotifListPageState extends State<NotifListPage> {
   Level? _filter;
 
+  late Future<Map<String, dynamic>> _dashboardFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _dashboardFuture = DashboardService().getDashboard();
+  }
+
   // ==========================================
-  // MEMBACA DATA FIREBASE
+  // MEMBACA DATA FIREBASE TERKINI
   // ==========================================
 
   NotifItem _generateNotifFromData(dynamic data) {
@@ -40,21 +48,18 @@ class _NotifListPageState extends State<NotifListPage> {
       final keruhMap = data['kekeruhan_air'];
       final cahayaMap = data['pencahayaan'];
 
-      // Ketinggian air
       if (tinggiMap is Map) {
         tinggi = double.tryParse(
               tinggiMap['ketinggian_air_cm']?.toString() ?? '',
             ) ??
             -1;
 
-        statusAir =
-            (tinggiMap['status_air'] ?? 'TIDAK_VALID').toString();
+        statusAir = (tinggiMap['status_air'] ?? 'TIDAK_VALID').toString();
 
         statusSensorAir =
             (tinggiMap['status_sensor'] ?? 'TIDAK_VALID').toString();
       }
 
-      // Kekeruhan air
       if (keruhMap is Map) {
         keruh = double.tryParse(
               keruhMap['nilai_adc']?.toString() ?? '',
@@ -65,7 +70,6 @@ class _NotifListPageState extends State<NotifListPage> {
             (keruhMap['status_sensor'] ?? 'TIDAK_VALID').toString();
       }
 
-      // Pencahayaan
       if (cahayaMap is Map) {
         cahaya = double.tryParse(
               cahayaMap['intensitas_cahaya']?.toString() ?? '',
@@ -73,10 +77,6 @@ class _NotifListPageState extends State<NotifListPage> {
             -1;
       }
     }
-
-    // ==========================================
-    // FORMAT DATA SENSOR
-    // ==========================================
 
     if (tinggi >= 0) {
       tinggiStr = '${tinggi.toStringAsFixed(1)} cm';
@@ -90,16 +90,10 @@ class _NotifListPageState extends State<NotifListPage> {
       cahayaStr = '${cahaya.toStringAsFixed(1)} Lux';
     }
 
-    // ==========================================
-    // VALIDASI SENSOR
-    // ==========================================
-
-    final bool airValid =
-        statusSensorAir.toUpperCase() == 'NORMAL' ||
+    final bool airValid = statusSensorAir.toUpperCase() == 'NORMAL' ||
         statusSensorAir.toUpperCase() == 'VALID';
 
-    final bool keruhValid =
-        statusSensorKeruh.toUpperCase() == 'NORMAL' ||
+    final bool keruhValid = statusSensorKeruh.toUpperCase() == 'NORMAL' ||
         statusSensorKeruh.toUpperCase() == 'VALID';
 
     Level level;
@@ -137,18 +131,77 @@ class _NotifListPageState extends State<NotifListPage> {
       }
     }
 
-    // Waktu saat data Firebase diterima
-    final DateTime waktuSekarang = DateTime.now();
-
     return NotifItem(
       level: level,
       headline: headline,
       desc: desc,
-      waktu: waktuSekarang,
+      waktu: DateTime.now(),
       tinggi: tinggiStr,
       keruh: keruhStr,
       sampah: 'Tidak diketahui',
       cahaya: cahayaStr,
+    );
+  }
+
+  // ==========================================
+  // KONVERSI DATA PERINGATAN API WEBSITE
+  // ==========================================
+
+  NotifItem _itemFromApi(Map<String, dynamic> row) {
+    final status = (row['status'] ?? 'Netral').toString();
+    final normalized = status.toLowerCase();
+
+    final Level level;
+
+    if (normalized == 'aman') {
+      level = Level.aman;
+    } else if (normalized.contains('bahaya') || normalized.contains('kritis')) {
+      level = Level.bahaya;
+    } else {
+      level = Level.netral;
+    }
+
+    DateTime waktu = DateTime.now();
+
+    final at = row['at']?.toString();
+    final parsedAt = at == null ? null : DateTime.tryParse(at);
+
+    final detik = num.tryParse(row['detik']?.toString() ?? '');
+
+    if (parsedAt != null) {
+      waktu = parsedAt.toLocal();
+    } else if (detik != null) {
+      final millis =
+          detik > 100000000000 ? detik.toInt() : (detik * 1000).round();
+
+      waktu = DateTime.fromMillisecondsSinceEpoch(millis);
+    }
+
+    String nilai(dynamic value) {
+      if (value == null) return '--';
+      return value.toString();
+    }
+
+    final keterangan = (row['keterangan'] ?? '').toString().trim();
+
+    final tinggi = row['air'];
+    final keruh = row['keruh'];
+    final adc = row['nilai_adc'];
+    final lux = row['lux'];
+
+    return NotifItem(
+      level: level,
+      headline: status,
+      desc: keterangan.isNotEmpty ? keterangan : 'Peringatan kondisi saluran.',
+      waktu: waktu,
+      tinggi: tinggi == null ? '--' : '${nilai(tinggi)} cm',
+      keruh: keruh != null
+          ? nilai(keruh)
+          : adc == null
+              ? '--'
+              : 'ADC ${nilai(adc)}',
+      sampah: nilai(row['level_sampah']),
+      cahaya: lux == null ? '--' : '${nilai(lux)} Lux',
     );
   }
 
@@ -177,8 +230,7 @@ class _NotifListPageState extends State<NotifListPage> {
             );
           }
 
-          if (!snapshot.hasData ||
-              snapshot.data!.snapshot.value == null) {
+          if (!snapshot.hasData || snapshot.data!.snapshot.value == null) {
             return Center(
               child: Text(
                 'Menunggu data dari alat sensor...',
@@ -199,80 +251,131 @@ class _NotifListPageState extends State<NotifListPage> {
           }
 
           final data = Map<dynamic, dynamic>.from(rawData);
-
           final currentNotif = _generateNotifFromData(data);
-
-          final List<NotifItem> items = [currentNotif];
-
-          final terbaru = currentNotif;
-
-          final shown = items
-              .where(
-                (n) => _filter == null || n.level == _filter,
-              )
-              .toList();
 
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              _StatusCard(item: terbaru),
+              _StatusCard(item: currentNotif),
 
               const SizedBox(height: 14),
 
-              // FILTER NOTIFIKASI
+              // FILTER
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
                     _chip('Semua', null),
-                    for (final l in Level.values)
-                      _chip(l.label, l),
+                    for (final level in Level.values) _chip(level.label, level),
                   ],
                 ),
               ),
 
               const SizedBox(height: 14),
 
-              Text(
-                'Hari ini',
-                style: inter(
-                  13,
-                  w: FontWeight.w600,
-                  c: C.mu,
-                ),
-              ),
+              // RIWAYAT DARI API WEBSITE
+              FutureBuilder<Map<String, dynamic>>(
+                future: _dashboardFuture,
+                builder: (context, apiSnapshot) {
+                  if (apiSnapshot.connectionState == ConnectionState.waiting) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                    );
+                  }
 
-              const SizedBox(height: 10),
-
-              if (shown.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 32,
-                  ),
-                  child: Center(
-                    child: Text(
-                      'Belum ada notifikasi.',
-                      style: inter(14, c: C.mu),
-                    ),
-                  ),
-                ),
-
-              // DAFTAR NOTIFIKASI
-              for (final n in shown)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _NotifTile(
-                    item: n,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => DetailPage(item: n),
+                  if (apiSnapshot.hasError) {
+                    return Column(
+                      children: [
+                        Text(
+                          'Gagal memuat riwayat peringatan.',
+                          style: inter(14, c: C.mu),
                         ),
-                      );
-                    },
-                  ),
-                ),
+                        const SizedBox(height: 8),
+                        Text(
+                          apiSnapshot.error.toString(),
+                          style: inter(12, c: C.mu),
+                          textAlign: TextAlign.center,
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _dashboardFuture =
+                                  DashboardService().getDashboard();
+                            });
+                          },
+                          child: const Text('Coba lagi'),
+                        ),
+                      ],
+                    );
+                  }
+
+                  final rawHistory = apiSnapshot.data?['peringatan'];
+
+                  final List<NotifItem> history = rawHistory is List
+                      ? rawHistory
+                          .whereType<Map>()
+                          .map(
+                            (row) => _itemFromApi(
+                              Map<String, dynamic>.from(row),
+                            ),
+                          )
+                          .toList()
+                      : [];
+
+                  final filtered = history
+                      .where(
+                        (item) => _filter == null || item.level == _filter,
+                      )
+                      .toList();
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Riwayat Peringatan',
+                        style: inter(
+                          13,
+                          w: FontWeight.w600,
+                          c: C.mu,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      if (filtered.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 32,
+                          ),
+                          child: Center(
+                            child: Text(
+                              'Belum ada riwayat peringatan.',
+                              style: inter(14, c: C.mu),
+                            ),
+                          ),
+                        ),
+                      for (final item in filtered)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: 12,
+                          ),
+                          child: _NotifTile(
+                            item: item,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => DetailPage(item: item),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
 
               const SizedBox(height: 12),
 
@@ -400,9 +503,7 @@ class _StatusCard extends StatelessWidget {
             ),
           ),
           Icon(
-            level == Level.aman
-                ? Icons.check
-                : Icons.warning_amber_rounded,
+            level == Level.aman ? Icons.check : Icons.warning_amber_rounded,
             color: Colors.white,
             size: 40,
           ),
@@ -447,9 +548,7 @@ class _NotifTile extends StatelessWidget {
                   backgroundColor: item.level.dot,
                 ),
               ),
-
               const SizedBox(width: 12),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,16 +560,12 @@ class _NotifTile extends StatelessWidget {
                         w: FontWeight.w700,
                       ),
                     ),
-
                     const SizedBox(height: 2),
-
                     Text(
                       item.desc,
                       style: inter(13, c: C.mu),
                     ),
-
                     const SizedBox(height: 6),
-
                     Row(
                       children: [
                         LevelBadge(item.level),
@@ -484,7 +579,6 @@ class _NotifTile extends StatelessWidget {
                   ],
                 ),
               ),
-
               if (!item.read)
                 const Padding(
                   padding: EdgeInsets.only(

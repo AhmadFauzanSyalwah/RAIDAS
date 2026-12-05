@@ -16,9 +16,6 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
 
-  static const Color navy = Color(0xFF00007A);
-  static const Color muted = Color(0xFF7A80A5);
-
   final List<Widget> _pages = const [
     DashboardPage(),
     AirPage(),
@@ -36,111 +33,98 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final Color backgroundColor =
+        isDark ? const Color(0xFF182633) : Colors.white;
+
+    final Color activeColor =
+        isDark ? const Color(0xFF69B8F0) : const Color(0xFF123B63);
+
+    final Color inactiveColor =
+        isDark ? const Color(0xFF9AAABD) : const Color(0xFF718096);
+
     return Scaffold(
       body: IndexedStack(
         index: _selectedIndex,
         children: _pages,
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: navy.withValues(alpha: 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, -4),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: _onItemTapped,
+        backgroundColor: backgroundColor,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: activeColor.withValues(alpha: 0.15),
+        elevation: 0,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: [
+          NavigationDestination(
+            icon: Icon(
+              Icons.dashboard_outlined,
+              color: inactiveColor,
             ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: BottomNavigationBar(
-            currentIndex: _selectedIndex,
-            onTap: _onItemTapped,
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.white,
-            elevation: 0,
-            selectedItemColor: navy,
-            unselectedItemColor: muted,
-            selectedFontSize: 12,
-            unselectedFontSize: 11,
-            selectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w700,
+            selectedIcon: Icon(
+              Icons.dashboard_rounded,
+              color: activeColor,
             ),
-            unselectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w500,
-            ),
-            showUnselectedLabels: true,
-            items: const [
-              BottomNavigationBarItem(
-                icon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.dashboard_outlined, size: 23),
-                ),
-                activeIcon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.dashboard_rounded, size: 25),
-                ),
-                label: 'Dashboard',
-              ),
-              BottomNavigationBarItem(
-                icon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.water_drop_outlined, size: 23),
-                ),
-                activeIcon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.water_drop_rounded, size: 25),
-                ),
-                label: 'Air',
-              ),
-              BottomNavigationBarItem(
-                icon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.light_mode_outlined, size: 23),
-                ),
-                activeIcon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.light_mode_rounded, size: 25),
-                ),
-                label: 'Cahaya',
-              ),
-              BottomNavigationBarItem(
-                icon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.camera_alt_outlined, size: 23),
-                ),
-                activeIcon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.camera_alt_rounded, size: 25),
-                ),
-                label: 'Kamera',
-              ),
-              BottomNavigationBarItem(
-                icon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.history_rounded, size: 23),
-                ),
-                activeIcon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.history_rounded, size: 25),
-                ),
-                label: 'Riwayat',
-              ),
-              BottomNavigationBarItem(
-                icon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.person_outline_rounded, size: 23),
-                ),
-                activeIcon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.person_rounded, size: 25),
-                ),
-                label: 'Profil',
-              ),
-            ],
+            label: 'Dashboard',
           ),
-        ),
+          NavigationDestination(
+            icon: Icon(
+              Icons.water_drop_outlined,
+              color: inactiveColor,
+            ),
+            selectedIcon: Icon(
+              Icons.water_drop_rounded,
+              color: activeColor,
+            ),
+            label: 'Air',
+          ),
+          NavigationDestination(
+            icon: Icon(
+              Icons.light_mode_outlined,
+              color: inactiveColor,
+            ),
+            selectedIcon: Icon(
+              Icons.light_mode_rounded,
+              color: activeColor,
+            ),
+            label: 'Cahaya',
+          ),
+          NavigationDestination(
+            icon: Icon(
+              Icons.camera_alt_outlined,
+              color: inactiveColor,
+            ),
+            selectedIcon: Icon(
+              Icons.camera_alt_rounded,
+              color: activeColor,
+            ),
+            label: 'Kamera',
+          ),
+          NavigationDestination(
+            icon: Icon(
+              Icons.history_rounded,
+              color: inactiveColor,
+            ),
+            selectedIcon: Icon(
+              Icons.history_rounded,
+              color: activeColor,
+            ),
+            label: 'Riwayat',
+          ),
+          NavigationDestination(
+            icon: Icon(
+              Icons.person_outline_rounded,
+              color: inactiveColor,
+            ),
+            selectedIcon: Icon(
+              Icons.person_rounded,
+              color: activeColor,
+            ),
+            label: 'Profil',
+          ),
+        ],
       ),
     );
   }

@@ -26,6 +26,8 @@ class KartuPemantauanSensor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Column(
       children: [
         InkWell(
@@ -66,10 +68,10 @@ class KartuPemantauanSensor extends StatelessWidget {
                 label: 'Status sensor',
                 nilai: statusSensorKekeruhan,
               ),
-              const Text(
+              Text(
                 'Kategori NTU belum tersedia karena sensor belum dikalibrasi.',
                 style: TextStyle(
-                  color: Colors.black54,
+                  color: colors.onSurfaceVariant,
                   fontSize: 12,
                 ),
               ),

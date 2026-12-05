@@ -4,15 +4,12 @@ import 'package:firebase_database/firebase_database.dart';
 class CahayaPage extends StatelessWidget {
   const CahayaPage({super.key});
 
-  static const Color navy = Color(0xFF00007A);
-  static const Color background = Color(0xFFF5F7FC);
-
   Color _warnaKondisi(String status) {
     switch (status.toUpperCase()) {
       case 'TERANG':
-        return const Color(0xFF008A50);
+        return const Color(0xFF20A477);
       case 'GELAP':
-        return const Color(0xFFB7791F);
+        return const Color(0xFFE6A23C);
       default:
         return Colors.grey;
     }
@@ -22,31 +19,37 @@ class CahayaPage extends StatelessWidget {
     switch (status.toUpperCase()) {
       case 'MENYALA':
       case 'ON':
-        return const Color(0xFF008A50);
+        return const Color(0xFF20A477);
       case 'MATI':
       case 'OFF':
-        return const Color(0xFFB7791F);
+        return const Color(0xFFE6A23C);
       default:
         return Colors.grey;
     }
   }
 
-  Widget _kartuInformasi({
+  Widget _kartuInformasi(
+    BuildContext context, {
     required IconData ikon,
     required String judul,
     required String nilai,
     required Color warna,
     String? satuan,
   }) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant,
+        ),
         boxShadow: [
           BoxShadow(
-            color: navy.withValues(alpha: 0.05),
+            color: colors.shadow.withValues(alpha: 0.04),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),
@@ -58,10 +61,14 @@ class CahayaPage extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: warna.withValues(alpha: 0.10),
+              color: warna.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(15),
             ),
-            child: Icon(ikon, color: warna, size: 28),
+            child: Icon(
+              ikon,
+              color: warna,
+              size: 28,
+            ),
           ),
           const SizedBox(width: 15),
           Expanded(
@@ -70,10 +77,10 @@ class CahayaPage extends StatelessWidget {
               children: [
                 Text(
                   judul,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: Colors.black54,
-                    fontWeight: FontWeight.w500,
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -91,9 +98,9 @@ class CahayaPage extends StatelessWidget {
           if (satuan != null)
             Text(
               satuan,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: Colors.black54,
+                color: colors.onSurfaceVariant,
               ),
             ),
         ],
@@ -104,42 +111,55 @@ class CahayaPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ref = FirebaseDatabase.instance.ref('RAIDAS/pencahayaan');
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: background,
       appBar: AppBar(
-        title: const Text(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
+        elevation: 0,
+        title: Text(
           'Pemantauan Cahaya',
           style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: colors.onSurface,
           ),
         ),
-        backgroundColor: navy,
-        foregroundColor: Colors.white,
-        elevation: 0,
       ),
       body: StreamBuilder<DatabaseEvent>(
         stream: ref.onValue,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Gagal Memuat Data Cahaya'),
+            return Center(
+              child: Text(
+                'Gagal Memuat Data Cahaya',
+                style: TextStyle(
+                  color: colors.error,
+                ),
+              ),
             );
           }
 
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
-            return const Center(
-              child: CircularProgressIndicator(),
+            return Center(
+              child: CircularProgressIndicator(
+                color: colors.primary,
+              ),
             );
           }
 
           final data = snapshot.data?.snapshot.value;
 
           if (data == null || data is! Map) {
-            return const Center(
-              child: Text('Data Cahaya Belum Tersedia'),
+            return Center(
+              child: Text(
+                'Data Cahaya Belum Tersedia',
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
             );
           }
 
@@ -158,38 +178,42 @@ class CahayaPage extends StatelessWidget {
           final warnaLampu = _warnaLampu(statusLampu);
 
           return RefreshIndicator(
+            color: colors.primary,
+            backgroundColor: colors.surface,
             onRefresh: () async {
               await ref.get();
             },
             child: ListView(
               padding: const EdgeInsets.all(18),
               children: [
-                const Text(
+                Text(
                   'Kondisi Pencahayaan',
                   style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: navy,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: colors.onSurface,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Informasi intensitas cahaya dan kondisi lampu secara realtime.',
                   style: TextStyle(
                     fontSize: 13,
-                    color: Colors.black54,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 20),
                 _kartuInformasi(
+                  context,
                   ikon: Icons.light_mode_rounded,
                   judul: 'Intensitas Cahaya',
                   nilai: nilaiIntensitas,
                   satuan: 'Lux',
-                  warna: const Color(0xFFDAA520),
+                  warna: const Color(0xFFE6A23C),
                 ),
                 const SizedBox(height: 14),
                 _kartuInformasi(
+                  context,
                   ikon: Icons.wb_twilight_rounded,
                   judul: 'Kondisi Cahaya',
                   nilai: statusCahaya.toUpperCase() == 'GELAP'
@@ -201,6 +225,7 @@ class CahayaPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 _kartuInformasi(
+                  context,
                   ikon: Icons.lightbulb_rounded,
                   judul: 'Status Lampu LED',
                   nilai: statusLampu.toUpperCase() == 'MATI'
@@ -214,23 +239,26 @@ class CahayaPage extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    color: navy.withValues(alpha: 0.06),
+                    color: colors.primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: colors.primary.withValues(alpha: 0.12),
+                    ),
                   ),
-                  child: const Row(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
                         Icons.info_outline_rounded,
-                        color: navy,
+                        color: colors.primary,
                       ),
-                      SizedBox(width: 10),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           'Data diperbarui secara otomatis mengikuti perubahan pada Firebase.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: navy,
+                            color: colors.onSurface,
                             height: 1.5,
                           ),
                         ),

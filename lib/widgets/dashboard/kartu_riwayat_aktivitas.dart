@@ -14,10 +14,6 @@ class KartuRiwayatAktivitas extends StatelessWidget {
     this.totalData,
   });
 
-  static const Color navy = Color(0xFF00007A);
-  static const Color blue = Color(0xFF0000CC);
-  static const Color muted = Color(0xFF5B6192);
-
   String _titleCase(String value) {
     final teks = value.trim();
 
@@ -35,34 +31,36 @@ class KartuRiwayatAktivitas extends StatelessWidget {
     final nilai = (status ?? '').toLowerCase().trim();
 
     if (nilai.contains('penuh')) {
-      return Colors.red;
+      return const Color(0xFFE05252);
     }
 
     if (nilai.contains('kotor')) {
-      return Colors.amber;
+      return const Color(0xFFE6A23C);
     }
 
     if (nilai.contains('bersih')) {
-      return Colors.green;
+      return const Color(0xFF20A477);
     }
 
-    return Colors.blue;
+    return const Color(0xFF2584C7);
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     final daftarRiwayat = riwayat.take(6).toList();
     final jumlahData = totalData ?? riwayat.length;
 
     return Card(
       margin: EdgeInsets.zero,
       elevation: 2,
-      shadowColor: navy.withValues(alpha: 0.07),
-      color: Colors.white,
+      shadowColor: colors.primary.withValues(alpha: 0.07),
+      color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(
-          color: Color(0xFFE5EAF3),
+        side: BorderSide(
+          color: colors.outlineVariant,
         ),
       ),
       child: Padding(
@@ -72,13 +70,13 @@ class KartuRiwayatAktivitas extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Pemantauan terbaru',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
-                      color: navy,
+                      color: colors.onSurface,
                     ),
                   ),
                 ),
@@ -88,13 +86,13 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEEF0FA),
+                    color: colors.primary.withValues(alpha: 0.09),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     '$jumlahData Data',
-                    style: const TextStyle(
-                      color: navy,
+                    style: TextStyle(
+                      color: colors.primary,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -103,27 +101,27 @@ class KartuRiwayatAktivitas extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            const Divider(
+            Divider(
               height: 1,
-              color: Color(0xFFE5EAF3),
+              color: colors.outlineVariant,
             ),
             const SizedBox(height: 8),
             if (daftarRiwayat.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 18),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
                 child: Center(
                   child: Column(
                     children: [
                       Icon(
                         Icons.history_rounded,
                         size: 30,
-                        color: muted,
+                        color: colors.onSurfaceVariant,
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
                         'Belum ada riwayat pemantauan.',
                         style: TextStyle(
-                          color: muted,
+                          color: colors.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -192,8 +190,8 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                             formatWaktu(
                               baris['at'] ?? baris['waktu_prediksi'],
                             ),
-                            style: const TextStyle(
-                              color: muted,
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
                               fontSize: 11,
                             ),
                           ),
@@ -201,10 +199,12 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                         dense: true,
                       ),
                       if (index != daftarRiwayat.length - 1)
-                        const Divider(
+                        Divider(
                           height: 1,
                           indent: 52,
-                          color: Color(0xFFEFF1F7),
+                          color: colors.outlineVariant.withValues(
+                            alpha: 0.7,
+                          ),
                         ),
                     ],
                   ),

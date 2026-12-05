@@ -17,10 +17,8 @@ class GrafikPemantauan extends StatefulWidget {
 }
 
 class _GrafikPemantauanState extends State<GrafikPemantauan> {
-  static const Color navy = Color(0xFF00007A);
-  static const Color biru = Color(0xFF2878D0);
-  static const Color orange = Color(0xFFE89A24);
-  static const Color muted = Color(0xFF777C9D);
+  static const Color biru = Color(0xFF2584C7);
+  static const Color orange = Color(0xFFE6A23C);
 
   static const int jendela24Jam = 24 * 60 * 60;
 
@@ -113,16 +111,12 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
 
         if (air is! Map || keruh is! Map) return;
 
-        // Membaca nama field sesuai struktur Firebase aktual.
         final nilaiAir = _ambilAngka(
           air['tinggi_air_cm'] ?? air['ketinggian_air_cm'],
         );
 
         final nilaiAdc = _ambilAngka(keruh['nilai_adc']);
 
-        // Abaikan event jika nilai kedua sensor tidak berubah.
-        // Dengan demikian, perubahan pencahayaan atau node lain
-        // tidak membuat titik grafik baru.
         if (_pernahMenerimaFirebase &&
             nilaiAir == _nilaiAirTerakhir &&
             nilaiAdc == _nilaiAdcTerakhir) {
@@ -133,9 +127,6 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
         _nilaiAirTerakhir = nilaiAir;
         _nilaiAdcTerakhir = nilaiAdc;
 
-        // Gunakan nilai numerik sensor seperti grafik website.
-        // Status sensor tetap ditampilkan pada bagian status,
-        // bukan digunakan untuk menghilangkan nilai dari grafik.
         if (nilaiAir == null && nilaiAdc == null) return;
 
         final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -240,7 +231,13 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
     return nilai.toStringAsFixed(1).replaceAll('.', ',');
   }
 
-  Widget _legenda(Color warna, String judul) {
+  Widget _legenda(
+    BuildContext context,
+    Color warna,
+    String judul,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -256,9 +253,9 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
         Flexible(
           child: Text(
             judul,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
-              color: muted,
+              color: colors.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -268,6 +265,7 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
   }
 
   Widget _ringkasan(
+    BuildContext context,
     String judul,
     List<double> nilai,
     String satuan,
@@ -276,6 +274,7 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
     if (nilai.isEmpty) {
       return Expanded(
         child: _kartuRingkasan(
+          context,
           judul,
           'Belum tersedia',
           'Belum tersedia',
@@ -294,6 +293,7 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
 
     return Expanded(
       child: _kartuRingkasan(
+        context,
         judul,
         '${_formatAngka(minimum)} $satuan',
         '${_formatAngka(maksimum)} $satuan',
@@ -303,34 +303,40 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
   }
 
   Widget _kartuRingkasan(
+    BuildContext context,
     String judul,
     String minimum,
     String maksimum,
     Color warna,
   ) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: warna.withValues(alpha: 0.07),
+        color: warna.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: warna.withValues(alpha: 0.15),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             judul,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: muted,
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 9),
           Text(
             'Min. $minimum',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: muted,
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 3),
@@ -347,27 +353,32 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
     );
   }
 
-  Widget _grafikKosong() {
+  Widget _grafikKosong(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       height: 190,
       alignment: Alignment.center,
       padding: const EdgeInsets.all(20),
-      child: const Text(
+      child: Text(
         'Belum ada pembacaan dalam 24 jam terakhir. '
         'Grafik akan terisi ketika tersedia data sensor numerik.',
         textAlign: TextAlign.center,
         style: TextStyle(
           fontSize: 12,
-          color: muted,
+          color: colors.onSurfaceVariant,
         ),
       ),
     );
   }
 
   Widget _tampilanGrafik({
+    required BuildContext context,
     required List<FlSpot> titikAir,
     required List<FlSpot> titikAdc,
   }) {
+    final colors = Theme.of(context).colorScheme;
+
     return SizedBox(
       height: 190,
       child: LineChart(
@@ -382,7 +393,7 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
             horizontalInterval: 25,
             getDrawingHorizontalLine: (value) {
               return FlLine(
-                color: navy.withValues(alpha: 0.08),
+                color: colors.outlineVariant.withValues(alpha: 0.7),
                 strokeWidth: 1,
               );
             },
@@ -421,9 +432,9 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
                     meta: meta,
                     child: Text(
                       label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 9,
-                        color: muted,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   );
@@ -463,6 +474,10 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     final sekarang = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
     final pembacaan = _ambilData24Jam(sekarang);
@@ -506,11 +521,14 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant,
+        ),
         boxShadow: [
           BoxShadow(
-            color: navy.withValues(alpha: 0.04),
+            color: colors.primary.withValues(alpha: isDark ? 0 : 0.05),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -519,20 +537,20 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Grafik Pemantauan 24 Jam',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
-              color: navy,
+              color: colors.onSurface,
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
+          Text(
             'Perubahan ketinggian air dan nilai ADC',
             style: TextStyle(
               fontSize: 11,
-              color: muted,
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 16),
@@ -540,25 +558,26 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
             spacing: 14,
             runSpacing: 8,
             children: [
-              _legenda(biru, legendaAir),
-              _legenda(orange, legendaAdc),
+              _legenda(context, biru, legendaAir),
+              _legenda(context, orange, legendaAdc),
             ],
           ),
           const SizedBox(height: 18),
           if (!airTersedia && !adcTersedia)
-            _grafikKosong()
+            _grafikKosong(context)
           else
             _tampilanGrafik(
+              context: context,
               titikAir: titikAir,
               titikAdc: titikAdc,
             ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Skala setiap garis dihitung secara terpisah. '
             'Bandingkan pola perubahan, bukan tinggi garis.',
             style: TextStyle(
               fontSize: 10,
-              color: muted,
+              color: colors.onSurfaceVariant,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -566,6 +585,7 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
           Row(
             children: [
               _ringkasan(
+                context,
                 'Ketinggian Air',
                 dataAir,
                 'cm',
@@ -573,6 +593,7 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
               ),
               const SizedBox(width: 10),
               _ringkasan(
+                context,
                 'Nilai ADC',
                 dataAdc,
                 '',
@@ -583,9 +604,9 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
           const SizedBox(height: 10),
           Text(
             '${pembacaan.length} pembacaan dalam 24 jam',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
-              color: muted,
+              color: colors.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),

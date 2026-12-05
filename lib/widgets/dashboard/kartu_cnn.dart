@@ -25,7 +25,7 @@ class KartuCNN extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final warnaStatus =
-        dataBaru ? const Color(0xFF008A50) : const Color(0xFFB7791F);
+        dataBaru ? const Color(0xFF20A477) : const Color(0xFFE6A23C);
 
     final ikonStatus =
         dataBaru ? Icons.fiber_new_rounded : Icons.history_rounded;

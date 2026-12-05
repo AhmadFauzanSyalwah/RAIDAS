@@ -9,8 +9,9 @@ class RiwayatPemantauanPage extends StatefulWidget {
 }
 
 class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
-  static const Color navy = Color(0xFF00007A);
-  static const Color background = Color(0xFFF5F7FC);
+  static const Color success = Color(0xFF20A477);
+  static const Color warning = Color(0xFFE6A23C);
+  static const Color danger = Color(0xFFE05252);
 
   final RiwayatService _service = RiwayatService();
   final TextEditingController _searchController = TextEditingController();
@@ -64,10 +65,12 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
                 pagination['current_page']?.toString() ?? '',
               ) ??
               1;
+
           _lastPage = int.tryParse(
                 pagination['last_page']?.toString() ?? '',
               ) ??
               1;
+
           _total = int.tryParse(
                 pagination['total']?.toString() ?? '',
               ) ??
@@ -167,27 +170,33 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
     final nilai = (status ?? '').toString().toLowerCase();
 
     if (nilai.contains('penuh') || nilai.contains('bahaya')) {
-      return Colors.red;
+      return danger;
     }
 
     if (nilai.contains('kotor') || nilai.contains('netral')) {
-      return Colors.orange;
+      return warning;
     }
 
     if (nilai.contains('bersih') || nilai.contains('aman')) {
-      return Colors.green;
+      return success;
     }
 
-    return navy;
+    return const Color(0xFF2584C7);
   }
 
-  Widget _barisInfo(String label, dynamic value) {
+  Widget _barisInfo(
+    BuildContext context,
+    String label,
+    dynamic value,
+  ) {
     if (value == null || value.toString().trim().isEmpty) {
       return const SizedBox.shrink();
     }
 
+    final colors = Theme.of(context).colorScheme;
+
     return Padding(
-      padding: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.only(top: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -195,19 +204,25 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
             width: 115,
             child: Text(
               label,
-              style: const TextStyle(
-                color: Colors.black54,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
                 fontSize: 13,
               ),
             ),
           ),
-          const Text(': '),
+          Text(
+            ': ',
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
           Expanded(
             child: Text(
               value.toString(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
+                color: colors.onSurface,
               ),
             ),
           ),
@@ -216,7 +231,12 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
     );
   }
 
-  Widget _kartuRiwayat(Map<String, dynamic> item) {
+  Widget _kartuRiwayat(
+    BuildContext context,
+    Map<String, dynamic> item,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     final sumber = _nilai(item['sumber']);
     final waktu = _tanggal(item['at'] ?? item['diterima']);
 
@@ -227,75 +247,140 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
         item['deteksi'] ??
         'Data pemantauan';
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 14),
-      elevation: 1,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+    final warna = _warnaStatus(status);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 13),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(
+          color: colors.outlineVariant,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: 0.035),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
                   Icons.history_rounded,
-                  color: navy,
+                  color: colors.primary,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  sumber,
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(
+                Icons.access_time_rounded,
+                size: 15,
+                color: colors.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  waktu,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Divider(
+            height: 1,
+            color: colors.outlineVariant,
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 8,
+            ),
+            decoration: BoxDecoration(
+              color: warna.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: warna,
+                    shape: BoxShape.circle,
+                  ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    sumber,
-                    style: const TextStyle(
-                      color: navy,
-                      fontWeight: FontWeight.bold,
-                    ),
+                Text(
+                  _titleCase(status),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: warna,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              waktu,
-              style: const TextStyle(
-                color: Colors.black54,
-                fontSize: 12,
-              ),
-            ),
-            const Divider(height: 22),
-            Text(
-              _titleCase(status),
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: _warnaStatus(status),
-              ),
-            ),
-            _barisInfo('Ketinggian air', item['air']),
-            _barisInfo('Jarak sensor', item['jarak_sensor_cm']),
-            _barisInfo('Kekeruhan', item['keruh']),
-            _barisInfo('Nilai ADC', item['nilai_adc']),
-            _barisInfo(
-              'Pencahayaan',
-              item['lux'] ?? item['cahaya'],
-            ),
-            _barisInfo('Deteksi sampah', item['deteksi']),
-            _barisInfo('Confidence', item['confidence']),
-          ],
-        ),
+          ),
+          _barisInfo(context, 'Ketinggian air', item['air']),
+          _barisInfo(context, 'Jarak sensor', item['jarak_sensor_cm']),
+          _barisInfo(context, 'Kekeruhan', item['keruh']),
+          _barisInfo(context, 'Nilai ADC', item['nilai_adc']),
+          _barisInfo(
+            context,
+            'Pencahayaan',
+            item['lux'] ?? item['cahaya'],
+          ),
+          _barisInfo(context, 'Deteksi sampah', item['deteksi']),
+          _barisInfo(context, 'Confidence', item['confidence']),
+        ],
       ),
     );
   }
 
-  Widget _kontenRiwayat() {
+  Widget _kontenRiwayat(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 40),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
         child: Center(
-          child: CircularProgressIndicator(),
+          child: CircularProgressIndicator(
+            color: colors.primary,
+          ),
         ),
       );
     }
@@ -308,18 +393,22 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
           children: [
             const Icon(
               Icons.error_outline,
-              color: Colors.red,
+              color: danger,
               size: 48,
             ),
             const SizedBox(height: 12),
             Text(
               _error!,
               textAlign: TextAlign.center,
+              style: TextStyle(
+                color: colors.onSurface,
+              ),
             ),
             const SizedBox(height: 12),
-            ElevatedButton(
+            ElevatedButton.icon(
               onPressed: _ambilRiwayat,
-              child: const Text('Coba lagi'),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Coba lagi'),
             ),
           ],
         ),
@@ -327,20 +416,23 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
     }
 
     if (_riwayat.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 40),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               Icons.history_rounded,
               size: 64,
-              color: navy,
+              color: colors.primary,
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Text(
               'Belum ada riwayat pemantauan.',
               textAlign: TextAlign.center,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -349,7 +441,9 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
 
     return Column(
       children: [
-        ..._riwayat.map(_kartuRiwayat),
+        ..._riwayat.map(
+          (item) => _kartuRiwayat(context, item),
+        ),
         Padding(
           padding: const EdgeInsets.only(
             top: 4,
@@ -368,7 +462,13 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                 ),
-                child: Text('$_page / $_lastPage'),
+                child: Text(
+                  '$_page / $_lastPage',
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               Expanded(
                 child: OutlinedButton.icon(
@@ -386,70 +486,131 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: navy,
-        foregroundColor: Colors.white,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Riwayat Pemantauan',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: colors.onSurface,
+          ),
         ),
       ),
       body: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Riwayat',
               style: TextStyle(
-                fontSize: 24,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: navy,
+                color: colors.onSurface,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Lihat catatan pemantauan sensor dan hasil kamera '
               'RAIDAS berdasarkan waktu pencatatan.',
               style: TextStyle(
-                fontSize: 14,
-                color: Colors.black54,
+                fontSize: 13,
+                color: colors.onSurfaceVariant,
                 height: 1.5,
               ),
             ),
+
             const SizedBox(height: 20),
+
+            // Pencarian
             TextField(
               controller: _searchController,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _cari(),
+              style: TextStyle(
+                color: colors.onSurface,
+                fontSize: 14,
+              ),
+              cursorColor: colors.primary,
               decoration: InputDecoration(
                 hintText: 'Cari riwayat...',
-                prefixIcon: const Icon(Icons.search),
+                hintStyle: TextStyle(
+                  color: colors.onSurfaceVariant,
+                ),
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: colors.onSurfaceVariant,
+                ),
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.arrow_forward),
                   onPressed: _cari,
                 ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: colors.surface,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
+                  borderSide: BorderSide(
+                    color: colors.outlineVariant,
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: colors.outlineVariant,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: colors.primary,
+                    width: 1.5,
+                  ),
                 ),
               ),
             ),
+
             const SizedBox(height: 12),
+
+            // Filter sumber
             DropdownButtonFormField<String>(
               initialValue: _sumber,
+              dropdownColor: colors.surface,
+              style: TextStyle(
+                color: colors.onSurface,
+                fontSize: 14,
+              ),
               decoration: InputDecoration(
                 labelText: 'Filter sumber',
+                labelStyle: TextStyle(
+                  color: colors.onSurfaceVariant,
+                ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: colors.surface,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: colors.outlineVariant,
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: colors.outlineVariant,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: colors.primary,
+                    width: 1.5,
+                  ),
                 ),
               ),
               items: const [
@@ -472,14 +633,17 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
               ],
               onChanged: _ubahSumber,
             ),
+
             const SizedBox(height: 12),
+
             Row(
               children: [
                 Expanded(
                   child: Text(
                     'Total: $_total riwayat',
-                    style: const TextStyle(
-                      color: Colors.black54,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 13,
                     ),
                   ),
                 ),
@@ -487,11 +651,14 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
                   onPressed: _loading ? null : _ambilRiwayat,
                   icon: const Icon(Icons.refresh),
                   tooltip: 'Muat ulang',
+                  color: colors.primary,
                 ),
               ],
             ),
+
             const SizedBox(height: 4),
-            _kontenRiwayat(),
+
+            _kontenRiwayat(context),
           ],
         ),
       ),

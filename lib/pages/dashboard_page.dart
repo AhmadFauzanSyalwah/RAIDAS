@@ -37,10 +37,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
   bool _isRefreshing = false;
 
-  static const Color navy = Color(0xFF00007A);
-  static const Color background = Color(0xFFEEF0FA);
-  static const Color muted = Color(0xFF5B6192);
-
   @override
   void initState() {
     super.initState();
@@ -365,10 +361,13 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _tampilanDashboard(
+    BuildContext context,
     Map<String, dynamic> data,
     Map<dynamic, dynamic> sensor,
     double progress,
   ) {
+    final colors = Theme.of(context).colorScheme;
+
     final rawTerbaru = data['terbaru'];
 
     final terbaru = rawTerbaru is Map
@@ -424,8 +423,8 @@ class _DashboardPageState extends State<DashboardPage> {
     final status = valid ? _statusSaluran(statusAir) : 'DATA TIDAK VALID';
 
     return RefreshIndicator(
-      color: navy,
-      backgroundColor: Colors.white,
+      color: colors.primary,
+      backgroundColor: colors.surface,
       onRefresh: _refreshDashboard,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
@@ -495,13 +494,19 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _tampilanMemuat() {
-    return const Center(
-      child: CircularProgressIndicator(color: navy),
+  Widget _tampilanMemuat(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Center(
+      child: CircularProgressIndicator(
+        color: colors.primary,
+      ),
     );
   }
 
-  Widget _tampilanError(Object error) {
+  Widget _tampilanError(BuildContext context, Object error) {
+    final colors = Theme.of(context).colorScheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -512,22 +517,22 @@ class _DashboardPageState extends State<DashboardPage> {
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: navy.withValues(alpha: 0.07),
+                color: colors.primary.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.cloud_off_outlined,
                 size: 38,
-                color: navy,
+                color: colors.primary,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Gagal mengambil data Dashboard',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontWeight: FontWeight.w800,
-                color: navy,
+                color: colors.onSurface,
                 fontSize: 16,
               ),
             ),
@@ -535,17 +540,17 @@ class _DashboardPageState extends State<DashboardPage> {
             Text(
               error.toString(),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: muted,
+                color: colors.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 18),
             ElevatedButton.icon(
               onPressed: _refreshDashboard,
               style: ElevatedButton.styleFrom(
-                backgroundColor: navy,
-                foregroundColor: Colors.white,
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 12,
@@ -565,17 +570,20 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: colors.surface,
       appBar: AppBar(
-        backgroundColor: navy,
-        foregroundColor: Colors.white,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Dashboard RAIDAS',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
+            color: colors.onSurface,
           ),
         ),
         actions: [
@@ -591,17 +599,18 @@ class _DashboardPageState extends State<DashboardPage> {
         stream: _sensorStream,
         builder: (context, sensorSnapshot) {
           if (sensorSnapshot.connectionState == ConnectionState.waiting) {
-            return _tampilanMemuat();
+            return _tampilanMemuat(context);
           }
 
           if (sensorSnapshot.hasError) {
-            return _tampilanError(sensorSnapshot.error!);
+            return _tampilanError(context, sensorSnapshot.error!);
           }
 
           final rawSensor = sensorSnapshot.data?.snapshot.value;
 
           if (rawSensor is! Map) {
             return _tampilanError(
+              context,
               Exception('Data sensor Firebase tidak tersedia.'),
             );
           }
@@ -658,16 +667,18 @@ class _DashboardPageState extends State<DashboardPage> {
                     builder: (context, dashboardSnapshot) {
                       if (dashboardSnapshot.connectionState ==
                           ConnectionState.waiting) {
-                        return _tampilanMemuat();
+                        return _tampilanMemuat(context);
                       }
 
                       if (dashboardSnapshot.hasError) {
                         return _tampilanError(
+                          context,
                           dashboardSnapshot.error!,
                         );
                       }
 
                       return _tampilanDashboard(
+                        context,
                         dashboardSnapshot.data ?? {},
                         sensor,
                         progress,

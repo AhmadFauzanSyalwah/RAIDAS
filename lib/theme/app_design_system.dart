@@ -42,7 +42,7 @@ class RaidasDesignSystem {
       brightness: Brightness.light,
       colorScheme: scheme,
       scaffoldBackgroundColor: lightBackground,
-      textTheme: GoogleFonts.poppinsTextTheme(
+      textTheme: GoogleFonts.interTextTheme(
         ThemeData.light().textTheme,
       ).apply(
         bodyColor: lightText,
@@ -57,6 +57,7 @@ class RaidasDesignSystem {
       brightness: Brightness.dark,
       primary: const Color(0xFF69B8F0),
       secondary: const Color(0xFF69B8F0),
+      surface: darkSurface,
       error: const Color(0xFFFF7777),
     );
 
@@ -65,7 +66,7 @@ class RaidasDesignSystem {
       brightness: Brightness.dark,
       colorScheme: scheme,
       scaffoldBackgroundColor: darkBackground,
-      textTheme: GoogleFonts.poppinsTextTheme(
+      textTheme: GoogleFonts.interTextTheme(
         ThemeData.dark().textTheme,
       ).apply(
         bodyColor: darkText,

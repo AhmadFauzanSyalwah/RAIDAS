@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:raidas_mobile/theme/app_theme.dart';
@@ -99,6 +98,9 @@ class _LoginPageState extends State<LoginPage> {
   InputDecoration _dec(String hint) {
     return InputDecoration(
       hintText: hint,
+      hintStyle: const TextStyle(
+        color: Color(0xFF718096),
+      ),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(
@@ -108,6 +110,17 @@ class _LoginPageState extends State<LoginPage> {
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(6),
         borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(
+          color: Color(0xFF2584C7),
+          width: 1.5,
+        ),
       ),
     );
   }
@@ -195,6 +208,11 @@ class _LoginPageState extends State<LoginPage> {
                       TextField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
+                        style: const TextStyle(
+                          color: Color(0xFF182633),
+                          fontSize: 14,
+                        ),
+                        cursorColor: const Color(0xFF2584C7),
                         decoration: _dec('email@example.com'),
                       ),
                       const SizedBox(height: 14),
@@ -210,6 +228,11 @@ class _LoginPageState extends State<LoginPage> {
                       TextField(
                         controller: _pass,
                         obscureText: !_isPasswordVisible,
+                        style: const TextStyle(
+                          color: Color(0xFF182633),
+                          fontSize: 14,
+                        ),
+                        cursorColor: const Color(0xFF2584C7),
                         onSubmitted: (_) {
                           if (!_isLoading) _masuk();
                         },
@@ -217,8 +240,7 @@ class _LoginPageState extends State<LoginPage> {
                           suffixIcon: IconButton(
                             onPressed: () {
                               setState(() {
-                                _isPasswordVisible =
-                                    !_isPasswordVisible;
+                                _isPasswordVisible = !_isPasswordVisible;
                               });
                             },
                             icon: Icon(

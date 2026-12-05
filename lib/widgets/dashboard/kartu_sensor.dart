@@ -16,12 +16,12 @@ class KartuSensor extends StatelessWidget {
     required this.rincian,
   });
 
-  static const Color navy = Color(0xFF00007A);
-  static const Color blue = Color(0xFF0000CC);
-  static const Color page = Color(0xFFEEF0FA);
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 500),
@@ -37,13 +37,13 @@ class KartuSensor extends StatelessWidget {
       },
       child: Card(
         margin: EdgeInsets.zero,
-        elevation: 2,
-        shadowColor: navy.withValues(alpha: 0.08),
-        color: Colors.white,
+        elevation: isDark ? 0 : 1,
+        shadowColor: colors.primary.withValues(alpha: 0.08),
+        color: colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(
-            color: Color(0xFFE5EAF3),
+          side: BorderSide(
+            color: colors.outlineVariant,
           ),
         ),
         child: Padding(
@@ -57,12 +57,12 @@ class KartuSensor extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: page,
+                      color: colors.primary.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
                       ikon,
-                      color: blue,
+                      color: colors.primary,
                       size: 24,
                     ),
                   ),
@@ -70,10 +70,10 @@ class KartuSensor extends StatelessWidget {
                   Expanded(
                     child: Text(
                       judul,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: navy,
+                        color: colors.onSurface,
                       ),
                     ),
                   ),
@@ -82,8 +82,8 @@ class KartuSensor extends StatelessWidget {
               const SizedBox(height: 20),
               RichText(
                 text: TextSpan(
-                  style: const TextStyle(
-                    color: navy,
+                  style: TextStyle(
+                    color: colors.onSurface,
                     fontSize: 29,
                     fontWeight: FontWeight.bold,
                   ),
@@ -91,19 +91,19 @@ class KartuSensor extends StatelessWidget {
                     TextSpan(text: nilai),
                     TextSpan(
                       text: satuan,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.normal,
-                        color: Color(0xFF5B6192),
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
-              const Divider(
+              Divider(
                 height: 1,
-                color: Color(0xFFE5EAF3),
+                color: colors.outlineVariant,
               ),
               const SizedBox(height: 12),
               ...rincian,

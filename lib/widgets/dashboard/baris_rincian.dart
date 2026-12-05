@@ -10,11 +10,10 @@ class BarisRincian extends StatelessWidget {
     required this.nilai,
   });
 
-  static const Color navy = Color(0xFF00007A);
-  static const Color muted = Color(0xFF5B6192);
-
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Row(
@@ -23,8 +22,8 @@ class BarisRincian extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                color: muted,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
               ),
@@ -35,8 +34,8 @@ class BarisRincian extends StatelessWidget {
             child: Text(
               nilai,
               textAlign: TextAlign.end,
-              style: const TextStyle(
-                color: navy,
+              style: TextStyle(
+                color: colors.onSurface,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),

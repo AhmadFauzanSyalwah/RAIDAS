@@ -1,19 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:raidas_mobile/widgets/profile/interval_pemantauan_card.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
-
-  static const Color navy = Color(0xFF102A43);
-  static const Color blue = Color(0xFF1976D2);
-  static const Color background = Color(0xFFF4F7FB);
 
   Future<void> _logout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
         ),
         title: const Text('Keluar dari akun?'),
         content: const Text(
@@ -52,8 +49,117 @@ class ProfilePage extends StatelessWidget {
     }
   }
 
+  Widget _judulBagian(
+    BuildContext context,
+    String judul,
+    String deskripsi,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          judul,
+          style: TextStyle(
+            color: colors.onSurface,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          deskripsi,
+          style: TextStyle(
+            color: colors.onSurfaceVariant,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _kartu({
+    required BuildContext context,
+    required Widget child,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _infoTile({
+    required BuildContext context,
+    required IconData icon,
+    required String judul,
+    required String nilai,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            icon,
+            color: colors.onPrimaryContainer,
+            size: 21,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                judul,
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                nilai,
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final user = FirebaseAuth.instance.currentUser;
 
     final displayName = user?.displayName?.trim().isNotEmpty == true
@@ -63,224 +169,175 @@ class ProfilePage extends StatelessWidget {
     final email = user?.email ?? '-';
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF00007A),
-        foregroundColor: Colors.white,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Profil',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
+            color: colors.onSurface,
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                vertical: 30,
-                horizontal: 20,
-              ),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [navy, blue],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+        children: [
+          // Identitas operator
+          _kartu(
+            context: context,
+            child: Column(
+              children: [
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.person_rounded,
+                    size: 42,
+                    color: colors.onPrimaryContainer,
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const CircleAvatar(
-                      radius: 43,
-                      backgroundColor: Colors.white,
-                      child: Icon(
-                        Icons.person_rounded,
-                        size: 48,
-                        color: navy,
-                      ),
-                    ),
+                const SizedBox(height: 14),
+                Text(
+                  displayName,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    displayName,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Operator RAIDAS',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 13,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Operator RAIDAS',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 28),
-            const Text(
-              'Informasi Akun',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: navy,
-              ),
+          ),
+
+          const SizedBox(height: 22),
+
+          // Informasi akun
+          _judulBagian(
+            context,
+            'Informasi Akun',
+            'Informasi identitas pengguna aplikasi.',
+          ),
+
+          const SizedBox(height: 12),
+
+          _kartu(
+            context: context,
+            child: Column(
+              children: [
+                _infoTile(
+                  context: context,
+                  icon: Icons.person_outline_rounded,
+                  judul: 'Nama',
+                  nilai: displayName,
+                ),
+                Divider(
+                  height: 28,
+                  color: colors.outlineVariant,
+                ),
+                _infoTile(
+                  context: context,
+                  icon: Icons.email_outlined,
+                  judul: 'Email',
+                  nilai: email,
+                ),
+                Divider(
+                  height: 28,
+                  color: colors.outlineVariant,
+                ),
+                _infoTile(
+                  context: context,
+                  icon: Icons.verified_user_outlined,
+                  judul: 'Peran',
+                  nilai: 'Operator',
+                ),
+              ],
             ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  _InfoTile(
-                    icon: Icons.person_outline_rounded,
-                    title: 'Nama',
-                    value: displayName,
-                  ),
-                  const Divider(height: 28),
-                  _InfoTile(
-                    icon: Icons.email_outlined,
-                    title: 'Email',
-                    value: email,
-                  ),
-                  const Divider(height: 28),
-                  const _InfoTile(
-                    icon: Icons.verified_user_outlined,
-                    title: 'Peran',
-                    value: 'Operator',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 30),
-            const Text(
-              'Akun',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: navy,
-              ),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
+          ),
+
+          const SizedBox(height: 22),
+
+          // Pengaturan sistem
+          _judulBagian(
+            context,
+            'Pengaturan Sistem',
+            'Atur konfigurasi pemantauan perangkat RAIDAS.',
+          ),
+
+          const SizedBox(height: 12),
+
+          const IntervalPemantauanCard(),
+
+          const SizedBox(height: 22),
+
+          // Pengaturan akun
+          _judulBagian(
+            context,
+            'Akun',
+            'Pengaturan akses akun aplikasi.',
+          ),
+
+          const SizedBox(height: 12),
+
+          _kartu(
+            context: context,
+            child: SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
+              child: OutlinedButton.icon(
                 onPressed: () => _logout(context),
                 icon: const Icon(Icons.logout_rounded),
                 label: const Text(
                   'Keluar dari Akun',
                   style: TextStyle(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red.shade50,
-                  foregroundColor: Colors.red.shade700,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 17),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: colors.error,
+                  side: BorderSide(
+                    color: colors.error.withValues(alpha: 0.4),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 15,
+                  ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: Colors.red.shade100),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            const Center(
-              child: Text(
-                'RAIDAS • Sistem Pemantauan Drainase',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 12,
-                ),
+          ),
+
+          const SizedBox(height: 24),
+
+          Center(
+            child: Text(
+              'RAIDAS • Sistem Pemantauan Drainase',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 11,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class _InfoTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String value;
-
-  const _InfoTile({
-    required this.icon,
-    required this.title,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEAF2FC),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            icon,
-            color: const Color(0xFF1976D2),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.grey,
-                  fontSize: 12,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

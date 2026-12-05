@@ -8,11 +8,10 @@ class BagianJudul extends StatelessWidget {
     required this.judul,
   });
 
-  static const Color navy = Color(0xFF00007A);
-  static const Color blue = Color(0xFF0000CC);
-
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.only(
         top: 20,
@@ -25,7 +24,7 @@ class BagianJudul extends StatelessWidget {
             width: 4,
             height: 21,
             decoration: BoxDecoration(
-              color: blue,
+              color: colors.primary,
               borderRadius: BorderRadius.circular(5),
             ),
           ),
@@ -33,10 +32,10 @@ class BagianJudul extends StatelessWidget {
           Expanded(
             child: Text(
               judul,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: navy,
+                color: colors.onSurface,
                 letterSpacing: 0.1,
               ),
             ),
