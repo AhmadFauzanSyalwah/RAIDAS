@@ -5,9 +5,13 @@
 ])
 
 @php
-    $intervalAwal = isset($intervalMenit) && is_numeric($intervalMenit)
-        ? (int) $intervalMenit
-        : (is_numeric(config('raidas.interval_menit')) ? (int) config('raidas.interval_menit') : null);
+    $intervalMenitAwal = isset($intervalMenit) && is_numeric($intervalMenit)
+        ? (float) $intervalMenit
+        : (is_numeric(config('raidas.interval_menit')) ? (float) config('raidas.interval_menit') : null);
+
+    $intervalDetikAwal = isset($intervalDetik) && is_numeric($intervalDetik)
+        ? (int) round((float) $intervalDetik)
+        : ($intervalMenitAwal !== null ? (int) round($intervalMenitAwal * 60) : null);
 @endphp
 
 @section('content')
@@ -96,9 +100,10 @@
             <div class="s">Seberapa sering perangkat mengambil data otomatis. Perangkat membaca nilai ini dari Firebase.</div>
 
             <div class="sw interval-opts" role="group" aria-label="Interval pemantauan">
-                <button type="button" data-interval="30" aria-pressed="false" disabled>30 menit</button>
-                <button type="button" data-interval="60" aria-pressed="false" disabled>1 jam</button>
-                <button type="button" data-interval="180" aria-pressed="false" disabled>3 jam</button>
+                <button type="button" data-interval-detik="5" data-label="5 detik" aria-pressed="false" disabled>5 detik</button>
+                <button type="button" data-interval-detik="1800" data-label="30 menit" aria-pressed="false" disabled>30 menit</button>
+                <button type="button" data-interval-detik="3600" data-label="1 jam" aria-pressed="false" disabled>1 jam</button>
+                <button type="button" data-interval-detik="10800" data-label="3 jam" aria-pressed="false" disabled>3 jam</button>
             </div>
 
             <p class="s interval-status-box" data-interval-status role="status">
@@ -109,30 +114,40 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const buttons = Array.from(document.querySelectorAll('[data-interval]'));
+            const buttons = Array.from(document.querySelectorAll('[data-interval-detik]'));
             const statusEl = document.querySelector('[data-interval-status]');
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const urlInterval = window.RAIDAS?.url?.interval || '';
             const deviceKey = window.RAIDAS?.deviceKey || 'raidas-01';
 
             let dbRefRaidas = null;
-            let aktifMenit = {{ $intervalAwal ?? 'null' }};
+            let aktifDetik = {{ $intervalDetikAwal !== null && $intervalDetikAwal > 0 ? $intervalDetikAwal : 'null' }};
 
-            const formatLabelMenit = (menit) => {
-                const m = Number(menit);
-                if (m === 30) return '30 menit';
-                if (m === 60) return '1 jam (60 menit)';
-                if (m === 180) return '3 jam (180 menit)';
-                return `${m} menit`;
+            const formatLabelDetik = (detik) => {
+                const d = Number(detik);
+                if (!Number.isFinite(d) || d <= 0) return '';
+                if (d === 5) return '5 detik';
+                if (d < 60) return `${d} detik`;
+                if (d === 1800) return '30 menit';
+                if (d === 3600) return '1 jam (60 menit)';
+                if (d === 10800) return '3 jam (180 menit)';
+                if (d % 3600 === 0) {
+                    const jam = d / 3600;
+                    return `${jam} jam (${d / 60} menit)`;
+                }
+                if (d % 60 === 0) {
+                    return `${d / 60} menit`;
+                }
+                return `${(d / 60).toFixed(2)} menit (${d} detik)`;
             };
 
-            const terapkanPilihan = (menit, pesan = null) => {
-                const m = Number(menit);
-                aktifMenit = Number.isFinite(m) && m > 0 ? m : null;
+            const terapkanPilihan = (detik, pesan = null) => {
+                const d = Number(detik);
+                aktifDetik = Number.isFinite(d) && d > 0 ? Math.round(d) : null;
 
                 buttons.forEach((btn) => {
-                    const val = Number(btn.dataset.interval);
-                    const terpilih = aktifMenit === val;
+                    const val = Number(btn.dataset.intervalDetik);
+                    const terpilih = aktifDetik !== null && Math.abs(aktifDetik - val) <= 1;
                     btn.setAttribute('aria-pressed', terpilih ? 'true' : 'false');
                     btn.classList.toggle('active', terpilih);
                     btn.disabled = false;
@@ -141,33 +156,56 @@
                 if (statusEl) {
                     if (pesan) {
                         statusEl.textContent = pesan;
-                    } else if (aktifMenit) {
-                        statusEl.textContent = `Interval aktif saat ini: ${formatLabelMenit(aktifMenit)}.`;
+                    } else if (aktifDetik) {
+                        statusEl.textContent = `Interval aktif saat ini: ${formatLabelDetik(aktifDetik)}.`;
                     } else {
-                        statusEl.textContent = 'Siap mengatur interval pemantauan perangkat.';
+                        statusEl.textContent = 'Perangkat belum menetapkan interval. Pilih salah satu untuk menyimpan.';
                     }
                 }
             };
 
-            const ekstrakMenit = (payload) => {
+            const ekstrakDetik = (payload) => {
                 if (!payload || typeof payload !== 'object') return null;
-                const kandidat = payload.interval_menit
+
+                const kandidatDetik = payload.interval_detik
+                    ?? payload.intervalDetik
+                    ?? payload.pengaturan?.interval_detik
+                    ?? payload.kontrol?.interval_detik
+                    ?? payload.kontrol?.interval?.interval_detik
+                    ?? null;
+
+                const d = Number(kandidatDetik);
+                if (Number.isFinite(d) && d > 0) {
+                    return Math.round(d);
+                }
+
+                const kandidatMenit = payload.interval_menit
                     ?? payload.intervalMenit
-                    ?? payload.interval
                     ?? payload.pengaturan?.interval_menit
                     ?? payload.kontrol?.interval_menit
+                    ?? payload.kontrol?.interval?.interval_menit
                     ?? null;
-                const n = Number(kandidat);
-                return Number.isFinite(n) && n > 0 ? n : null;
+
+                const m = Number(kandidatMenit);
+                if (Number.isFinite(m) && m > 0) {
+                    return Math.round(m * 60);
+                }
+
+                return null;
             };
 
-            const simpanInterval = async (menit) => {
-                const m = Number(menit);
-                if (!Number.isFinite(m) || m <= 0) return;
+            const simpanInterval = async (detik) => {
+                const d = Number(detik);
+                if (!Number.isFinite(d) || d <= 0) return;
+
+                const detikBulat = Math.round(d);
+                const menitNilai = detikBulat % 60 === 0
+                    ? detikBulat / 60
+                    : Number((detikBulat / 60).toFixed(6));
 
                 buttons.forEach((b) => { b.disabled = true; });
                 if (statusEl) {
-                    statusEl.textContent = `Menyimpan interval ${formatLabelMenit(m)}…`;
+                    statusEl.textContent = `Menyimpan interval ${formatLabelDetik(detikBulat)}…`;
                 }
 
                 let fbOk = false;
@@ -176,10 +214,14 @@
 
                 if (dbRefRaidas) {
                     try {
-                        await dbRefRaidas.child('kontrol/interval_menit').set(m);
-                        await dbRefRaidas.child('pengaturan/interval_menit').set(m);
+                        await dbRefRaidas.child('kontrol/interval_detik').set(detikBulat);
+                        await dbRefRaidas.child('kontrol/interval_menit').set(menitNilai);
+                        await dbRefRaidas.child('pengaturan/interval_detik').set(detikBulat);
+                        await dbRefRaidas.child('pengaturan/interval_menit').set(menitNilai);
                         await dbRefRaidas.child('kontrol/interval').update({
-                            menit: m,
+                            interval_detik: detikBulat,
+                            interval_menit: menitNilai,
+                            menit: menitNilai,
                             updated_at: ts,
                             device_key: deviceKey,
                         });
@@ -200,8 +242,9 @@
                                 'X-CSRF-TOKEN': csrfToken,
                             },
                             body: JSON.stringify({
-                                interval_menit: m,
-                                menit: m,
+                                interval_detik: detikBulat,
+                                interval_menit: menitNilai,
+                                menit: menitNilai,
                                 device_key: deviceKey,
                                 updated_at: ts,
                             }),
@@ -213,10 +256,10 @@
                 }
 
                 if (fbOk || apiOk) {
-                    terapkanPilihan(m, `Interval tersimpan: ${formatLabelMenit(m)}. Menunggu pembacaan perangkat.`);
+                    terapkanPilihan(detikBulat, `Interval tersimpan: ${formatLabelDetik(detikBulat)}. Menunggu pembacaan perangkat.`);
                 } else {
                     terapkanPilihan(
-                        aktifMenit,
+                        aktifDetik,
                         `Gagal memperbarui interval${fbErr ? ` (${fbErr})` : ''}. Coba lagi.`
                     );
                 }
@@ -224,13 +267,13 @@
 
             buttons.forEach((btn) => {
                 btn.addEventListener('click', () => {
-                    simpanInterval(btn.dataset.interval);
+                    simpanInterval(btn.dataset.intervalDetik);
                 });
             });
 
             window.addEventListener('raidas:reading', (e) => {
-                const m = ekstrakMenit(e.detail);
-                if (m) terapkanPilihan(m);
+                const d = ekstrakDetik(e.detail);
+                if (d) terapkanPilihan(d);
             });
 
             const cfg = window.RAIDAS?.firebase || null;
@@ -241,31 +284,45 @@
                     }
                     dbRefRaidas = window.firebase.database().ref('RAIDAS');
 
+                    dbRefRaidas.child('kontrol/interval_detik').on('value', (snap) => {
+                        const val = Number(snap.val());
+                        if (Number.isFinite(val) && val > 0) {
+                            terapkanPilihan(Math.round(val));
+                        }
+                    });
+
                     dbRefRaidas.child('kontrol/interval_menit').on('value', (snap) => {
                         const val = Number(snap.val());
                         if (Number.isFinite(val) && val > 0) {
-                            terapkanPilihan(val);
+                            terapkanPilihan(Math.round(val * 60));
+                        }
+                    });
+
+                    dbRefRaidas.child('pengaturan/interval_detik').on('value', (snap) => {
+                        const val = Number(snap.val());
+                        if (Number.isFinite(val) && val > 0) {
+                            terapkanPilihan(Math.round(val));
                         }
                     });
 
                     dbRefRaidas.child('pengaturan/interval_menit').on('value', (snap) => {
                         const val = Number(snap.val());
                         if (Number.isFinite(val) && val > 0) {
-                            terapkanPilihan(val);
+                            terapkanPilihan(Math.round(val * 60));
                         }
                     });
 
                     dbRefRaidas.on('value', (snap) => {
-                        const m = ekstrakMenit(snap.val());
-                        if (m) terapkanPilihan(m);
+                        const d = ekstrakDetik(snap.val());
+                        if (d) terapkanPilihan(d);
                     }, () => {
-                        terapkanPilihan(aktifMenit);
+                        terapkanPilihan(aktifDetik);
                     });
                 } catch (_) {
-                    terapkanPilihan(aktifMenit);
+                    terapkanPilihan(aktifDetik);
                 }
             } else {
-                terapkanPilihan(aktifMenit, aktifMenit ? `Interval aktif: ${formatLabelMenit(aktifMenit)}.` : 'Firebase belum terkonfigurasi.');
+                terapkanPilihan(aktifDetik, aktifDetik ? `Interval aktif: ${formatLabelDetik(aktifDetik)}.` : 'Firebase belum terkonfigurasi.');
             }
         });
     </script>
