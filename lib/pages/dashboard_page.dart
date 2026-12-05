@@ -12,6 +12,7 @@ import '../widgets/dashboard/kartu_riwayat_aktivitas.dart';
 import '../widgets/dashboard/kartu_cnn.dart';
 import '../widgets/dashboard/kartu_pemantauan_sensor.dart';
 import '../widgets/dashboard/kartu_cahaya.dart';
+import '../widgets/dashboard/grafik_pemantauan.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -80,6 +81,24 @@ class _DashboardPageState extends State<DashboardPage> {
   // Mengambil data Dashboard dan Riwayat Pemantauan.
   Future<Map<String, dynamic>> _ambilDataDashboard() async {
     final data = await DashboardService().getDashboard();
+
+    // DIAGNOSTIK DATA GRAFIK
+    final grafik = data['grafik_24_jam'];
+
+    debugPrint('========== DIAGNOSTIK GRAFIK ==========');
+    debugPrint('KEY DASHBOARD: ${data.keys.toList()}');
+    debugPrint('TIPE GRAFIK: ${grafik.runtimeType}');
+
+    if (grafik is List) {
+      debugPrint('JUMLAH DATA GRAFIK: ${grafik.length}');
+      debugPrint(
+        'CONTOH DATA GRAFIK: ${grafik.take(3).toList()}',
+      );
+    } else {
+      debugPrint('DATA GRAFIK TIDAK BERUPA LIST');
+    }
+
+    debugPrint('=======================================');
 
     // Periksa perubahan data CNN.
     _periksaPerubahanCNN(data);
@@ -364,6 +383,10 @@ class _DashboardPageState extends State<DashboardPage> {
         ) ??
         riwayat.length;
 
+    // Data grafik historis dari API Dashboard website.
+    final grafikRaw = data['grafik_24_jam'];
+    final dataGrafik = grafikRaw is List ? grafikRaw : <dynamic>[];
+
     final kelas = terbaru['kelas'];
 
     final sampah = kelas != null
@@ -443,6 +466,11 @@ class _DashboardPageState extends State<DashboardPage> {
             statusLampu: _nilai(
               cahayaMap['status_lampu'],
             ),
+          ),
+          const SizedBox(height: 12),
+          const BagianJudul(judul: 'Grafik pemantauan'),
+          GrafikPemantauan(
+            data: dataGrafik,
           ),
           const SizedBox(height: 12),
           KartuCNN(
