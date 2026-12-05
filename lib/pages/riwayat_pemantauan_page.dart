@@ -60,9 +60,18 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
             : [];
 
         if (pagination is Map) {
-          _page = pagination['current_page'] ?? 1;
-          _lastPage = pagination['last_page'] ?? 1;
-          _total = pagination['total'] ?? 0;
+          _page = int.tryParse(
+                pagination['current_page']?.toString() ?? '',
+              ) ??
+              1;
+          _lastPage = int.tryParse(
+                pagination['last_page']?.toString() ?? '',
+              ) ??
+              1;
+          _total = int.tryParse(
+                pagination['total']?.toString() ?? '',
+              ) ??
+              0;
         } else {
           _lastPage = 1;
           _total = _riwayat.length;
@@ -134,8 +143,10 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
     DateTime? date;
 
     if (value is int || value is double) {
+      final timestamp = value.toInt();
+
       date = DateTime.fromMillisecondsSinceEpoch(
-        value > 9999999999 ? value.toInt() : value.toInt() * 1000,
+        timestamp > 9999999999 ? timestamp : timestamp * 1000,
       );
     } else {
       date = DateTime.tryParse(value.toString());
@@ -279,6 +290,100 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
     );
   }
 
+  Widget _kontenRiwayat() {
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 40),
+        child: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (_error != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              color: Colors.red,
+              size: 48,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: _ambilRiwayat,
+              child: const Text('Coba lagi'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_riwayat.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.history_rounded,
+              size: 64,
+              color: navy,
+            ),
+            SizedBox(height: 12),
+            Text(
+              'Belum ada riwayat pemantauan.',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        ..._riwayat.map(_kartuRiwayat),
+        Padding(
+          padding: const EdgeInsets.only(
+            top: 4,
+            bottom: 16,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _page > 1 ? _halamanSebelumnya : null,
+                  icon: const Icon(Icons.chevron_left),
+                  label: const Text('Sebelumnya'),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                ),
+                child: Text('$_page / $_lastPage'),
+              ),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _page < _lastPage ? _halamanBerikutnya : null,
+                  icon: const Icon(Icons.chevron_right),
+                  label: const Text('Berikutnya'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -292,7 +397,8 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,81 +491,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
               ],
             ),
             const SizedBox(height: 4),
-            Expanded(
-              child: _loading
-                  ? const Center(
-                      child: CircularProgressIndicator(),
-                    )
-                  : _error != null
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.error_outline,
-                                color: Colors.red,
-                                size: 48,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                _error!,
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 12),
-                              ElevatedButton(
-                                onPressed: _ambilRiwayat,
-                                child: const Text('Coba lagi'),
-                              ),
-                            ],
-                          ),
-                        )
-                      : _riwayat.isEmpty
-                          ? const Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.history_rounded,
-                                    size: 64,
-                                    color: navy,
-                                  ),
-                                  SizedBox(height: 12),
-                                  Text(
-                                    'Belum ada riwayat pemantauan.',
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ],
-                              ),
-                            )
-                          : ListView.builder(
-                              itemCount: _riwayat.length,
-                              itemBuilder: (context, index) {
-                                return _kartuRiwayat(
-                                  _riwayat[index],
-                                );
-                              },
-                            ),
-            ),
-            if (!_loading && _error == null && _riwayat.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _page > 1 ? _halamanSebelumnya : null,
-                      icon: const Icon(Icons.chevron_left),
-                      label: const Text('Sebelumnya'),
-                    ),
-                    Text('$_page / $_lastPage'),
-                    OutlinedButton.icon(
-                      onPressed: _page < _lastPage ? _halamanBerikutnya : null,
-                      icon: const Icon(Icons.chevron_right),
-                      label: const Text('Berikutnya'),
-                    ),
-                  ],
-                ),
-              ),
+            _kontenRiwayat(),
           ],
         ),
       ),
