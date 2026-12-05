@@ -15,9 +15,34 @@
         ? strtoupper((string) $kelasCnn) . (isset($terbaru['prob_berisiko']) ? ' (' . number_format((float) $terbaru['prob_berisiko'] * 100, 1, ',', '') . '%)' : '')
         : ($terbaru['level_sampah'] ?? 'Belum dianalisis');
 
-    $confidenceCnn = isset($terbaru['confidence'])
-        ? number_format((float) $terbaru['confidence'] * (abs((float) $terbaru['confidence']) <= 1 ? 100 : 1), 1, ',', '') . '%'
-        : null;
+    $rawAir = $terbaru['air'] ?? null;
+    $angkaAirTampil = ($rawAir !== null && $rawAir !== '' && is_numeric($rawAir))
+        ? \App\Support\Klasifikasi::angka($rawAir)
+        : '0';
+
+    $airNumerik = ($rawAir !== null && $rawAir !== '' && is_numeric($rawAir)) ? (float) $rawAir : 0.0;
+    $ambangAir = config('raidas.ambang.air', []);
+    $batasAman = isset($ambangAir['aman']) && is_numeric($ambangAir['aman']) ? (float) $ambangAir['aman'] : 10.0;
+    $batasNetral = isset($ambangAir['netral']) && is_numeric($ambangAir['netral']) ? (float) $ambangAir['netral'] : 20.0;
+    $batasBahaya = isset($ambangAir['bahaya']) && is_numeric($ambangAir['bahaya']) ? (float) $ambangAir['bahaya'] : 30.0;
+
+    if ($airNumerik >= $batasBahaya) {
+        $levelAirAwal = 'Bahaya';
+    } elseif ($airNumerik >= $batasNetral) {
+        $levelAirAwal = 'Siaga';
+    } elseif ($airNumerik > $batasAman) {
+        $levelAirAwal = 'Waspada';
+    } else {
+        $levelAirAwal = 'Aman';
+    }
+
+    $statusSensorAirAwal = $terbaru['status_sensor_air'] ?? 'VALID';
+    $statusSensorKeruhAwal = $terbaru['status_sensor_keruh'] ?? 'NORMAL';
+
+    $rawKeruh = $terbaru['nilai_adc'] ?? ($terbaru['keruh'] ?? null);
+    $angkaKeruhTampil = ($rawKeruh !== null && $rawKeruh !== '' && is_numeric($rawKeruh))
+        ? \App\Support\Klasifikasi::angka($rawKeruh)
+        : '0';
 
     $deretAman = is_array($deret ?? null) ? $deret : [];
     $riwayatKameraAman = $riwayatKamera ?? collect();
@@ -31,6 +56,39 @@
             display: flex;
             flex-direction: column;
             gap: 18px;
+        }
+
+        .beranda-wrap .c h3 {
+            font-size: 18px;
+            margin-bottom: 6px;
+        }
+        .beranda-wrap .c .val {
+            font-size: clamp(34px, 6.5vw, 46px);
+            line-height: 1.15;
+            margin: 10px 0 12px;
+        }
+        .beranda-wrap .status-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .beranda-wrap .bdg--lg {
+            display: inline-block;
+            font-size: 17px !important;
+            font-weight: 700 !important;
+            padding: 7px 18px !important;
+            border-radius: 999px;
+            letter-spacing: 0.01em;
+        }
+
+        .beranda-charts-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
         }
         .beranda-charts-row {
             display: grid !important;
@@ -49,11 +107,32 @@
         }
         .beranda-chart-box {
             position: relative;
-            height: 265px;
+            height: 270px;
+            min-height: 270px;
             width: 100%;
-            padding: 10px 6px 4px;
+            padding: 10px 8px 6px;
             border-radius: 14px;
-            background: linear-gradient(180deg, rgba(59, 130, 246, 0.06) 0%, rgba(15, 23, 42, 0.02) 100%);
+            background: linear-gradient(180deg, rgba(59, 130, 246, 0.07) 0%, rgba(15, 23, 42, 0.02) 100%);
+        }
+        .beranda-chart-box canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        .beranda-chart-fallback {
+            position: absolute;
+            inset: 10px 8px 6px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+            border-radius: 10px;
+            font-size: 14.5px;
+            background: rgba(15, 23, 42, 0.04);
+        }
+        .beranda-chart-fallback.is-visible {
+            display: flex;
         }
         .beranda-pills {
             display: flex;
@@ -65,11 +144,12 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 6px 12px;
+            padding: 7px 13px;
             border-radius: 999px;
-            font-size: 12.5px;
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            background: rgba(148, 163, 184, 0.08);
+            font-size: 13.5px;
+            font-weight: 500;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            background: rgba(148, 163, 184, 0.1);
         }
         .beranda-dot {
             width: 9px;
@@ -91,7 +171,7 @@
         .beranda-table-card table th {
             font-weight: 600;
             letter-spacing: 0.01em;
-            opacity: 0.8;
+            opacity: 0.85;
         }
         .beranda-table-card table tr {
             transition: background-color 0.18s ease;
@@ -199,23 +279,25 @@
                 <h3>Ketinggian air</h3>
 
                 <div class="val">
-                    <span data-bind="air">
-                        {{ \App\Support\Klasifikasi::angka($terbaru['air'] ?? null) }}
-                    </span>
+                    <span data-bind="air">{{ $angkaAirTampil }}</span>
                     <small> cm</small>
                 </div>
 
-                <div class="s">
-                    Status sensor:
-                    <span data-bind="status-sensor-air">
-                        {{ $terbaru['status_sensor_air'] ?? 'Belum tersedia' }}
+                <div class="status-group">
+                    <span
+                        class="bdg {{ \App\Support\Klasifikasi::kelasBadge($levelAirAwal) }} bdg--lg"
+                        data-bind="level-air"
+                    >
+                        {{ $levelAirAwal }}
+                    </span>
+
+                    <span
+                        class="bdg {{ \App\Support\Klasifikasi::kelasBadge($statusSensorAirAwal) }} bdg--lg"
+                        data-bind="status-sensor-air"
+                    >
+                        {{ $statusSensorAirAwal }}
                     </span>
                 </div>
-
-                @include('partials.badge', [
-                    'label' => $terbaru['level_air'] ?? null,
-                    'bind' => 'level-air'
-                ])
             </div>
 
             {{-- KEKERUHAN AIR --}}
@@ -224,28 +306,18 @@
 
                 <div class="val">
                     <span data-bind="keruh">
-                        {{ \App\Support\Klasifikasi::angka($terbaru['nilai_adc'] ?? null) }}
+                        {{ $angkaKeruhTampil }}
                     </span>
                     <small> ADC</small>
                 </div>
 
-                <div class="s">
-                    Tegangan ADC:
-                    <span data-bind="tegangan-adc">
-                        {{ \App\Support\Klasifikasi::angka($terbaru['tegangan_adc'] ?? null) }}
+                <div class="status-group">
+                    <span
+                        class="bdg {{ \App\Support\Klasifikasi::kelasBadge($statusSensorKeruhAwal) }} bdg--lg"
+                        data-bind="status-sensor-keruh"
+                    >
+                        {{ $statusSensorKeruhAwal }}
                     </span>
-                    V
-                </div>
-
-                <div class="s">
-                    Status sensor:
-                    <span data-bind="status-sensor-keruh">
-                        {{ $terbaru['status_sensor_keruh'] ?? 'Belum tersedia' }}
-                    </span>
-                </div>
-
-                <div class="s">
-                    Kategori NTU belum tersedia karena sensor belum dikalibrasi.
                 </div>
             </div>
 
@@ -257,29 +329,20 @@
                     {{ $sampahTampil }}
                 </div>
 
-                @if ($confidenceCnn)
-                    <div class="s">
-                        Confidence CNN: <b data-bind="confidence">{{ $confidenceCnn }}</b>
-                    </div>
-                @endif
-
-                <span class="bdg nt">
-                    Cahaya:
-                    <span data-bind="cahaya">
-                        {{ $terbaru['cahaya'] ?? '–' }}
-                    </span>
-                </span>
-
-                <div class="s" style="margin-top:10px">
-                    Status lampu:
-                    <span data-bind="status-lampu">
-                        {{ $terbaru['status_lampu'] ?? 'Belum tersedia' }}
+                <div class="status-group">
+                    <span class="bdg nt bdg--lg">
+                        Cahaya: <span data-bind="cahaya">{{ $terbaru['cahaya'] ?? '–' }}</span>
                     </span>
                 </div>
             </div>
         </div>
 
-        {{-- 2 GRAFIK TREN (KIRI & KANAN) — SELALU TAMPIL MESKI KOSONG / BELUM NYALA --}}
+        {{-- TOOLBAR & 2 GRAFIK TREN (KIRI & KANAN) --}}
+        <div class="beranda-charts-toolbar">
+            <span class="s" id="statusSimpanGrafik">Riwayat grafik tersimpan otomatis di browser</span>
+            <button type="button" class="btn d" id="btnResetGrafik">Reset Grafik</button>
+        </div>
+
         <div class="beranda-charts-row">
             {{-- GRAFIK KIRI: ANGKA KETINGGIAN AIR DI KIRI, STATUS DI BAWAH --}}
             <div class="c">
@@ -294,14 +357,17 @@
                 <div id="grafik-air-wadah">
                     <div class="beranda-chart-box">
                         <canvas id="canvasGrafikAir" aria-label="Grafik tren ketinggian air"></canvas>
+                        <div id="fallbackGrafikAir" class="beranda-chart-fallback">
+                            Pustaka grafik belum termuat. Periksa koneksi internet atau muat ulang halaman.
+                        </div>
                     </div>
                     <div class="beranda-pills">
                         <span class="beranda-pill">
                             <span class="beranda-dot beranda-dot--air"></span>
-                            <span id="ringkas-air">Angka: –</span>
+                            <span id="ringkas-air">Angka: {{ $angkaAirTampil }} cm</span>
                         </span>
                         <span class="beranda-pill">
-                            <span id="status-air-bawah">Status: Menunggu data / belum nyala</span>
+                            <span id="status-air-bawah">Status: {{ $levelAirAwal }} · {{ $statusSensorAirAwal }}</span>
                         </span>
                     </div>
                 </div>
@@ -312,7 +378,7 @@
                 <div class="head">
                     <div>
                         <h3>Tren tingkat kekeruhan</h3>
-                        <p class="s">Angka di sumbu kiri (NTU), status di bawah grafik</p>
+                        <p class="s">Angka di sumbu kiri (ADC / NTU), status di bawah grafik</p>
                     </div>
                     <a class="btn d" href="{{ route('pratinjau') }}">Pratinjau Penuh</a>
                 </div>
@@ -320,14 +386,17 @@
                 <div id="grafik-keruh-wadah">
                     <div class="beranda-chart-box">
                         <canvas id="canvasGrafikKeruh" aria-label="Grafik tren tingkat kekeruhan"></canvas>
+                        <div id="fallbackGrafikKeruh" class="beranda-chart-fallback">
+                            Pustaka grafik belum termuat. Periksa koneksi internet atau muat ulang halaman.
+                        </div>
                     </div>
                     <div class="beranda-pills">
                         <span class="beranda-pill">
                             <span class="beranda-dot beranda-dot--keruh"></span>
-                            <span id="ringkas-keruh">Angka: –</span>
+                            <span id="ringkas-keruh">Angka: {{ $angkaKeruhTampil }} ADC</span>
                         </span>
                         <span class="beranda-pill">
-                            <span id="status-keruh-bawah">Status: Menunggu data / belum nyala</span>
+                            <span id="status-keruh-bawah">Status: {{ $statusSensorKeruhAwal }}</span>
                         </span>
                     </div>
                 </div>
@@ -423,27 +492,54 @@
         document.addEventListener('DOMContentLoaded', () => {
             const canvasAir = document.getElementById('canvasGrafikAir');
             const canvasKeruh = document.getElementById('canvasGrafikKeruh');
+            const fallbackAir = document.getElementById('fallbackGrafikAir');
+            const fallbackKeruh = document.getElementById('fallbackGrafikKeruh');
             const ringkasAir = document.getElementById('ringkas-air');
             const statusAirBawah = document.getElementById('status-air-bawah');
             const ringkasKeruh = document.getElementById('ringkas-keruh');
             const statusKeruhBawah = document.getElementById('status-keruh-bawah');
+            const btnResetGrafik = document.getElementById('btnResetGrafik');
+            const statusSimpanGrafik = document.getElementById('statusSimpanGrafik');
 
-            const infoStatusAir = (cm) => {
-                if (cm === null || cm === undefined || !Number.isFinite(Number(cm))) return null;
+            const STORAGE_KEY = 'raidas_beranda_grafik_v1';
+            const MAX_POINTS = 60;
+
+            const tentukanLevelAir = (cm) => {
+                if (cm === null || cm === undefined || !Number.isFinite(Number(cm))) return 'Aman';
+                const ambang = window.RAIDAS?.ambang?.air || {};
+                const aman = Number.isFinite(Number(ambang.aman)) ? Number(ambang.aman) : 10;
+                const netral = Number.isFinite(Number(ambang.netral)) ? Number(ambang.netral) : 20;
+                const bahaya = Number.isFinite(Number(ambang.bahaya)) ? Number(ambang.bahaya) : 30;
                 const val = Number(cm);
-                if (val <= 10) return 'Aman';
-                if (val <= 20) return 'Waspada';
-                if (val <= 30) return 'Siaga';
-                return 'Bahaya';
+                if (val >= bahaya) return 'Bahaya';
+                if (val >= netral) return 'Siaga';
+                if (val > aman) return 'Waspada';
+                return 'Aman';
             };
 
-            const infoKekeruhan = (ntu) => {
-                if (ntu === null || ntu === undefined || !Number.isFinite(Number(ntu))) return null;
-                const val = Number(ntu);
-                if (val <= 25) return { kategori: 'Jernih', status: 'Normal' };
-                if (val <= 50) return { kategori: 'Sedang', status: 'Waspada' };
-                if (val <= 100) return { kategori: 'Keruh', status: 'Bahaya' };
-                return { kategori: 'Sangat keruh', status: 'Kritis' };
+            const kelasDariLevel = (label) => ({
+                Aman: 'sf',
+                Rendah: 'sf',
+                VALID: 'sf',
+                NORMAL: 'sf',
+                Aktif: 'sf',
+                Waspada: 'wb',
+                Netral: 'wb',
+                Sedang: 'wb',
+                Siaga: 'wb',
+                Bahaya: 'db',
+                Tinggi: 'db',
+                Banyak: 'db',
+                TIDAK_VALID: 'db',
+            }[label] ?? 'nt');
+
+            const sinkronBadge = (selector, label) => {
+                if (!label) return;
+                document.querySelectorAll(selector).forEach((el) => {
+                    el.textContent = label;
+                    el.classList.remove('sf', 'wb', 'db', 'nt');
+                    el.classList.add(kelasDariLevel(label));
+                });
             };
 
             const fmtJam = (detik) => {
@@ -456,39 +552,144 @@
             };
 
             const fmtAngka = (val) => new Intl.NumberFormat('id-ID', {
-                maximumFractionDigits: 1,
+                maximumFractionDigits: 2,
             }).format(val);
+
+            const parseAngkaDom = (selector) => {
+                const raw = document.querySelector(selector)?.textContent?.trim();
+                if (!raw || raw === '–') return null;
+                const normalized = raw.includes(',') && raw.includes('.')
+                    ? raw.replace(/\./g, '').replace(',', '.')
+                    : raw.includes(',')
+                        ? raw.replace(',', '.')
+                        : raw;
+                const num = Number(normalized);
+                return Number.isFinite(num) ? num : null;
+            };
+
+            const ambilAngkaAir = (p) => {
+                if (!p || typeof p !== 'object') return null;
+                const candidate = p.air ?? p.water ?? p.tinggi_air ?? p.level_air ?? null;
+                if (candidate === null || candidate === undefined || candidate === '') return null;
+                const num = Number(candidate);
+                return Number.isFinite(num) ? num : null;
+            };
+
+            const ambilAngkaKeruh = (p) => {
+                if (!p || typeof p !== 'object') return null;
+                const candidate = p.keruh ?? p.turb ?? p.ntu ?? p.nilai_adc ?? p.adc ?? null;
+                if (candidate === null || candidate === undefined || candidate === '') return null;
+                const num = Number(candidate);
+                return Number.isFinite(num) ? num : null;
+            };
+
+            const muatTitikTersimpan = () => {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    if (!Array.isArray(parsed)) return [];
+                    return parsed
+                        .filter((p) => p && Number.isFinite(Number(p.t)))
+                        .map((p) => ({
+                            t: Number(p.t) > 1e11 ? Math.floor(Number(p.t) / 1000) : Number(p.t),
+                            air: ambilAngkaAir(p),
+                            keruh: ambilAngkaKeruh(p),
+                        }));
+                } catch (_) {
+                    return [];
+                }
+            };
+
+            const simpanTitik = (list) => {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(-MAX_POINTS)));
+                } catch (_) {
+                    // Abaikan jika penyimpanan browser penuh atau dibatasi
+                }
+            };
+
+            const gabungTitik = (serverList, localList, fallbackAir, fallbackKeruh, nowSec) => {
+                const gabungan = [
+                    ...(Array.isArray(serverList) ? serverList : [])
+                        .filter((p) => p && Number.isFinite(Number(p.t)))
+                        .map((p) => ({
+                            t: Number(p.t) > 1e11 ? Math.floor(Number(p.t) / 1000) : Number(p.t),
+                            air: ambilAngkaAir(p),
+                            keruh: ambilAngkaKeruh(p),
+                        })),
+                    ...localList,
+                ].sort((a, b) => a.t - b.t);
+
+                const unik = [];
+                for (const item of gabungan) {
+                    const terakhir = unik[unik.length - 1];
+                    if (terakhir && Math.abs(item.t - terakhir.t) < 3) {
+                        unik[unik.length - 1] = {
+                            t: item.t,
+                            air: item.air ?? terakhir.air,
+                            keruh: item.keruh ?? terakhir.keruh,
+                        };
+                    } else {
+                        unik.push(item);
+                    }
+                }
+
+                if (unik.length) {
+                    return unik.slice(-MAX_POINTS);
+                }
+
+                return [
+                    { t: nowSec - 1200, air: fallbackAir, keruh: fallbackKeruh },
+                    { t: nowSec - 600, air: fallbackAir, keruh: fallbackKeruh },
+                    { t: nowSec, air: fallbackAir, keruh: fallbackKeruh },
+                ];
+            };
+
+            let chartAir = null;
+            let chartKeruh = null;
 
             const inisialisasiGrafik = () => {
                 if (typeof Chart === 'undefined') return false;
 
+                if (fallbackAir) fallbackAir.classList.remove('is-visible');
+                if (fallbackKeruh) fallbackKeruh.classList.remove('is-visible');
+
                 const rawData = @json($deretAman);
                 const nowSec = Math.floor(Date.now() / 1000);
-                const points = Array.isArray(rawData) && rawData.length
-                    ? rawData.filter((p) => p && Number.isFinite(Number(p.t)))
-                    : [
-                        { t: nowSec - 1800, air: null, keruh: null },
-                        { t: nowSec - 900, air: null, keruh: null },
-                        { t: nowSec, air: null, keruh: null },
-                    ];
+                const airAwalDom = parseAngkaDom('[data-bind="air"]');
+                const keruhAwalDom = parseAngkaDom('[data-bind="keruh"]');
 
-                let chartAir = null;
-                let chartKeruh = null;
+                let points = gabungTitik(
+                    rawData,
+                    muatTitikTersimpan(),
+                    airAwalDom,
+                    keruhAwalDom,
+                    nowSec
+                );
+                simpanTitik(points);
 
-                const perbaruiRingkasan = (list) => {
+                const perbaruiRingkasan = (list, overrideLevelAir = null) => {
                     const airVals = list
                         .map((p) => p.air)
                         .filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)))
                         .map(Number);
 
+                    const airTerakhir = airVals.length ? airVals[airVals.length - 1] : parseAngkaDom('[data-bind="air"]');
+                    const levelAirAktif = overrideLevelAir || tentukanLevelAir(airTerakhir);
+                    const sensorAirAktif = document.querySelector('[data-bind="status-sensor-air"]')?.textContent?.trim() || '{{ $statusSensorAirAwal }}';
+                    const sensorKeruhAktif = document.querySelector('[data-bind="status-sensor-keruh"]')?.textContent?.trim() || '{{ $statusSensorKeruhAwal }}';
+
+                    sinkronBadge('[data-bind="level-air"]', levelAirAktif);
+                    sinkronBadge('[data-bind="status-sensor-air"]', sensorAirAktif);
+                    sinkronBadge('[data-bind="status-sensor-keruh"]', sensorKeruhAktif);
+
                     if (ringkasAir) {
-                        ringkasAir.textContent = airVals.length
-                            ? `Angka: ${fmtAngka(airVals[airVals.length - 1])} cm`
-                            : 'Angka: – cm';
+                        ringkasAir.textContent = airTerakhir !== null
+                            ? `Angka: ${fmtAngka(airTerakhir)} cm`
+                            : 'Angka: 0 cm';
                     }
                     if (statusAirBawah) {
-                        const stAir = airVals.length ? infoStatusAir(airVals[airVals.length - 1]) : null;
-                        statusAirBawah.textContent = `Status: ${stAir || 'Menunggu data / belum nyala'}`;
+                        statusAirBawah.textContent = `Status: ${levelAirAktif} · ${sensorAirAktif}`;
                     }
 
                     const keruhVals = list
@@ -496,32 +697,37 @@
                         .filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)))
                         .map(Number);
 
+                    const keruhTerakhir = keruhVals.length ? keruhVals[keruhVals.length - 1] : parseAngkaDom('[data-bind="keruh"]');
                     if (ringkasKeruh) {
-                        ringkasKeruh.textContent = keruhVals.length
-                            ? `Angka: ${fmtAngka(keruhVals[keruhVals.length - 1])} NTU`
-                            : 'Angka: – NTU';
+                        ringkasKeruh.textContent = keruhTerakhir !== null
+                            ? `Angka: ${fmtAngka(keruhTerakhir)} ADC`
+                            : 'Angka: 0 ADC';
                     }
                     if (statusKeruhBawah) {
-                        const infoK = keruhVals.length ? infoKekeruhan(keruhVals[keruhVals.length - 1]) : null;
-                        statusKeruhBawah.textContent = infoK
-                            ? `Status: ${infoK.kategori} · ${infoK.status}`
-                            : 'Status: Menunggu data / belum nyala';
+                        statusKeruhBawah.textContent = `Status: ${sensorKeruhAktif}`;
                     }
                 };
 
-                perbaruiRingkasan(points);
+                const renderUlangChart = () => {
+                    if (chartAir) {
+                        chartAir.data.labels = points.map((p) => fmtJam(p.t));
+                        chartAir.data.datasets[0].data = points.map((p) => p.air);
+                        chartAir.update();
+                    }
+                    if (chartKeruh) {
+                        chartKeruh.data.labels = points.map((p) => fmtJam(p.t));
+                        chartKeruh.data.datasets[0].data = points.map((p) => p.keruh);
+                        chartKeruh.update();
+                    }
+                    perbaruiRingkasan(points);
+                };
 
                 if (canvasAir) {
-                    const airAngkaSeries = points.map((p) =>
-                        p.air !== null && p.air !== undefined && Number.isFinite(Number(p.air))
-                            ? Number(p.air)
-                            : null
-                    );
-
+                    if (chartAir) chartAir.destroy();
                     const ctxAir = canvasAir.getContext('2d');
                     const gradAir = ctxAir.createLinearGradient(0, 0, 0, 240);
-                    gradAir.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
-                    gradAir.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+                    gradAir.addColorStop(0, 'rgba(56, 189, 248, 0.30)');
+                    gradAir.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
 
                     chartAir = new Chart(ctxAir, {
                         type: 'line',
@@ -529,14 +735,14 @@
                             labels: points.map((p) => fmtJam(p.t)),
                             datasets: [{
                                 label: 'Ketinggian Air (cm)',
-                                data: airAngkaSeries,
+                                data: points.map((p) => p.air),
                                 borderColor: '#38bdf8',
                                 backgroundColor: gradAir,
                                 borderWidth: 2.5,
                                 tension: 0.35,
                                 fill: true,
                                 spanGaps: true,
-                                pointRadius: 3.5,
+                                pointRadius: 4,
                                 pointHoverRadius: 6,
                             }],
                         },
@@ -552,18 +758,24 @@
                                     callbacks: {
                                         label: (ctx) => ctx.parsed.y !== null && ctx.parsed.y !== undefined
                                             ? `${fmtAngka(ctx.parsed.y)} cm`
-                                            : 'Belum ada data / belum nyala',
+                                            : 'Belum ada data',
                                     },
                                 },
                             },
                             scales: {
-                                x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } },
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { maxTicksLimit: 7, color: '#94a3b8' },
+                                },
                                 y: {
                                     position: 'left',
-                                    suggestedMin: 0,
+                                    beginAtZero: true,
                                     suggestedMax: 40,
                                     grid: { color: 'rgba(148, 163, 184, 0.14)' },
-                                    ticks: { callback: (v) => `${v} cm` },
+                                    ticks: {
+                                        color: '#94a3b8',
+                                        callback: (v) => `${fmtAngka(v)} cm`,
+                                    },
                                 },
                             },
                         },
@@ -571,31 +783,26 @@
                 }
 
                 if (canvasKeruh) {
-                    const keruhAngkaSeries = points.map((p) =>
-                        p.keruh !== null && p.keruh !== undefined && Number.isFinite(Number(p.keruh))
-                            ? Number(p.keruh)
-                            : null
-                    );
-
+                    if (chartKeruh) chartKeruh.destroy();
                     const ctxKeruh = canvasKeruh.getContext('2d');
                     const gradKeruh = ctxKeruh.createLinearGradient(0, 0, 0, 240);
-                    gradKeruh.addColorStop(0, 'rgba(245, 158, 11, 0.28)');
-                    gradKeruh.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+                    gradKeruh.addColorStop(0, 'rgba(245, 158, 11, 0.30)');
+                    gradKeruh.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
 
                     chartKeruh = new Chart(ctxKeruh, {
                         type: 'line',
                         data: {
                             labels: points.map((p) => fmtJam(p.t)),
                             datasets: [{
-                                label: 'Tingkat Kekeruhan (NTU)',
-                                data: keruhAngkaSeries,
+                                label: 'Tingkat Kekeruhan (ADC / NTU)',
+                                data: points.map((p) => p.keruh),
                                 borderColor: '#f59e0b',
                                 backgroundColor: gradKeruh,
                                 borderWidth: 2.5,
                                 tension: 0.35,
                                 fill: true,
                                 spanGaps: true,
-                                pointRadius: 3.5,
+                                pointRadius: 4,
                                 pointHoverRadius: 6,
                             }],
                         },
@@ -610,56 +817,98 @@
                                     cornerRadius: 10,
                                     callbacks: {
                                         label: (ctx) => ctx.parsed.y !== null && ctx.parsed.y !== undefined
-                                            ? `${fmtAngka(ctx.parsed.y)} NTU`
-                                            : 'Belum ada data / belum nyala',
+                                            ? `${fmtAngka(ctx.parsed.y)} ADC/NTU`
+                                            : 'Belum ada data',
                                     },
                                 },
                             },
                             scales: {
-                                x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } },
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { maxTicksLimit: 7, color: '#94a3b8' },
+                                },
                                 y: {
                                     position: 'left',
-                                    suggestedMin: 0,
-                                    suggestedMax: 120,
+                                    beginAtZero: true,
                                     grid: { color: 'rgba(148, 163, 184, 0.14)' },
-                                    ticks: { callback: (v) => `${v} NTU` },
+                                    ticks: {
+                                        color: '#94a3b8',
+                                        callback: (v) => `${fmtAngka(v)}`,
+                                    },
                                 },
                             },
                         },
                     });
                 }
 
+                perbaruiRingkasan(points);
+
+                if (btnResetGrafik) {
+                    btnResetGrafik.addEventListener('click', () => {
+                        try {
+                            localStorage.removeItem(STORAGE_KEY);
+                        } catch (_) {}
+
+                        const skrg = Math.floor(Date.now() / 1000);
+                        const airKini = parseAngkaDom('[data-bind="air"]');
+                        const keruhKini = parseAngkaDom('[data-bind="keruh"]');
+
+                        points = gabungTitik(rawData, [], airKini, keruhKini, skrg);
+                        simpanTitik(points);
+                        renderUlangChart();
+
+                        if (statusSimpanGrafik) {
+                            statusSimpanGrafik.textContent = 'Riwayat grafik lokal telah direset';
+                        }
+                    });
+                }
+
                 window.addEventListener('raidas:reading', (e) => {
                     const r = e.detail;
-                    if (!r || !Number.isFinite(Number(r.t))) return;
-                    const teksAir = document.querySelector('[data-bind="air"]')?.textContent?.replace(',', '.').trim();
-                    const airDariDom = teksAir && Number.isFinite(Number(teksAir)) ? Number(teksAir) : null;
+                    if (!r) return;
+                    const ts = Number.isFinite(Number(r.t))
+                        ? (Number(r.t) > 1e11 ? Math.floor(Number(r.t) / 1000) : Number(r.t))
+                        : Math.floor(Date.now() / 1000);
+
+                    const airDariDom = parseAngkaDom('[data-bind="air"]');
+                    const keruhDariDom = parseAngkaDom('[data-bind="keruh"]');
+
+                    const airNilai = ambilAngkaAir(r) ?? airDariDom;
+                    const keruhNilai = ambilAngkaKeruh(r) ?? keruhDariDom;
+                    const levelAirBaru = r.levelAir || tentukanLevelAir(airNilai);
+
                     const itemBaru = {
-                        t: Number(r.t),
-                        air: r.air ?? airDariDom,
-                        keruh: r.turb ?? null,
+                        t: ts,
+                        air: airNilai,
+                        keruh: keruhNilai,
                     };
-                    points.push(itemBaru);
-                    if (points.length > 40) points.shift();
-                    perbaruiRingkasan(points);
+
+                    const terakhir = points[points.length - 1];
+                    if (terakhir && Math.abs(ts - terakhir.t) < 3) {
+                        terakhir.t = ts;
+                        terakhir.air = airNilai ?? terakhir.air;
+                        terakhir.keruh = keruhNilai ?? terakhir.keruh;
+                    } else {
+                        points.push(itemBaru);
+                        if (points.length > MAX_POINTS) points.shift();
+                    }
+
+                    simpanTitik(points);
+                    perbaruiRingkasan(points, levelAirBaru);
+
+                    if (statusSimpanGrafik) {
+                        statusSimpanGrafik.textContent = 'Riwayat grafik tersimpan otomatis di browser';
+                    }
 
                     if (chartAir) {
                         chartAir.data.labels = points.map((p) => fmtJam(p.t));
-                        chartAir.data.datasets[0].data = points.map((p) =>
-                            p.air !== null && p.air !== undefined && Number.isFinite(Number(p.air))
-                                ? Number(p.air)
-                                : null
-                        );
+                        chartAir.data.datasets[0].data = points.map((p) => p.air);
                         chartAir.update();
                     }
 
                     if (chartKeruh) {
                         chartKeruh.data.labels = points.map((p) => fmtJam(p.t));
-                        chartKeruh.data.datasets[0].data = points.map((p) =>
-                            p.keruh !== null && p.keruh !== undefined && Number.isFinite(Number(p.keruh))
-                                ? Number(p.keruh)
-                                : null
-                        );
+                        chartKeruh.data.datasets[0].data = points.map((p) => p.keruh);
                         chartKeruh.update();
                     }
                 });
@@ -671,8 +920,12 @@
                 let percobaan = 0;
                 const cek = setInterval(() => {
                     percobaan += 1;
-                    if (inisialisasiGrafik() || percobaan >= 20) {
+                    if (inisialisasiGrafik()) {
                         clearInterval(cek);
+                    } else if (percobaan >= 25) {
+                        clearInterval(cek);
+                        if (fallbackAir) fallbackAir.classList.add('is-visible');
+                        if (fallbackKeruh) fallbackKeruh.classList.add('is-visible');
                     }
                 }, 200);
             }

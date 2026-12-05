@@ -148,6 +148,9 @@
         window.RAIDAS_FITUR = {{ \Illuminate\Support\Js::from($fiturPencarian) }};
     </script>
 
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
     <style>
         /* Scrollbar warna biru */
         html {
@@ -189,11 +192,11 @@
             background-clip: content-box;
         }
 
-        /* Animasi masuk & keluar halaman yang lebih pelan dan mengalir */
+        /* Animasi masuk & keluar halaman cepat dan halus agar tidak terlihat biru kosong */
         @keyframes halamanMasuk {
             from {
-                opacity: 0;
-                transform: translateY(16px);
+                opacity: 0.45;
+                transform: translateY(6px);
             }
             to {
                 opacity: 1;
@@ -202,19 +205,110 @@
         }
 
         html.halaman-siap main#isi {
-            animation: halamanMasuk 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation: halamanMasuk 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         html.halaman-siap .app .sub {
-            animation: halamanMasuk 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation: halamanMasuk 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
         html.halaman-keluar main#isi,
         html.halaman-keluar .app .sub {
-            opacity: 0 !important;
-            transform: translateY(-14px) !important;
+            opacity: 0.35 !important;
+            transform: translateY(-4px) !important;
             transition:
-                opacity 780ms cubic-bezier(0.22, 1, 0.36, 1),
-                transform 780ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+                opacity 120ms ease-out,
+                transform 120ms ease-out !important;
+        }
+
+        /* Animasi saat tombol di dalam halaman dipencet (khusus main#isi, bukan sidebar 1 & 2) */
+        @keyframes tombolPencetPulse {
+            0% {
+                transform: scale(0.94);
+            }
+            65% {
+                transform: scale(0.985);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        main#isi button:not(.tema-toggle):not([data-muat-ulang]):not(.ic),
+        main#isi .btn,
+        main#isi a.btn,
+        main#isi input[type="submit"],
+        main#isi input[type="button"] {
+            transition:
+                transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 180ms ease,
+                background-color 180ms ease,
+                filter 180ms ease;
+        }
+
+        main#isi button:not(.tema-toggle):not([data-muat-ulang]):not(.ic):active,
+        main#isi .btn:active,
+        main#isi a.btn:active,
+        main#isi input[type="submit"]:active,
+        main#isi input[type="button"]:active {
+            transform: scale(0.94) !important;
+            filter: brightness(0.95);
+        }
+
+        main#isi .tombol-dipencet {
+            animation: tombolPencetPulse 210ms cubic-bezier(0.22, 1, 0.36, 1);
+            filter: brightness(0.96);
+        }
+
+        /* Animasi loading logo RAIDAS 1000ms di tengah layar tanpa kotak/border */
+        @keyframes logoLoading1000ms {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.84);
+            }
+            25% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.04);
+            }
+            75% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.92);
+            }
+        }
+
+        .raidas-btn-loader {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 980;
+            pointer-events: none;
+            background: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+        }
+        .raidas-btn-loader[hidden] {
+            display: none;
+        }
+        .raidas-btn-loader.is-aktif {
+            animation: logoLoading1000ms 1000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .raidas-btn-loader img {
+            width: 200px;
+            height: auto;
+            max-height: 260px;
+            object-fit: contain;
+            display: block;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        html[data-theme="light"] .raidas-btn-loader img {
+            filter: brightness(0) saturate(100%) invert(18%) sepia(92%) saturate(2868%) hue-rotate(217deg) brightness(94%) contrast(96%);
         }
 
         /* Animasi perpindahan warna antar-tema */
@@ -449,7 +543,6 @@
             width: 19px;
             height: 19px;
         }
-        /* Mode gelap: thumb di kanan -> ikon bulan; Mode terang: thumb di kiri -> ikon matahari */
         .tema-toggle .ikon-matahari {
             display: none;
         }
@@ -463,7 +556,7 @@
             display: none;
         }
 
-        /* Mode terang: sidebar biru seperti kartu "Belum tersedia", lingkaran ikon putih & ikon biru */
+        /* Mode terang: sidebar biru, lingkaran ikon putih & ikon biru */
         html[data-theme="light"] .app .rail {
             background: linear-gradient(180deg, #2f6cf0 0%, #2558d8 100%) !important;
             border-right-color: #1d4ed8 !important;
@@ -488,7 +581,6 @@
             box-shadow: 0 6px 14px rgba(15, 23, 42, 0.24);
         }
 
-        /* Lingkaran ikon putih & seluruh ikon di dalamnya berwarna biru */
         html[data-theme="light"] .app .rail a:not(.logo-link) i {
             background: #ffffff !important;
             color: #2558d8 !important;
@@ -543,7 +635,6 @@
             box-shadow: 0 4px 12px rgba(29, 78, 216, 0.24);
         }
 
-        /* 2. Kartu status utama: biru cerah, kotak kanan tetap kontras */
         html[data-theme="light"] .hero {
             background: linear-gradient(135deg, #1d4ed8 0%, #2f6cf0 100%) !important;
             box-shadow: 0 10px 24px rgba(37, 99, 235, 0.25) !important;
@@ -580,7 +671,6 @@
             color: #1d4ed8 !important;
         }
 
-        /* Samakan semua tombol di mode terang seperti warna kartu "Belum tersedia" (kecuali tombol tema & refresh) */
         html[data-theme="light"] main button:not(.tema-toggle):not([data-muat-ulang]):not(.ic),
         html[data-theme="light"] main .btn,
         html[data-theme="light"] main a.btn,
@@ -614,7 +704,6 @@
             box-shadow: 0 6px 16px rgba(29, 78, 216, 0.3) !important;
         }
 
-        /* Kembalikan tombol refresh (.top .ic[data-muat-ulang]) tanpa latar biru penuh */
         html[data-theme="light"] .top .ic[data-muat-ulang] {
             background: transparent !important;
             color: inherit !important;
@@ -627,7 +716,6 @@
             box-shadow: none !important;
         }
 
-        /* 3. Kartu putih di luar hero: batas tipis dan bayangan lembut */
         html[data-theme="light"] main > .c,
         html[data-theme="light"] main > .box,
         html[data-theme="light"] .c:not(.hero) {
@@ -636,7 +724,6 @@
             box-shadow: 0 2px 10px rgba(37, 99, 235, 0.07) !important;
         }
 
-        /* 4. Kolom cari */
         html[data-theme="light"] .top .srch input {
             border-color: #93c5fd !important;
         }
@@ -808,12 +895,19 @@
 
     </div>
 
+    {{-- ANIMASI LOADING LOGO RAIDAS 1000ms DI TENGAH SAAT TOMBOL BERPINDAH ATAU AMBIL DATA DI BERANDA DIPENCET --}}
+    <div id="raidasBtnLoader" class="raidas-btn-loader" aria-hidden="true" hidden>
+        <img src="{{ asset('images/raidas-logo.png') }}" alt="">
+    </div>
+
     <script>
         (function () {
             var animTimer = null;
+            var loaderTimer = null;
+            var root = document.documentElement;
+            var btnLoader = document.getElementById('raidasBtnLoader');
 
             function triggerTemaAnimation() {
-                var root = document.documentElement;
                 root.classList.add('tema-animasi');
 
                 clearTimeout(animTimer);
@@ -828,8 +922,6 @@
                 triggerTemaAnimation();
             });
 
-            // Animasi halus saat halaman tampil
-            var root = document.documentElement;
             function aktifkanMasuk() {
                 root.classList.remove('halaman-keluar');
                 root.classList.add('halaman-siap');
@@ -841,73 +933,97 @@
                 aktifkanMasuk();
             }
 
-            function arahkanKeFitur(targetUrlStr) {
-                try {
-                    var targetUrl = new URL(targetUrlStr, window.location.href);
-                    window.location.href = targetUrl.href;
-                } catch (err) {
-                    window.location.href = targetUrlStr;
-                }
-            }
+            window.addEventListener('pageshow', function () {
+                aktifkanMasuk();
+            });
 
-            // Dropdown pencarian cepat fitur sidebar
-            var srchForm = document.querySelector('.top .srch');
-            var srchInput = srchForm ? srchForm.querySelector('input[name="q"]') : null;
-            var srchHasil = document.getElementById('srch-hasil');
-            var daftarFitur = Array.isArray(window.RAIDAS_FITUR) ? window.RAIDAS_FITUR : [];
+            document.addEventListener('click', function (e) {
+                var link = e.target.closest ? e.target.closest('a[href]') : null;
+                if (!link) return;
 
-            function renderHasilPencarian(query) {
-                if (!srchHasil) return;
-                var q = (query || '').trim().toLowerCase();
-                if (!q) {
-                    srchHasil.innerHTML = '';
-                    srchHasil.hidden = true;
+                if (
+                    link.target === '_blank' ||
+                    link.hasAttribute('download') ||
+                    e.ctrlKey || e.metaKey || e.shiftKey || e.altKey
+                ) {
                     return;
                 }
 
-                var cocok = daftarFitur.filter(function (item) {
-                    return item.keywords && item.keywords.indexOf(q) !== -1;
-                });
-
-                if (cocok.length === 0) {
-                    srchHasil.innerHTML = '<div class="srch-hasil__kosong">Fitur tidak ditemukan</div>';
-                    srchHasil.hidden = false;
+                var href = (link.getAttribute('href') || '').trim();
+                if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) {
                     return;
                 }
 
-                srchHasil.innerHTML = cocok.map(function (item) {
-                    return '<button type="button" class="srch-hasil__item" data-url="' + item.url + '">' +
-                        '<span class="srch-hasil__judul">' + item.judul + '</span>' +
-                        '<span class="srch-hasil__tag">' + item.kategori + '</span>' +
-                        '</button>';
-                }).join('');
-                srchHasil.hidden = false;
+                root.classList.remove('halaman-siap');
+                root.classList.add('halaman-keluar');
+            });
+
+            // Animasi saat tombol di dalam halaman dipencet (khusus main#isi, bukan sidebar 1 & 2)
+            var selektorTombolKonten = 'main#isi button:not(.tema-toggle):not([data-muat-ulang]):not(.ic), main#isi .btn, main#isi a.btn, main#isi input[type="submit"], main#isi input[type="button"]';
+            var selektorAmbilDataBeranda = 'main#isi [data-ambil-data], main#isi [data-ambil-gambar], main#isi button, main#isi .btn, main#isi a.btn, main#isi input[type="submit"], main#isi input[type="button"]';
+
+            function adalahTombolAmbilData(el) {
+                if (!el) return false;
+                if (el.matches('[data-ambil-data], [data-ambil-gambar]')) return true;
+                var teks = (el.textContent || el.value || '').trim().toLowerCase();
+                return teks.indexOf('ambil data') !== -1;
             }
 
-            if (srchInput && srchHasil) {
-                srchInput.addEventListener('input', function () {
-                    renderHasilPencarian(srchInput.value);
-                });
-                srchInput.addEventListener('focus', function () {
-                    if (srchInput.value.trim()) {
-                        renderHasilPencarian(srchInput.value);
-                    }
-                });
-                srchHasil.addEventListener('click', function (e) {
-                    var itemBtn = e.target.closest ? e.target.closest('.srch-hasil__item') : null;
-                    if (!itemBtn) return;
-                    var url = itemBtn.getAttribute('data-url');
-                    if (url) {
-                        arahkanKeFitur(url);
-                    }
-                });
-                document.addEventListener('click', function (e) {
-                    if (!e.target.closest || !e.target.closest('.top .srch')) {
-                        srchHasil.hidden = true;
-                    }
-                });
+            function adalahLinkBerpindahHalaman(el, event) {
+                if (!el) return false;
+                var link = el.tagName === 'A' ? el : (el.closest ? el.closest('a[href]') : null);
+                if (!link) return false;
+
+                if (
+                    link.target === '_blank' ||
+                    link.hasAttribute('download') ||
+                    (event && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey))
+                ) {
+                    return false;
+                }
+
+                var href = (link.getAttribute('href') || '').trim();
+                if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) {
+                    return false;
+                }
+
+                return true;
             }
+
+            function jalankanLoaderLogo1000ms() {
+                if (!btnLoader) return;
+                btnLoader.hidden = false;
+                btnLoader.classList.remove('is-aktif');
+                void btnLoader.offsetWidth;
+                btnLoader.classList.add('is-aktif');
+
+                clearTimeout(loaderTimer);
+                loaderTimer = setTimeout(function () {
+                    btnLoader.classList.remove('is-aktif');
+                    btnLoader.hidden = true;
+                }, 1000);
+            }
+
+            document.addEventListener('pointerdown', function (e) {
+                var btn = e.target.closest ? e.target.closest(selektorTombolKonten) : null;
+                if (!btn) return;
+
+                btn.classList.remove('tombol-dipencet');
+                void btn.offsetWidth;
+                btn.classList.add('tombol-dipencet');
+
+                clearTimeout(btn._pencetTimer);
+                btn._pencetTimer = setTimeout(function () {
+                    btn.classList.remove('tombol-dipencet');
+                }, 220);
+
+                var targetAmbil = e.target.closest ? e.target.closest(selektorAmbilDataBeranda) : btn;
+                if (adalahTombolAmbilData(targetAmbil || btn) || adalahLinkBerpindahHalaman(btn, e)) {
+                    jalankanLoaderLogo1000ms();
+                }
+            });
         })();
     </script>
+
 </body>
 </html>

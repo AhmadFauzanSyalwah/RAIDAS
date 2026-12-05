@@ -1,4 +1,3 @@
-
 import { bus } from './langsung.js';
 import { $, $$ } from './umum.js';
 
@@ -6,6 +5,30 @@ const JENDELA = 24 * 3600;
 const angka = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 1,
 });
+
+function normalisasiWaktu(t) {
+    const num = Number(t);
+    if (!Number.isFinite(num)) return null;
+    return num > 1e11 ? Math.floor(num / 1000) : num;
+}
+
+function normalisasiTitik(item) {
+    if (!item || typeof item !== 'object') return null;
+    const t = normalisasiWaktu(item.t ?? item.at ?? item.timestamp);
+    if (!Number.isFinite(t)) return null;
+
+    const airRaw = item.air ?? item.water ?? null;
+    const adcRaw = item.adc ?? item.turb ?? item.keruh ?? null;
+
+    const air = airRaw !== null && airRaw !== '' && Number.isFinite(Number(airRaw))
+        ? Number(airRaw)
+        : null;
+    const adc = adcRaw !== null && adcRaw !== '' && Number.isFinite(Number(adcRaw))
+        ? Number(adcRaw)
+        : null;
+
+    return { t, air, adc };
+}
 
 function titik(nilai, akhir) {
     const valid = nilai.filter(
@@ -22,7 +45,7 @@ function titik(nilai, akhir) {
         min,
         maks,
         xy: valid.map((p) => [
-            ((p.t - mulai) / JENDELA) * 400,
+            Math.min(400, Math.max(0, ((p.t - mulai) / JENDELA) * 400)),
             130 - ((p.v - min) / (maks - min || 1)) * 110,
         ]),
     };
@@ -37,17 +60,23 @@ function garis(xy, warna) {
 
     return `<polyline fill="none" stroke="${warna}" points="${xy.map(
         ([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`
-    ).join(' ')}/>`;
+    ).join(' ')}"/>`;
 }
 
 function gambar(kotak, data) {
     const sekarang = Math.floor(Date.now() / 1000);
+    const area = $('[data-grafik-area]', kotak);
+    if (!area) return;
 
-    const dalam = data.filter(
-        (p) => p.t >= sekarang - JENDELA && p.t <= sekarang
+    const terurut = [...data].sort((a, b) => a.t - b.t);
+    let dalam = terurut.filter(
+        (p) => p.t >= sekarang - JENDELA && p.t <= sekarang + 300
     );
 
-    const area = $('[data-grafik-area]', kotak);
+    // Jika tidak ada data dalam 24 jam terakhir tapi ada riwayat tersimpan, tampilkan titik terakhir
+    if (!dalam.length && terurut.length) {
+        dalam = terurut.slice(-12);
+    }
 
     const a = titik(
         dalam.map((p) => ({ t: p.t, v: p.air })),
@@ -61,9 +90,13 @@ function gambar(kotak, data) {
 
     const kosong = !a && !b;
 
-    $('[data-grafik-kosong]', kotak).hidden = !kosong;
-    $('[data-grafik-sumbu]', kotak).hidden = kosong;
-    $('.lg1', kotak).hidden = kosong;
+    const elKosong = $('[data-grafik-kosong]', kotak);
+    const elSumbu = $('[data-grafik-sumbu]', kotak);
+    const elLegenda = $('.lg1', kotak);
+
+    if (elKosong) elKosong.hidden = !kosong;
+    if (elSumbu) elSumbu.hidden = kosong;
+    if (elLegenda) elLegenda.hidden = kosong;
 
     if (kosong) {
         area.replaceChildren();
@@ -77,7 +110,7 @@ function gambar(kotak, data) {
         b
             ? `Nilai ADC ${angka.format(b.min)} sampai ${angka.format(b.maks)}`
             : 'Data ADC belum tersedia',
-        `${dalam.length} pembacaan dalam 24 jam.`,
+        `${dalam.length} pembacaan.`,
     ].join(', ');
 
     area.innerHTML = `
@@ -89,37 +122,59 @@ function gambar(kotak, data) {
         </svg>
     `;
 
-    $('[data-legenda="air"]', kotak).textContent = a
-        ? `Ketinggian: ${angka.format(a.min)} sampai ${angka.format(a.maks)} cm`
-        : 'Ketinggian: belum tersedia';
+    const legAir = $('[data-legenda="air"]', kotak);
+    const legKeruh = $('[data-legenda="keruh"]', kotak);
+    const sumbuAwal = $('[data-sumbu="awal"]', kotak);
 
-    $('[data-legenda="keruh"]', kotak).textContent = b
-        ? `ADC: ${angka.format(b.min)} sampai ${angka.format(b.maks)}`
-        : 'ADC: belum tersedia';
+    if (legAir) {
+        legAir.textContent = a
+            ? `Ketinggian: ${angka.format(a.min)} sampai ${angka.format(a.maks)} cm`
+            : 'Ketinggian: belum tersedia';
+    }
 
-    $('[data-sumbu="awal"]', kotak).textContent = '24 jam lalu';
+    if (legKeruh) {
+        legKeruh.textContent = b
+            ? `ADC: ${angka.format(b.min)} sampai ${angka.format(b.maks)}`
+            : 'ADC: belum tersedia';
+    }
+
+    if (sumbuAwal) {
+        sumbuAwal.textContent = '24 jam lalu';
+    }
 }
 
 export function pasangGrafik() {
     $$('[data-grafik]').forEach((kotak) => {
-        const data = JSON.parse(
-            $('[data-grafik-data]', kotak).textContent
-        );
+        const skripData = $('[data-grafik-data]', kotak);
+        let mentah = [];
+
+        try {
+            mentah = skripData ? JSON.parse(skripData.textContent || '[]') : [];
+        } catch (err) {
+            console.error('Gagal mengurai data grafik:', err);
+            mentah = [];
+        }
+
+        const data = (Array.isArray(mentah) ? mentah : [])
+            .map(normalisasiTitik)
+            .filter(Boolean);
 
         gambar(kotak, data);
 
         bus.addEventListener('reading', (e) => {
             const r = e.detail;
+            if (!r) return;
 
-            if (!Number.isFinite(r.at)) return;
+            const titikBaru = normalisasiTitik({
+                t: r.at ?? r.t,
+                air: r.water ?? r.air ?? null,
+                adc: r.adc ?? r.turb ?? null,
+            });
 
-            if (!data.some((p) => p.t === r.at)) {
-                data.push({
-                    t: r.at,
-                    air: r.water ?? null,
-                    adc: r.adc ?? null,
-                });
+            if (!titikBaru) return;
 
+            if (!data.some((p) => p.t === titikBaru.t)) {
+                data.push(titikBaru);
                 gambar(kotak, data);
             }
         });

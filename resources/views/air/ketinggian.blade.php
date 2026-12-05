@@ -7,6 +7,10 @@
 
 @php
     $deretAman = is_array($deret ?? null) ? $deret : [];
+    $rawAir = $terbaru['air'] ?? null;
+    $angkaAirAwal = ($rawAir !== null && $rawAir !== '' && is_numeric($rawAir))
+        ? Klasifikasi::angka($rawAir)
+        : '0';
 @endphp
 
 @section('content')
@@ -15,11 +19,17 @@
     <style>
         .ketinggian-chart-box {
             position: relative;
-            height: 265px;
+            height: 270px;
+            min-height: 270px;
             width: 100%;
-            padding: 10px 6px 4px;
+            padding: 10px 8px 6px;
             border-radius: 14px;
-            background: linear-gradient(180deg, rgba(59, 130, 246, 0.06) 0%, rgba(15, 23, 42, 0.02) 100%);
+            background: linear-gradient(180deg, rgba(59, 130, 246, 0.07) 0%, rgba(15, 23, 42, 0.02) 100%);
+        }
+        .ketinggian-chart-box canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
         }
         .ketinggian-pills {
             display: flex;
@@ -31,11 +41,12 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 6px 12px;
+            padding: 7px 13px;
             border-radius: 999px;
-            font-size: 12.5px;
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            background: rgba(148, 163, 184, 0.08);
+            font-size: 13.5px;
+            font-weight: 500;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            background: rgba(148, 163, 184, 0.1);
         }
         .ketinggian-dot {
             width: 9px;
@@ -55,7 +66,7 @@
 
         <div class="val">
             <span data-bind="air">
-                {{ Klasifikasi::angka($terbaru['air'] ?? null) }}
+                {{ $angkaAirAwal }}
             </span>
             <small> cm</small>
         </div>
@@ -84,13 +95,14 @@
         ])
     </div>
 
-    {{-- Grafik Ketinggian Air (Model Beranda) --}}
+    {{-- Grafik Ketinggian Air (Disamakan dengan Beranda) --}}
     <div class="c p" style="margin-top:16px">
         <div class="head">
             <div>
                 <h3>Tren ketinggian air</h3>
                 <p class="s">Angka di sumbu kiri (cm), status di bawah grafik</p>
             </div>
+            <button type="button" class="btn d" id="btnResetGrafikAir">Reset Grafik</button>
         </div>
 
         <div id="grafik-air-wadah">
@@ -100,7 +112,7 @@
             <div class="ketinggian-pills">
                 <span class="ketinggian-pill">
                     <span class="ketinggian-dot"></span>
-                    <span id="ringkas-air">Angka: –</span>
+                    <span id="ringkas-air">Angka: {{ $angkaAirAwal }} cm</span>
                 </span>
                 <span class="ketinggian-pill">
                     <span id="status-air-bawah">Status: Menunggu data / belum nyala</span>
@@ -112,17 +124,93 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/chart.js@4.4.3/dist/chart.umd.min.js';document.head.appendChild(s);"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            const KUNCI_HISTORI = 'raidas_beranda_grafik_v1';
+            const MAKS_TITIK = 60;
+
             const canvasAir = document.getElementById('canvasGrafikAir');
             const ringkasAir = document.getElementById('ringkas-air');
             const statusAirBawah = document.getElementById('status-air-bawah');
+            const btnReset = document.getElementById('btnResetGrafikAir');
 
             const infoStatusAir = (cm) => {
                 if (cm === null || cm === undefined || !Number.isFinite(Number(cm))) return null;
+                const ambang = window.RAIDAS?.ambang?.air || {};
+                const aman = Number.isFinite(Number(ambang.aman)) ? Number(ambang.aman) : 10;
+                const netral = Number.isFinite(Number(ambang.netral)) ? Number(ambang.netral) : 20;
+                const bahaya = Number.isFinite(Number(ambang.bahaya)) ? Number(ambang.bahaya) : 30;
                 const val = Number(cm);
-                if (val <= 10) return 'Aman';
-                if (val <= 20) return 'Waspada';
-                if (val <= 30) return 'Siaga';
-                return 'Bahaya';
+                if (val >= bahaya) return 'Bahaya';
+                if (val >= netral) return 'Siaga';
+                if (val > aman) return 'Waspada';
+                return 'Aman';
+            };
+
+            const normalisasiWaktu = (t) => {
+                if (t === null || t === undefined || t === '') return null;
+                if (typeof t === 'string' && Number.isNaN(Number(t))) {
+                    const parsedMs = Date.parse(t);
+                    return Number.isFinite(parsedMs) ? Math.floor(parsedMs / 1000) : null;
+                }
+                const num = Number(t);
+                if (!Number.isFinite(num)) return null;
+                return num > 1e11 ? Math.floor(num / 1000) : num;
+            };
+
+            const ambilAir = (item) => {
+                if (!item || typeof item !== 'object') return null;
+                const raw = item.air ?? item.water ?? item.tinggi_air ?? item.level_air ?? null;
+                if (raw === null || raw === undefined || raw === '') return null;
+                const num = Number(String(raw).replace(',', '.'));
+                return Number.isFinite(num) ? num : null;
+            };
+
+            const ambilKeruh = (item) => {
+                if (!item || typeof item !== 'object') return null;
+                const raw = item.keruh ?? item.turb ?? item.ntu ?? item.nilai_adc ?? item.adc ?? null;
+                if (raw === null || raw === undefined || raw === '') return null;
+                const num = Number(String(raw).replace(',', '.'));
+                return Number.isFinite(num) ? num : null;
+            };
+
+            const bacaHistoriLokal = () => {
+                try {
+                    const raw = localStorage.getItem(KUNCI_HISTORI);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    if (!Array.isArray(parsed)) return [];
+                    return parsed
+                        .map((p) => {
+                            const t = normalisasiWaktu(p?.t ?? p?.at);
+                            if (!Number.isFinite(t)) return null;
+                            return { t, air: ambilAir(p), keruh: ambilKeruh(p) };
+                        })
+                        .filter(Boolean);
+                } catch (_) {
+                    return [];
+                }
+            };
+
+            const simpanHistoriLokal = (list) => {
+                try {
+                    localStorage.setItem(KUNCI_HISTORI, JSON.stringify(list.slice(-MAKS_TITIK)));
+                } catch (_) {}
+            };
+
+            const gabungHistori = (serverList, lokalList) => {
+                const semua = [...serverList, ...lokalList].sort((a, b) => a.t - b.t);
+                const unik = [];
+                for (const titik of semua) {
+                    const terakhir = unik[unik.length - 1];
+                    if (terakhir && Math.abs(titik.t - terakhir.t) < 3) {
+                        unik[unik.length - 1] = {
+                            t: titik.t,
+                            air: titik.air ?? terakhir.air,
+                            keruh: titik.keruh ?? terakhir.keruh,
+                        };
+                    } else {
+                        unik.push(titik);
+                    }
+                }
+                return unik.slice(-MAKS_TITIK);
             };
 
             const fmtJam = (detik) => {
@@ -135,21 +223,25 @@
             };
 
             const fmtAngka = (val) => new Intl.NumberFormat('id-ID', {
-                maximumFractionDigits: 1,
+                maximumFractionDigits: 2,
             }).format(val);
 
             const inisialisasiGrafik = () => {
                 if (typeof Chart === 'undefined') return false;
 
                 const rawData = @json($deretAman);
-                const nowSec = Math.floor(Date.now() / 1000);
-                const points = Array.isArray(rawData) && rawData.length
-                    ? rawData.filter((p) => p && Number.isFinite(Number(p.t)))
-                    : [
-                        { t: nowSec - 1800, air: null },
-                        { t: nowSec - 900, air: null },
-                        { t: nowSec, air: null },
-                    ];
+                const serverPoints = Array.isArray(rawData)
+                    ? rawData
+                        .map((p) => {
+                            const t = normalisasiWaktu(p?.t ?? p?.at ?? p?.timestamp);
+                            if (!Number.isFinite(t)) return null;
+                            return { t, air: ambilAir(p), keruh: ambilKeruh(p) };
+                        })
+                        .filter(Boolean)
+                    : [];
+
+                let points = gabungHistori(serverPoints, bacaHistoriLokal());
+                simpanHistoriLokal(points);
 
                 let chartAir = null;
 
@@ -162,7 +254,7 @@
                     if (ringkasAir) {
                         ringkasAir.textContent = airVals.length
                             ? `Angka: ${fmtAngka(airVals[airVals.length - 1])} cm`
-                            : 'Angka: – cm';
+                            : 'Angka: 0 cm';
                     }
                     if (statusAirBawah) {
                         const stAir = airVals.length ? infoStatusAir(airVals[airVals.length - 1]) : null;
@@ -170,19 +262,23 @@
                     }
                 };
 
-                perbaruiRingkasan(points);
-
-                if (canvasAir) {
-                    const airAngkaSeries = points.map((p) =>
+                const renderChart = () => {
+                    perbaruiRingkasan(points);
+                    if (!chartAir) return;
+                    chartAir.data.labels = points.map((p) => fmtJam(p.t));
+                    chartAir.data.datasets[0].data = points.map((p) =>
                         p.air !== null && p.air !== undefined && Number.isFinite(Number(p.air))
                             ? Number(p.air)
                             : null
                     );
+                    chartAir.update();
+                };
 
+                if (canvasAir) {
                     const ctxAir = canvasAir.getContext('2d');
                     const gradAir = ctxAir.createLinearGradient(0, 0, 0, 240);
-                    gradAir.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
-                    gradAir.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+                    gradAir.addColorStop(0, 'rgba(56, 189, 248, 0.30)');
+                    gradAir.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
 
                     chartAir = new Chart(ctxAir, {
                         type: 'line',
@@ -190,14 +286,18 @@
                             labels: points.map((p) => fmtJam(p.t)),
                             datasets: [{
                                 label: 'Ketinggian Air (cm)',
-                                data: airAngkaSeries,
+                                data: points.map((p) =>
+                                    p.air !== null && p.air !== undefined && Number.isFinite(Number(p.air))
+                                        ? Number(p.air)
+                                        : null
+                                ),
                                 borderColor: '#38bdf8',
                                 backgroundColor: gradAir,
                                 borderWidth: 2.5,
                                 tension: 0.35,
                                 fill: true,
                                 spanGaps: true,
-                                pointRadius: 3.5,
+                                pointRadius: 4,
                                 pointHoverRadius: 6,
                             }],
                         },
@@ -218,40 +318,50 @@
                                 },
                             },
                             scales: {
-                                x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } },
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { maxTicksLimit: 7, color: '#94a3b8' },
+                                },
                                 y: {
                                     position: 'left',
-                                    suggestedMin: 0,
+                                    beginAtZero: true,
                                     suggestedMax: 40,
                                     grid: { color: 'rgba(148, 163, 184, 0.14)' },
-                                    ticks: { callback: (v) => `${v} cm` },
+                                    ticks: {
+                                        color: '#94a3b8',
+                                        callback: (v) => `${fmtAngka(v)} cm`,
+                                    },
                                 },
                             },
                         },
                     });
                 }
 
+                perbaruiRingkasan(points);
+
+                if (btnReset) {
+                    btnReset.addEventListener('click', () => {
+                        try {
+                            localStorage.removeItem(KUNCI_HISTORI);
+                        } catch (_) {}
+                        points = gabungHistori(serverPoints, []);
+                        simpanHistoriLokal(points);
+                        renderChart();
+                    });
+                }
+
                 window.addEventListener('raidas:reading', (e) => {
                     const r = e.detail;
-                    if (!r || !Number.isFinite(Number(r.t))) return;
+                    if (!r) return;
+                    const ts = normalisasiWaktu(r.t ?? r.at) ?? Math.floor(Date.now() / 1000);
                     const teksAir = document.querySelector('[data-bind="air"]')?.textContent?.replace(',', '.').trim();
                     const airDariDom = teksAir && Number.isFinite(Number(teksAir)) ? Number(teksAir) : null;
-                    points.push({
-                        t: Number(r.t),
-                        air: r.air ?? airDariDom,
-                    });
-                    if (points.length > 40) points.shift();
-                    perbaruiRingkasan(points);
+                    const nilaiAir = ambilAir(r) ?? airDariDom;
+                    const nilaiKeruh = ambilKeruh(r);
 
-                    if (chartAir) {
-                        chartAir.data.labels = points.map((p) => fmtJam(p.t));
-                        chartAir.data.datasets[0].data = points.map((p) =>
-                            p.air !== null && p.air !== undefined && Number.isFinite(Number(p.air))
-                                ? Number(p.air)
-                                : null
-                        );
-                        chartAir.update();
-                    }
+                    points = gabungHistori(points, [{ t: ts, air: nilaiAir, keruh: nilaiKeruh }]);
+                    simpanHistoriLokal(points);
+                    renderChart();
                 });
 
                 return true;

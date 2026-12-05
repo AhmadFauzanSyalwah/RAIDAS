@@ -3,8 +3,13 @@ import { getAuth, signInWithCustomToken } from 'firebase/auth';
 import { getDatabase, onValue, ref } from 'firebase/database';
 import { $, $$, tampilkanBanner } from './umum.js';
 
-const cfg = window.RAIDAS;
-const A = cfg.ambang;
+const cfg = window.RAIDAS || {};
+const A = cfg.ambang || {
+    air: { aman: 10, netral: 20, bahaya: 30 },
+    kekeruhan: { rendah: 25, sedang: 50, tinggi: 100 },
+    sampah: { rendah: 20, sedang: 50, banyak: 75 },
+    gelap_lux: 50,
+};
 
 const angka = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 1,
@@ -23,8 +28,8 @@ export const state = {
 const emit = (nama, detail) =>
     bus.dispatchEvent(new CustomEvent(nama, { detail }));
 
-let interval = cfg.intervalMenit;
-let lastAt = cfg.lastAt;
+let interval = cfg.intervalMenit || 5;
+let lastAt = cfg.lastAt || null;
 
 const validAngka = (nilai) =>
     nilai !== null &&
@@ -112,12 +117,12 @@ function normalisasi(v) {
 
     let water = ambilAngka(air.ketinggian_air_cm ?? air.tinggi_air_cm);
 
-    // Jangan tampilkan angka ketinggian jika sensor tidak valid.
+    // Jika sensor tidak valid, set ke 0 agar angka ketinggian air tetap tampil.
     if (
         statusSensorAir === 'TIDAK_VALID' ||
         statusAir === 'TIDAK_VALID'
     ) {
-        water = null;
+        water = 0;
     }
 
     return {
@@ -132,7 +137,7 @@ function normalisasi(v) {
         teganganAdc: ambilAngka(keruh.tegangan_adc),
         teganganSensor: ambilAngka(keruh.tegangan_sensor),
 
-        turb: null,
+        turb: ambilAngka(keruh.nilai_ntu ?? keruh.ntu),
 
         lux: ambilAngka(cahaya.intensitas_cahaya),
 
@@ -245,11 +250,12 @@ function tampilkanPembacaan(r) {
     teks('waktu', tanggalLengkap(r.at));
     teks('jam', tanggalLengkap(r.at).slice(-5));
 
-    teks('air', r.water !== null ? angka.format(r.water) : '–');
-    teks('keruh', r.adc !== null ? angka.format(r.adc) : '–');
+    // Angka ketinggian air selalu tampil (0 jika nilai belum ada).
+    teks('air', r.water !== null ? angka.format(r.water) : '0');
+    teks('keruh', r.adc !== null ? angka.format(r.adc) : '0');
     teks('lux', r.lux !== null ? angka.format(r.lux) : '–');
     teks('jarak-sensor', r.distance !== null ? angka.format(r.distance) : '–');
-    teks('tegangan-adc', r.teganganAdc !== null ? angka.format(r.teganganAdc) : '–');
+    teks('tegangan-adc', r.teganganAdc !== null ? angka.format(r.teganganAdc) : '0');
     teks('tegangan-sensor', r.teganganSensor !== null ? angka.format(r.teganganSensor) : '–');
 
     teks('status-air', r.statusAir ?? 'Belum tersedia');
@@ -287,8 +293,8 @@ function tambahBaris(r, k) {
         tanggalJam(r.at),
         tanggalJam(Date.now() / 1000),
         'Otomatis',
-        r.water !== null ? `${angka.format(r.water)} cm` : '–',
-        r.adc !== null ? `${angka.format(r.adc)} ADC` : '–',
+        r.water !== null ? `${angka.format(r.water)} cm` : '0 cm',
+        r.adc !== null ? `${angka.format(r.adc)} ADC` : '0 ADC',
         k.sampah ?? 'Belum dianalisis',
         k.cahaya ?? 'Belum tersedia',
     ];
@@ -432,8 +438,9 @@ async function sambung() {
                 new CustomEvent('raidas:reading', {
                     detail: {
                         t: state.reading.at,
-                        air: state.reading.water,
+                        air: state.reading.water ?? 0,
                         adc: state.reading.adc,
+                        turb: state.reading.turb,
                         requestId: state.reading.requestId,
                     },
                 })
@@ -474,6 +481,9 @@ async function sambung() {
 }
 
 export function mulai() {
+    // Pastikan angka ketinggian air minimal tampil 0 saat awal dimuat.
+    teks('air', '0');
+
     hitungMundur();
 
     setInterval(hitungMundur, 30000);

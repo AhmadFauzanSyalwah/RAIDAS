@@ -1,15 +1,17 @@
 @php
-    $gambarUrl = $t['gambar'] ?? null;
+    $dataKamera = is_array($t ?? null) ? $t : [];
+    $gambarUrl = $dataKamera['gambar'] ?? ($dataKamera['foto_url'] ?? ($dataKamera['url'] ?? null));
 
-    if (! $gambarUrl && ! empty($t['nama_file'] ?? null)) {
+    if (! $gambarUrl && ! empty($dataKamera['nama_file'] ?? null)) {
         $baseUrl = rtrim(config('app.fastapi_url', env('FASTAPI_URL', 'http://127.0.0.1:8000')), '/');
-        $gambarUrl = $baseUrl . '/uploads/' . ltrim($t['nama_file'], '/');
+        $gambarUrl = $baseUrl . '/uploads/' . ltrim((string) $dataKamera['nama_file'], '/');
     }
 
-    $waktuGambar = $t['at'] ?? ($t['waktu_prediksi'] ?? null);
+    $waktuGambar = $dataKamera['at'] ?? ($dataKamera['waktu_prediksi'] ?? null);
     if (is_string($waktuGambar) && filled($waktuGambar)) {
         $waktuGambar = \Illuminate\Support\Carbon::parse($waktuGambar);
     }
+    $waktuGambarTeks = $waktuGambar ? $waktuGambar->translatedFormat('j M Y, H.i') : '';
 @endphp
 
 <div class="cam {{ $kelas ?? '' }}">
@@ -21,5 +23,5 @@
         height="360"
     >
     <span data-bind="gambar-kosong" @if ($gambarUrl) hidden @endif>Belum ada gambar dari kamera.</span>
-    <em data-bind="waktu-gambar" @unless ($gambarUrl) hidden @endunless>{{ $waktuGambar ? $waktuGambar->translatedFormat('j M Y, H.i') : '' }}</em>
+    <em data-bind="waktu-gambar" @unless ($gambarUrl && $waktuGambarTeks) hidden @endunless>{{ $waktuGambarTeks }}</em>
 </div>

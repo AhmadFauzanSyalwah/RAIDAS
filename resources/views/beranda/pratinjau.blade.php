@@ -20,39 +20,114 @@
         ? number_format((float) $dataTerbaru['confidence'] * (abs((float) $dataTerbaru['confidence']) <= 1 ? 100 : 1), 1, ',', '') . '%'
         : '–';
 
+    $rawAir = $dataTerbaru['air'] ?? null;
+    $angkaAirTampil = ($rawAir !== null && $rawAir !== '' && is_numeric($rawAir))
+        ? Klasifikasi::angka($rawAir)
+        : '0';
+
+    $rawKeruh = $dataTerbaru['keruh'] ?? ($dataTerbaru['nilai_adc'] ?? null);
+    $angkaKeruhTampil = ($rawKeruh !== null && $rawKeruh !== '' && is_numeric($rawKeruh))
+        ? Klasifikasi::angka($rawKeruh)
+        : '0';
+
     $badgeSampah = $labelKelas ?? ($dataTerbaru['level_sampah'] ?? null);
-    $statusAsli = $dataTerbaru['status'] ?? null;
+    $statusAsli = $dataTerbaru['status'] ?? 'Aman';
     $levelKeruh = $dataTerbaru['level_keruh'] ?? null;
 @endphp
 
 @section('content')
     @include('partials.kosong', ['ada' => $dataTerbaru ?: null])
-    <div class="g g2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:stretch;gap:14px">
+
+    <style>
+        .pratinjau-wrap .bdg--lg {
+            font-size: 16px !important;
+            font-weight: 700 !important;
+            padding: 6px 16px !important;
+            border-radius: 999px;
+            letter-spacing: 0.01em;
+        }
+        .pratinjau-chart-box {
+            position: relative;
+            height: 260px;
+            min-height: 260px;
+            width: 100%;
+            padding: 12px 10px 8px;
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            background: linear-gradient(180deg, rgba(2, 132, 199, 0.06) 0%, rgba(217, 119, 6, 0.03) 100%);
+        }
+        .pratinjau-chart-box canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        .pratinjau-legenda {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .pratinjau-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 13.5px;
+            font-weight: 500;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            background: rgba(148, 163, 184, 0.08);
+        }
+        .pratinjau-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .pratinjau-dot--air {
+            background: #0284c7;
+        }
+        .pratinjau-dot--adc {
+            background: #d97706;
+        }
+    </style>
+
+    <div class="pratinjau-wrap g g2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:stretch;gap:14px">
         <div class="stack" style="gap:14px">
             <div class="c p" style="border-radius:12px">
-                <h3>Ketinggian dan kekeruhan air, 24 jam terakhir</h3>
-                @include('partials.grafik', ['deret' => $dataDeret])
+                <div class="head" style="margin-bottom:10px">
+                    <h3 style="margin:0">Ketinggian dan kekeruhan air</h3>
+                    <button type="button" class="btn d" id="btnResetGrafikPratinjau">Reset Grafik</button>
+                </div>
+
+                <div class="pratinjau-chart-box">
+                    <canvas id="canvasPratinjauGabungan" aria-label="Grafik ketinggian air dan nilai ADC"></canvas>
+                </div>
+
+                <div class="pratinjau-legenda">
+                    <span class="pratinjau-chip">
+                        <span class="pratinjau-dot pratinjau-dot--air"></span>
+                        <span id="teksLegendaAir">Ketinggian air (cm)</span>
+                    </span>
+                    <span class="pratinjau-chip">
+                        <span class="pratinjau-dot pratinjau-dot--adc"></span>
+                        <span id="teksLegendaAdc">Nilai ADC</span>
+                    </span>
+                </div>
             </div>
+
             <div class="c p" style="flex:1;border-radius:12px">
                 <h3>Tingkat penumpukan sampah</h3>
                 <div class="val" data-bind="level-sampah-teks">{{ $tingkatTampil }}</div>
-                <div class="s">
-                    <span data-bind="objek-teks">
-                        @if ($labelKelas)
-                            Klasifikasi CNN: <b>{{ $labelKelas }}</b> · Confidence: <b data-bind="confidence">{{ $confidenceTampil }}</b>
-                        @else
-                            Hasil analisis CNN belum tersedia.
-                        @endif
-                    </span>
-                </div>
+
                 <div class="row">
                     <span>Ketinggian air</span>
-                    <b><span data-bind="air">{{ Klasifikasi::angka($dataTerbaru['air'] ?? null) }}</span> cm</b>
+                    <b><span data-bind="air">{{ $angkaAirTampil }}</span> cm</b>
                 </div>
                 <div class="row">
                     <span>Kekeruhan air</span>
                     <b>
-                        <span data-bind="keruh">{{ Klasifikasi::angka($dataTerbaru['keruh'] ?? null) }}</span> NTU
+                        <span data-bind="keruh">{{ $angkaKeruhTampil }}</span> NTU/ADC
                         @if (filled($levelKeruh))
                             (<span data-bind="level-keruh-teks">{{ $levelKeruh }}</span>)
                         @else
@@ -66,34 +141,292 @@
                 </div>
             </div>
         </div>
+
         <div class="c p" style="display:flex;flex-direction:column;justify-content:space-between;border-radius:12px">
             <div>
                 <div class="head">
                     <h3>Gambar kondisi saluran (terbaru)</h3>
-                    @if (filled($statusAsli))
-                        @include('partials.badge', ['label' => $statusAsli, 'bind' => 'status'])
-                    @endif
+                    <span class="bdg {{ Klasifikasi::kelasBadge($statusAsli) }} bdg--lg" data-bind="status">{{ $statusAsli }}</span>
                 </div>
                 @include('partials.kamera', ['t' => $dataTerbaru])
             </div>
+
             <div class="mini" style="margin-top:12px">
                 <div>
                     <div class="s">Status kondisi</div>
-                    @if (filled($statusAsli))
-                        @include('partials.badge', ['label' => $statusAsli, 'bind' => 'status'])
-                    @else
-                        <span class="s">Belum ada status</span>
-                    @endif
+                    <span class="bdg {{ Klasifikasi::kelasBadge($statusAsli) }} bdg--lg" data-bind="status">{{ $statusAsli }}</span>
                 </div>
                 <div>
                     <div class="s">Confidence CNN</div>
-                    <b style="font-size:13px" data-bind="confidence">{{ $confidenceTampil }}</b>
+                    <b style="font-size:15px" data-bind="confidence">{{ $confidenceTampil }}</b>
                 </div>
                 <div>
                     <div class="s">Prediksi CNN</div>
-                    @include('partials.badge', ['label' => $badgeSampah, 'bind' => 'level-sampah'])
+                    <span class="bdg {{ Klasifikasi::kelasBadge($badgeSampah) }} bdg--lg" data-bind="level-sampah">{{ $badgeSampah ?? '–' }}</span>
                 </div>
             </div>
         </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const KEY_GRAFIK = 'raidas_pratinjau_grafik_v2';
+            const MAKS_TITIK = 60;
+            const canvas = document.getElementById('canvasPratinjauGabungan');
+            const btnReset = document.getElementById('btnResetGrafikPratinjau');
+            const legAir = document.getElementById('teksLegendaAir');
+            const legAdc = document.getElementById('teksLegendaAdc');
+
+            const fmtJam = (detik) => new Date(Number(detik) * 1000).toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+            });
+
+            const fmtAngka = (val) => new Intl.NumberFormat('id-ID', {
+                maximumFractionDigits: 2,
+            }).format(val);
+
+            const ambilAngka = (val) => {
+                if (val === null || val === undefined || val === '') return null;
+                const num = Number(val);
+                return Number.isFinite(num) ? num : null;
+            };
+
+            const normalisasiWaktu = (t) => {
+                const num = Number(t);
+                if (!Number.isFinite(num)) return null;
+                return num > 1e11 ? Math.floor(num / 1000) : num;
+            };
+
+            const parseDom = (sel) => {
+                const txt = document.querySelector(sel)?.textContent?.trim();
+                if (!txt || txt === '–') return null;
+                const norm = txt.includes(',') && txt.includes('.')
+                    ? txt.replace(/\./g, '').replace(',', '.')
+                    : txt.includes(',')
+                        ? txt.replace(',', '.')
+                        : txt;
+                const num = Number(norm);
+                return Number.isFinite(num) ? num : null;
+            };
+
+            const muatLokal = () => {
+                try {
+                    const raw = localStorage.getItem(KEY_GRAFIK);
+                    const arr = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(arr) ? arr : [];
+                } catch (_) {
+                    return [];
+                }
+            };
+
+            const simpanLokal = (arr) => {
+                try {
+                    localStorage.setItem(KEY_GRAFIK, JSON.stringify(arr.slice(-MAKS_TITIK)));
+                } catch (_) {}
+            };
+
+            const serverRaw = @json($dataDeret);
+            const serverItems = Array.isArray(serverRaw)
+                ? serverRaw
+                    .map((p) => {
+                        const t = normalisasiWaktu(p?.t ?? p?.at);
+                        if (!Number.isFinite(t)) return null;
+                        return {
+                            t,
+                            air: ambilAngka(p?.air ?? p?.water),
+                            adc: ambilAngka(p?.adc ?? p?.keruh ?? p?.turb),
+                        };
+                    })
+                    .filter(Boolean)
+                : [];
+
+            const nowSec = Math.floor(Date.now() / 1000);
+            const airAwal = parseDom('[data-bind="air"]') ?? 0;
+            const adcAwal = parseDom('[data-bind="keruh"]') ?? 0;
+
+            const gabung = (listA, listB) => {
+                const semua = [...listA, ...listB].sort((a, b) => a.t - b.t);
+                const unik = [];
+                for (const item of semua) {
+                    const last = unik[unik.length - 1];
+                    if (last && Math.abs(item.t - last.t) < 3) {
+                        unik[unik.length - 1] = {
+                            t: item.t,
+                            air: item.air ?? last.air,
+                            adc: item.adc ?? last.adc,
+                        };
+                    } else {
+                        unik.push(item);
+                    }
+                }
+                return unik.slice(-MAKS_TITIK);
+            };
+
+            let points = gabung(serverItems, muatLokal());
+            if (!points.length) {
+                points = [
+                    { t: nowSec - 600, air: airAwal, adc: adcAwal },
+                    { t: nowSec, air: airAwal, adc: adcAwal },
+                ];
+            }
+            simpanLokal(points);
+
+            const updateLegenda = () => {
+                const airVals = points.map((p) => p.air).filter((v) => v !== null && Number.isFinite(v));
+                const adcVals = points.map((p) => p.adc).filter((v) => v !== null && Number.isFinite(v));
+                if (legAir) {
+                    legAir.textContent = airVals.length
+                        ? `Air: ${fmtAngka(Math.min(...airVals))} – ${fmtAngka(Math.max(...airVals))} cm`
+                        : 'Air: 0 cm';
+                }
+                if (legAdc) {
+                    legAdc.textContent = adcVals.length
+                        ? `ADC: ${fmtAngka(Math.min(...adcVals))} – ${fmtAngka(Math.max(...adcVals))}`
+                        : 'ADC: 0';
+                }
+            };
+
+            let chart = null;
+            if (canvas && typeof Chart !== 'undefined') {
+                const ctx = canvas.getContext('2d');
+                const gradAir = ctx.createLinearGradient(0, 0, 0, 230);
+                gradAir.addColorStop(0, 'rgba(2, 132, 199, 0.24)');
+                gradAir.addColorStop(1, 'rgba(2, 132, 199, 0.01)');
+
+                const gradAdc = ctx.createLinearGradient(0, 0, 0, 230);
+                gradAdc.addColorStop(0, 'rgba(217, 119, 6, 0.20)');
+                gradAdc.addColorStop(1, 'rgba(217, 119, 6, 0.01)');
+
+                chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: points.map((p) => fmtJam(p.t)),
+                        datasets: [
+                            {
+                                label: 'Ketinggian Air (cm)',
+                                yAxisID: 'yAir',
+                                data: points.map((p) => p.air),
+                                borderColor: '#0284c7',
+                                backgroundColor: gradAir,
+                                borderWidth: 2.5,
+                                tension: 0.35,
+                                fill: true,
+                                spanGaps: true,
+                                pointRadius: 3.5,
+                                pointHoverRadius: 6,
+                            },
+                            {
+                                label: 'Nilai ADC',
+                                yAxisID: 'yAdc',
+                                data: points.map((p) => p.adc),
+                                borderColor: '#d97706',
+                                backgroundColor: gradAdc,
+                                borderWidth: 2.5,
+                                tension: 0.35,
+                                fill: true,
+                                spanGaps: true,
+                                pointRadius: 3.5,
+                                pointHoverRadius: 6,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                padding: 10,
+                                cornerRadius: 10,
+                                callbacks: {
+                                    label: (item) => {
+                                        if (item.parsed.y === null || item.parsed.y === undefined) {
+                                            return `${item.dataset.label}: –`;
+                                        }
+                                        return item.dataset.yAxisID === 'yAir'
+                                            ? `Air: ${fmtAngka(item.parsed.y)} cm`
+                                            : `ADC: ${fmtAngka(item.parsed.y)}`;
+                                    },
+                                },
+                            },
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { maxTicksLimit: 7, color: '#64748b' },
+                            },
+                            yAir: {
+                                type: 'linear',
+                                position: 'left',
+                                beginAtZero: true,
+                                grid: { color: 'rgba(148, 163, 184, 0.16)' },
+                                ticks: {
+                                    color: '#0284c7',
+                                    callback: (v) => `${fmtAngka(v)} cm`,
+                                },
+                            },
+                            yAdc: {
+                                type: 'linear',
+                                position: 'right',
+                                beginAtZero: true,
+                                grid: { drawOnChartArea: false },
+                                ticks: {
+                                    color: '#d97706',
+                                    callback: (v) => `${fmtAngka(v)}`,
+                                },
+                            },
+                        },
+                    },
+                });
+            }
+
+            updateLegenda();
+
+            const sinkronChart = () => {
+                simpanLokal(points);
+                updateLegenda();
+                if (chart) {
+                    chart.data.labels = points.map((p) => fmtJam(p.t));
+                    chart.data.datasets[0].data = points.map((p) => p.air);
+                    chart.data.datasets[1].data = points.map((p) => p.adc);
+                    chart.update();
+                }
+            };
+
+            window.addEventListener('raidas:reading', (e) => {
+                const r = e.detail;
+                if (!r) return;
+                const t = normalisasiWaktu(r.t ?? r.at) ?? Math.floor(Date.now() / 1000);
+                const airVal = ambilAngka(r.air ?? r.water) ?? parseDom('[data-bind="air"]') ?? 0;
+                const adcVal = ambilAngka(r.adc ?? r.keruh ?? r.turb) ?? parseDom('[data-bind="keruh"]') ?? 0;
+
+                points = gabung(points, [{ t, air: airVal, adc: adcVal }]);
+                sinkronChart();
+            });
+
+            if (btnReset) {
+                btnReset.addEventListener('click', () => {
+                    try {
+                        localStorage.removeItem(KEY_GRAFIK);
+                        localStorage.removeItem('raidas_grafik_deret_v1');
+                    } catch (_) {}
+
+                    const skrg = Math.floor(Date.now() / 1000);
+                    const airKini = parseDom('[data-bind="air"]') ?? 0;
+                    const adcKini = parseDom('[data-bind="keruh"]') ?? 0;
+                    points = serverItems.length
+                        ? [...serverItems]
+                        : [
+                            { t: skrg - 600, air: airKini, adc: adcKini },
+                            { t: skrg, air: airKini, adc: adcKini },
+                        ];
+                    sinkronChart();
+                });
+            }
+        });
+    </script>
 @endsection

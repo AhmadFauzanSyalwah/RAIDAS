@@ -4,21 +4,269 @@
     'ket' => 'Pengaturan interval pengambilan data otomatis perangkat IoT',
 ])
 
+@php
+    $intervalAwal = isset($intervalMenit) && is_numeric($intervalMenit)
+        ? (int) $intervalMenit
+        : (is_numeric(config('raidas.interval_menit')) ? (int) config('raidas.interval_menit') : null);
+@endphp
+
 @section('content')
-    <div class="c" id="interval">
-        <div class="head">
-            <h3>Interval pemantauan</h3>
-            <a class="btn d" href="{{ route('pengaturan.pengguna') }}">Lihat Pengguna</a>
+    <style>
+        .interval-wrap .c {
+            padding: 34px 36px !important;
+            min-height: 300px !important;
+            border-radius: 18px !important;
+        }
+        .interval-wrap .head {
+            margin-bottom: 14px !important;
+        }
+        .interval-wrap .head h3 {
+            font-size: 21px !important;
+        }
+        .interval-wrap .s {
+            font-size: 15px !important;
+            line-height: 1.6 !important;
+        }
+        .interval-wrap .btn,
+        .interval-wrap a.btn {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2f6cf0 100%) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(59, 130, 246, 0.75) !important;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22) !important;
+            font-size: 14.5px !important;
+            font-weight: 600 !important;
+            padding: 10px 20px !important;
+            border-radius: 11px !important;
+        }
+        .interval-wrap .btn:hover,
+        .interval-wrap a.btn:hover {
+            background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%) !important;
+            color: #ffffff !important;
+        }
+        .interval-opts {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px !important;
+        }
+        .interval-opts button {
+            padding: 12px 24px !important;
+            font-size: 15px !important;
+            font-weight: 600 !important;
+            border-radius: 12px !important;
+            border: 1px solid rgba(59, 130, 246, 0.45) !important;
+            background: rgba(59, 130, 246, 0.12) !important;
+            color: var(--tx) !important;
+            cursor: pointer;
+            transition: transform 160ms ease, background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+        }
+        .interval-opts button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            background: rgba(59, 130, 246, 0.24) !important;
+            border-color: rgba(59, 130, 246, 0.75) !important;
+        }
+        .interval-opts button[aria-pressed="true"] {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2f6cf0 100%) !important;
+            color: #ffffff !important;
+            border-color: rgba(59, 130, 246, 0.9) !important;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28) !important;
+        }
+        .interval-opts button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .interval-status-box {
+            margin-top: 20px !important;
+            padding: 13px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--bd);
+            background: rgba(148, 163, 184, 0.08);
+            font-size: 14.5px !important;
+        }
+    </style>
+
+    <div class="interval-wrap">
+        <div class="c" id="interval">
+            <div class="head">
+                <h3>Interval pemantauan</h3>
+                <a class="btn d" href="{{ route('pengaturan.pengguna') }}">Lihat Pengguna</a>
+            </div>
+
+            <div class="s">Seberapa sering perangkat mengambil data otomatis. Perangkat membaca nilai ini dari Firebase.</div>
+
+            <div class="sw interval-opts" role="group" aria-label="Interval pemantauan">
+                <button type="button" data-interval="30" aria-pressed="false" disabled>30 menit</button>
+                <button type="button" data-interval="60" aria-pressed="false" disabled>1 jam</button>
+                <button type="button" data-interval="180" aria-pressed="false" disabled>3 jam</button>
+            </div>
+
+            <p class="s interval-status-box" data-interval-status role="status">
+                Memuat pengaturan dari perangkat…
+            </p>
         </div>
-
-        <div class="s">Seberapa sering perangkat mengambil data otomatis. Perangkat membaca nilai ini dari Firebase.</div>
-
-        <div class="sw" style="margin-top:12px" role="group" aria-label="Interval pemantauan">
-            <button type="button" data-interval="30" aria-pressed="false" disabled>30 menit</button>
-            <button type="button" data-interval="60" aria-pressed="false" disabled>1 jam</button>
-            <button type="button" data-interval="180" aria-pressed="false" disabled>3 jam</button>
-        </div>
-
-        <p class="s" data-interval-status role="status" style="margin-top:10px">Memuat pengaturan dari perangkat…</p>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const buttons = Array.from(document.querySelectorAll('[data-interval]'));
+            const statusEl = document.querySelector('[data-interval-status]');
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const urlInterval = window.RAIDAS?.url?.interval || '';
+            const deviceKey = window.RAIDAS?.deviceKey || 'raidas-01';
+
+            let dbRefRaidas = null;
+            let aktifMenit = {{ $intervalAwal ?? 'null' }};
+
+            const formatLabelMenit = (menit) => {
+                const m = Number(menit);
+                if (m === 30) return '30 menit';
+                if (m === 60) return '1 jam (60 menit)';
+                if (m === 180) return '3 jam (180 menit)';
+                return `${m} menit`;
+            };
+
+            const terapkanPilihan = (menit, pesan = null) => {
+                const m = Number(menit);
+                aktifMenit = Number.isFinite(m) && m > 0 ? m : null;
+
+                buttons.forEach((btn) => {
+                    const val = Number(btn.dataset.interval);
+                    const terpilih = aktifMenit === val;
+                    btn.setAttribute('aria-pressed', terpilih ? 'true' : 'false');
+                    btn.classList.toggle('active', terpilih);
+                    btn.disabled = false;
+                });
+
+                if (statusEl) {
+                    if (pesan) {
+                        statusEl.textContent = pesan;
+                    } else if (aktifMenit) {
+                        statusEl.textContent = `Interval aktif saat ini: ${formatLabelMenit(aktifMenit)}.`;
+                    } else {
+                        statusEl.textContent = 'Siap mengatur interval pemantauan perangkat.';
+                    }
+                }
+            };
+
+            const ekstrakMenit = (payload) => {
+                if (!payload || typeof payload !== 'object') return null;
+                const kandidat = payload.interval_menit
+                    ?? payload.intervalMenit
+                    ?? payload.interval
+                    ?? payload.pengaturan?.interval_menit
+                    ?? payload.kontrol?.interval_menit
+                    ?? null;
+                const n = Number(kandidat);
+                return Number.isFinite(n) && n > 0 ? n : null;
+            };
+
+            const simpanInterval = async (menit) => {
+                const m = Number(menit);
+                if (!Number.isFinite(m) || m <= 0) return;
+
+                buttons.forEach((b) => { b.disabled = true; });
+                if (statusEl) {
+                    statusEl.textContent = `Menyimpan interval ${formatLabelMenit(m)}…`;
+                }
+
+                let fbOk = false;
+                let fbErr = '';
+                const ts = Math.floor(Date.now() / 1000);
+
+                if (dbRefRaidas) {
+                    try {
+                        await dbRefRaidas.child('kontrol/interval_menit').set(m);
+                        await dbRefRaidas.child('pengaturan/interval_menit').set(m);
+                        await dbRefRaidas.child('kontrol/interval').update({
+                            menit: m,
+                            updated_at: ts,
+                            device_key: deviceKey,
+                        });
+                        fbOk = true;
+                    } catch (err) {
+                        fbErr = err?.message || 'gagal tulis ke Firebase';
+                    }
+                }
+
+                let apiOk = false;
+                if (urlInterval) {
+                    try {
+                        const res = await fetch(urlInterval, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                            },
+                            body: JSON.stringify({
+                                interval_menit: m,
+                                menit: m,
+                                device_key: deviceKey,
+                                updated_at: ts,
+                            }),
+                        });
+                        apiOk = res.ok;
+                    } catch (_) {
+                        apiOk = false;
+                    }
+                }
+
+                if (fbOk || apiOk) {
+                    terapkanPilihan(m, `Interval tersimpan: ${formatLabelMenit(m)}. Menunggu pembacaan perangkat.`);
+                } else {
+                    terapkanPilihan(
+                        aktifMenit,
+                        `Gagal memperbarui interval${fbErr ? ` (${fbErr})` : ''}. Coba lagi.`
+                    );
+                }
+            };
+
+            buttons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    simpanInterval(btn.dataset.interval);
+                });
+            });
+
+            window.addEventListener('raidas:reading', (e) => {
+                const m = ekstrakMenit(e.detail);
+                if (m) terapkanPilihan(m);
+            });
+
+            const cfg = window.RAIDAS?.firebase || null;
+            if (window.firebase && cfg && cfg.databaseURL) {
+                try {
+                    if (!window.firebase.apps?.length) {
+                        window.firebase.initializeApp(cfg);
+                    }
+                    dbRefRaidas = window.firebase.database().ref('RAIDAS');
+
+                    dbRefRaidas.child('kontrol/interval_menit').on('value', (snap) => {
+                        const val = Number(snap.val());
+                        if (Number.isFinite(val) && val > 0) {
+                            terapkanPilihan(val);
+                        }
+                    });
+
+                    dbRefRaidas.child('pengaturan/interval_menit').on('value', (snap) => {
+                        const val = Number(snap.val());
+                        if (Number.isFinite(val) && val > 0) {
+                            terapkanPilihan(val);
+                        }
+                    });
+
+                    dbRefRaidas.on('value', (snap) => {
+                        const m = ekstrakMenit(snap.val());
+                        if (m) terapkanPilihan(m);
+                    }, () => {
+                        terapkanPilihan(aktifMenit);
+                    });
+                } catch (_) {
+                    terapkanPilihan(aktifMenit);
+                }
+            } else {
+                terapkanPilihan(aktifMenit, aktifMenit ? `Interval aktif: ${formatLabelMenit(aktifMenit)}.` : 'Firebase belum terkonfigurasi.');
+            }
+        });
+    </script>
 @endsection

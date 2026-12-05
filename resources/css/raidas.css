@@ -471,7 +471,7 @@ main {
 }
 
 .g3 {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 }
 
 .stack > * + * {
@@ -481,7 +481,7 @@ main {
 .c {
     background: var(--card);
     border-radius: 16px;
-    padding: 16px;
+    padding: 18px;
     box-shadow: 0 4px 16px rgba(0, 0, 60, 0.1);
     min-width: 0;
 }
@@ -491,18 +491,28 @@ main {
 }
 
 .c h3 {
-    font-size: 16px;
-    margin-bottom: 4px;
+    font-size: 17px;
+    margin-bottom: 6px;
 }
 
+/* Deskripsi kartu lebih besar & nyaman dibaca */
 .s {
     color: var(--mu);
-    font-size: 13px;
+    font-size: 14.5px;
+    line-height: 1.55;
+}
+
+.c .s,
+.c p.s,
+.hero .box p,
+.hero .box .s {
+    font-size: 15px;
+    line-height: 1.55;
 }
 
 .c.p .s {
     color: var(--tx);
-    opacity: 0.8;
+    opacity: 0.88;
 }
 
 .head {
@@ -565,9 +575,9 @@ main {
 
 .bdg {
     display: inline-block;
-    padding: 2px 10px;
+    padding: 3px 11px;
     border-radius: 99px;
-    font: 600 12px Inter;
+    font: 600 12.5px Inter;
 }
 
 .sf {
@@ -591,20 +601,81 @@ main {
 }
 
 .val {
-    font: 700 clamp(32px, 7vw, 44px) / 1.1 Montserrat;
-    margin: 8px 0;
+    display: block;
+    font: 700 clamp(32px, 7vw, 44px) / 1.15 Montserrat;
+    margin: 10px 0 8px;
+    color: var(--tx);
 }
 
 .val small {
     font-size: 18px;
+    font-weight: 600;
     color: var(--mu);
 }
 
 .c.p .val small {
     color: var(--tx);
-    opacity: 0.8;
+    opacity: 0.85;
 }
 
+/* ---- grafik kekeruhan & chart ---- */
+.chart {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 220px;
+    stroke-width: 2.5;
+}
+
+.chart canvas {
+    display: block;
+    width: 100% !important;
+    height: 260px !important;
+    max-width: 100%;
+}
+
+.chart .lg1,
+.chart .lg2 {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13.5px;
+    margin-top: 8px;
+}
+
+.chart .ax {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--mu);
+    margin-top: 4px;
+}
+
+.key-a::before,
+.key-b::before {
+    content: '';
+    display: inline-block;
+    width: 18px;
+    height: 3px;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.key-a::before {
+    background: var(--line-a);
+}
+
+.key-b::before {
+    background: var(--line-b);
+}
+
+/* Sisa aturan lain tetap dipertahankan */
 .tw {
     overflow-x: auto;
 }
@@ -756,7 +827,6 @@ td {
     display: none !important;
 }
 
-/* ---- overlay perpindahan menu sidebar (logo RAIDAS + loading ~500 ms) ---- */
 .page-nav-loader {
     position: fixed;
     inset: 0;
@@ -817,24 +887,15 @@ td {
 }
 
 @keyframes navLogoPulse {
-    from {
-        transform: scale(0.96);
-    }
-    to {
-        transform: scale(1.04);
-    }
+    from { transform: scale(0.96); }
+    to { transform: scale(1.04); }
 }
 
 @keyframes navBarSlide {
-    from {
-        transform: translateX(-25%);
-    }
-    to {
-        transform: translateX(145%);
-    }
+    from { transform: translateX(-25%); }
+    to { transform: translateX(145%); }
 }
 
-/* ---- overlay animasi air jatuh khusus perpindahan submenu (~500 ms) ---- */
 .sub-water-loader {
     position: fixed;
     inset: 0;
@@ -907,40 +968,18 @@ td {
 }
 
 @keyframes waterDropFall {
-    0% {
-        transform: translateY(0) scale(0.9);
-        opacity: 0;
-    }
-    20% {
-        opacity: 1;
-    }
-    82% {
-        transform: translateY(34px) scale(1.05, 0.9);
-        opacity: 1;
-    }
-    100% {
-        transform: translateY(38px) scale(1.2, 0.5);
-        opacity: 0;
-    }
+    0% { transform: translateY(0) scale(0.9); opacity: 0; }
+    20% { opacity: 1; }
+    82% { transform: translateY(34px) scale(1.05, 0.9); opacity: 1; }
+    100% { transform: translateY(38px) scale(1.2, 0.5); opacity: 0; }
 }
 
 @keyframes waterRippleExpand {
-    0%, 60% {
-        width: 12px;
-        height: 4px;
-        opacity: 0;
-    }
-    70% {
-        opacity: 0.9;
-    }
-    100% {
-        width: 48px;
-        height: 14px;
-        opacity: 0;
-    }
+    0%, 60% { width: 12px; height: 4px; opacity: 0; }
+    70% { opacity: 0.9; }
+    100% { width: 48px; height: 14px; opacity: 0; }
 }
 
-/* ---- aksi cepat pojok kanan bawah halaman Beranda ---- */
 .beranda-corner-actions {
     position: fixed;
     right: 24px;
@@ -970,7 +1009,7 @@ td {
     border-radius: 12px;
     padding: 20px;
     color: var(--mu);
-    font-size: 14px;
+    font-size: 14.5px;
 }
 
 .empty b {
@@ -980,7 +1019,7 @@ td {
 }
 
 .note {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--mu);
     margin-top: 10px;
 }
@@ -1002,46 +1041,6 @@ td {
     display: grid;
     gap: 6px;
     font-size: 14px;
-}
-
-.chart svg {
-    width: 100%;
-    height: auto;
-    stroke-width: 2.5;
-}
-
-.chart .lg1,
-.chart .lg2 {
-    display: flex;
-    gap: 16px;
-    flex-wrap: wrap;
-    font-size: 13px;
-    margin-top: 6px;
-}
-
-.chart .ax {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-    color: var(--mu);
-}
-
-.key-a::before,
-.key-b::before {
-    content: '';
-    display: inline-block;
-    width: 18px;
-    height: 3px;
-    margin-right: 6px;
-    vertical-align: middle;
-}
-
-.key-a::before {
-    background: var(--line-a);
-}
-
-.key-b::before {
-    background: var(--line-b);
 }
 
 .mini {
@@ -1103,7 +1102,6 @@ dialog.md::backdrop {
 }
 
 /* ---- login ---- */
-
 .lg {
     min-height: 100dvh;
     display: grid;
@@ -1185,7 +1183,6 @@ dialog.md::backdrop {
 }
 
 /* ---- tablet ---- */
-
 @media (min-width: 720px) {
     .app {
         grid-template-columns: 96px minmax(0, 1fr);
@@ -1264,7 +1261,7 @@ dialog.md::backdrop {
     }
 
     .c {
-        padding: 20px;
+        padding: 22px;
     }
 
     .hero {
@@ -1277,7 +1274,6 @@ dialog.md::backdrop {
 }
 
 /* ---- desktop ---- */
-
 @media (min-width: 1100px) {
     .app {
         grid-template-columns: 116px 248px minmax(0, 1fr);
@@ -1360,7 +1356,6 @@ dialog.md::backdrop {
 }
 
 /* ---- aksesibilitas ---- */
-
 @media (prefers-reduced-motion: reduce) {
     button:not(:disabled):active {
         transform: none;
@@ -1378,7 +1373,6 @@ dialog.md::backdrop {
 }
 
 /* ---- perbaikan tampilan horizontal Chrome ---- */
-
 html,
 body {
     width: 100%;
@@ -1420,7 +1414,7 @@ iframe {
     }
 }
 
-/* ---- ikon Pengaturan ---- */
+/* ---- ikon sidebar ---- */
 .rail a i svg.icon-settings {
     width: 20px;
     height: auto;
@@ -1432,62 +1426,12 @@ iframe {
     fill: currentColor;
     stroke: none;
 }
-/* ---- ikon Perangkat---- */
-.rail a i svg.icon-iot {
-    width: 19px;
-    height: 19px;
-    min-width: 19px;
-    max-width: 19px;
-    display: block;
-    flex-shrink: 0;
-    fill: currentColor;
-    stroke: none;
-}
-/* ---- ikon Riwayat ---- */
-.rail a i svg.icon-clock {
-    width: 19px;
-    height: 19px;
-    min-width: 19px;
-    max-width: 19px;
-    display: block;
-    flex-shrink: 0;
-    fill: currentColor;
-    stroke: none;
-}
-/* ---- ikon Kamera ---- */
-.rail a i svg.icon-camera {
-    width: 19px;
-    height: 19px;
-    min-width: 19px;
-    max-width: 19px;
-    display: block;
-    flex-shrink: 0;
-    fill: currentColor;
-    stroke: none;
-}
-/* ---- ikon Cahaya ---- */
-.rail a i svg.icon-bulb {
-    width: 19px;
-    height: 19px;
-    min-width: 19px;
-    max-width: 19px;
-    display: block;
-    flex-shrink: 0;
-    fill: currentColor;
-    stroke: none;
-}
-/* ---- ikon Air---- */
-.rail a i svg.icon-drop {
-    width: 19px;
-    height: 19px;
-    min-width: 19px;
-    max-width: 19px;
-    display: block;
-    flex-shrink: 0;
-    fill: currentColor;
-    stroke: none;
-}
-/* ---- ikon Beranda---- */
+
+.rail a i svg.icon-iot,
+.rail a i svg.icon-clock,
+.rail a i svg.icon-camera,
+.rail a i svg.icon-bulb,
+.rail a i svg.icon-drop,
 .rail a i svg.icon-home {
     width: 19px;
     height: 19px;
