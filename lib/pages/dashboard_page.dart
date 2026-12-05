@@ -10,6 +10,7 @@ import '../widgets/dashboard/kartu_status_saluran.dart';
 import '../widgets/dashboard/kartu_riwayat_aktivitas.dart';
 import '../widgets/dashboard/kartu_cnn.dart';
 import '../widgets/dashboard/kartu_pemantauan_sensor.dart';
+import '../widgets/dashboard/kartu_cahaya.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -354,6 +355,19 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
             statusSensorKekeruhan: _nilai(
               keruhMap['status_kekeruhan'],
+            ),
+          ),
+          const SizedBox(height: 12),
+          KartuCahaya(
+            intensitas: _formatAngka(
+              cahayaMap['intensitas_cahaya'],
+              desimal: 2,
+            ),
+            statusCahaya: _nilai(
+              cahayaMap['status_cahaya'],
+            ),
+            statusLampu: _nilai(
+              cahayaMap['status_lampu'],
             ),
           ),
           const SizedBox(height: 12),
