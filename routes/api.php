@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\HasilKlasifikasiController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\RiwayatController;
 
 Route::get('/test', function () {
     return response()->json([
@@ -25,3 +26,8 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::post('/hasil-klasifikasi', [HasilKlasifikasiController::class, 'store'])
     ->middleware('throttle:60,1')
     ->name('api.hasil-klasifikasi.store');
+
+    // API Riwayat Pemantauan Mobile
+Route::get('/riwayat', [RiwayatController::class, 'index'])
+    ->middleware(['firebase.auth', 'throttle:60,1'])
+    ->name('api.riwayat');
