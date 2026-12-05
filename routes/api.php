@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\HasilKlasifikasiController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\RiwayatController;
+use App\Http\Controllers\KontrolController;
 
 Route::get('/test', function () {
     return response()->json([
@@ -31,3 +32,15 @@ Route::post('/hasil-klasifikasi', [HasilKlasifikasiController::class, 'store'])
 Route::get('/riwayat', [RiwayatController::class, 'index'])
     ->middleware(['firebase.auth', 'throttle:60,1'])
     ->name('api.riwayat');
+
+    // Kontrol sistem dari aplikasi RAIDAS Mobile
+Route::middleware(['firebase.auth', 'throttle:30,1'])->group(function () {
+    Route::post('/kontrol/ambil', [KontrolController::class, 'ambil'])
+        ->name('api.kontrol.ambil');
+
+    Route::post('/kontrol/led', [KontrolController::class, 'led'])
+        ->name('api.kontrol.led');
+
+    Route::post('/kontrol/interval', [KontrolController::class, 'interval'])
+        ->name('api.kontrol.interval');
+});
