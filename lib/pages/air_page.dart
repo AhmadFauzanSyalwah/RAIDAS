@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../services/dashboard_service.dart';
 import '../widgets/dashboard/kartu_pemantauan_sensor.dart';
-import 'detail_ketinggian_air_page.dart';
-import 'detail_kekeruhan_air_page.dart';
 
 class AirPage extends StatefulWidget {
   const AirPage({super.key});
@@ -266,39 +264,21 @@ class _AirPageState extends State<AirPage> {
           statusSensorKekeruhan: _nilai(
             keruh['status_kekeruhan'],
           ),
-          onTapKetinggianAir: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const DetailKetinggianAirPage(),
-              ),
-            );
-          },
-          onTapKekeruhanAir: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const DetailKekeruhanAirPage(),
-              ),
-            );
-          },
         ),
       ],
     );
   }
 
-  List<FlSpot> _buatTitik(
+  List<Map<String, dynamic>> _data24Jam(
     List<Map<String, dynamic>> data,
-    String field,
     DateTime sekarang,
   ) {
     final awal = sekarang.subtract(const Duration(hours: 24));
 
-    final valid = data.where((item) {
+    final hasil = data.where((item) {
       final waktu = _angka(item['t']);
-      final nilai = _angka(item[field]);
 
-      if (waktu == null || nilai == null) return false;
+      if (waktu == null) return false;
 
       final tanggal = DateTime.fromMillisecondsSinceEpoch(
         (waktu * 1000).round(),
@@ -307,9 +287,26 @@ class _AirPageState extends State<AirPage> {
       return !tanggal.isBefore(awal) && !tanggal.isAfter(sekarang);
     }).toList();
 
-    if (valid.isEmpty) return [];
+    hasil.sort((a, b) {
+      return (_angka(a['t']) ?? 0).compareTo(_angka(b['t']) ?? 0);
+    });
 
-    final nilaiList = valid.map((item) => _angka(item[field])!).toList();
+    return hasil;
+  }
+
+  List<FlSpot> _buatTitik(
+    List<Map<String, dynamic>> data,
+    String field,
+    DateTime sekarang,
+  ) {
+    final awal = sekarang.subtract(const Duration(hours: 24));
+    final dataValid = _data24Jam(data, sekarang)
+        .where((item) => _angka(item[field]) != null)
+        .toList();
+
+    if (dataValid.isEmpty) return [];
+
+    final nilaiList = dataValid.map((item) => _angka(item[field])!).toList();
 
     final minimum = nilaiList.reduce(
       (a, b) => a < b ? a : b,
@@ -319,7 +316,7 @@ class _AirPageState extends State<AirPage> {
       (a, b) => a > b ? a : b,
     );
 
-    return valid.map((item) {
+    return dataValid.map((item) {
       final waktu = _angka(item['t'])!;
       final nilai = _angka(item[field])!;
 
@@ -341,9 +338,14 @@ class _AirPageState extends State<AirPage> {
     List<Map<String, dynamic>> data,
     String field,
     String satuan,
+    DateTime sekarang,
   ) {
-    final nilai =
-        data.map((item) => _angka(item[field])).whereType<double>().toList();
+    final data24Jam = _data24Jam(data, sekarang);
+
+    final nilai = data24Jam
+        .map((item) => _angka(item[field]))
+        .whereType<double>()
+        .toList();
 
     if (nilai.isEmpty) return 'Belum tersedia';
 
@@ -389,6 +391,124 @@ class _AirPageState extends State<AirPage> {
     );
   }
 
+  Widget _grafikParameter({
+    required List<Map<String, dynamic>> data,
+    required String judul,
+    required String field,
+    required String label,
+    required String satuan,
+    required Color warna,
+    required DateTime sekarang,
+  }) {
+    final titik = _buatTitik(data, field, sekarang);
+
+    return _kartu(
+      judul: judul,
+      isi: titik.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 22),
+              child: Center(
+                child: Text(
+                  'Belum ada pembacaan numerik dalam 24 jam terakhir.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 190,
+                  child: LineChart(
+                    LineChartData(
+                      minX: 0,
+                      maxX: 24,
+                      minY: 0,
+                      maxY: 100,
+                      gridData: const FlGridData(
+                        show: true,
+                        drawVerticalLine: false,
+                        horizontalInterval: 50,
+                      ),
+                      borderData: FlBorderData(show: false),
+                      titlesData: FlTitlesData(
+                        leftTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        rightTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        topTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            interval: 12,
+                            reservedSize: 28,
+                            getTitlesWidget: (value, meta) {
+                              String teks;
+
+                              if (value == 0) {
+                                teks = '24j';
+                              } else if (value == 12) {
+                                teks = '12j';
+                              } else if (value == 24) {
+                                teks = 'Kini';
+                              } else {
+                                return const SizedBox.shrink();
+                              }
+
+                              return SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  teks,
+                                  style: const TextStyle(
+                                    color: muted,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      lineBarsData: [
+                        LineChartBarData(
+                          spots: titik,
+                          isCurved: false,
+                          color: warna,
+                          barWidth: 2.5,
+                          dotData: FlDotData(
+                            show: titik.length == 1,
+                          ),
+                          belowBarData: BarAreaData(show: false),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _legenda(
+                  warna,
+                  '$label: ${_rentang(data, field, satuan, sekarang)}',
+                ),
+                Text(
+                  '${titik.length} pembacaan tersedia dalam 24 jam terakhir.',
+                  style: const TextStyle(
+                    color: muted,
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
   Widget _grafik(Map<String, dynamic> dashboard) {
     final raw = dashboard['grafik_24_jam'];
 
@@ -401,160 +521,41 @@ class _AirPageState extends State<AirPage> {
 
     final sekarang = DateTime.now();
 
-    final titikAir = _buatTitik(data, 'air', sekarang);
-    final titikAdc = _buatTitik(data, 'adc', sekarang);
-
-    if (titikAir.isEmpty && titikAdc.isEmpty) {
-      return _kartu(
-        judul: 'Grafik Pemantauan 24 Jam',
-        isi: const Padding(
-          padding: EdgeInsets.symmetric(vertical: 22),
-          child: Center(
-            child: Text(
-              'Belum ada pembacaan numerik dalam 24 jam terakhir.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: muted,
-                fontSize: 12,
-              ),
-            ),
-          ),
+    return Column(
+      children: [
+        _grafikParameter(
+          data: data,
+          judul: 'Tren Ketinggian Air',
+          field: 'air',
+          label: 'Ketinggian Air',
+          satuan: 'cm',
+          warna: airColor,
+          sekarang: sekarang,
         ),
-      );
-    }
-
-    final garis = <LineChartBarData>[];
-
-    if (titikAir.isNotEmpty) {
-      garis.add(
-        LineChartBarData(
-          spots: titikAir,
-          isCurved: false,
-          color: airColor,
-          barWidth: 2.5,
-          dotData: FlDotData(show: titikAir.length == 1),
-          belowBarData: BarAreaData(show: false),
+        const SizedBox(height: 16),
+        _grafikParameter(
+          data: data,
+          judul: 'Tren Kekeruhan Air',
+          field: 'adc',
+          label: 'Nilai ADC',
+          satuan: '',
+          warna: adcColor,
+          sekarang: sekarang,
         ),
-      );
-    }
-
-    if (titikAdc.isNotEmpty) {
-      garis.add(
-        LineChartBarData(
-          spots: titikAdc,
-          isCurved: false,
-          color: adcColor,
-          barWidth: 2.5,
-          dotData: FlDotData(show: titikAdc.length == 1),
-          belowBarData: BarAreaData(show: false),
-        ),
-      );
-    }
-
-    return _kartu(
-      judul: 'Grafik Pemantauan 24 Jam',
-      isi: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Grafik ketinggian dan kekeruhan air. '
-            'Skala tiap garis dihitung sendiri, jadi bandingkan pola perubahan.',
+        const SizedBox(height: 8),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Catatan: Nilai NTU belum tersedia karena sensor kekeruhan '
+            'belum dikalibrasi. Grafik kekeruhan menggunakan pembacaan ADC.',
             style: TextStyle(
               color: muted,
-              fontSize: 11,
-            ),
-          ),
-          const SizedBox(height: 18),
-          SizedBox(
-            height: 190,
-            child: LineChart(
-              LineChartData(
-                minX: 0,
-                maxX: 24,
-                minY: 0,
-                maxY: 100,
-                gridData: const FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  horizontalInterval: 50,
-                ),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 12,
-                      reservedSize: 28,
-                      getTitlesWidget: (value, meta) {
-                        if (value == 0) {
-                          return const Text(
-                            '24 jam lalu',
-                            style: TextStyle(
-                              color: muted,
-                              fontSize: 9,
-                            ),
-                          );
-                        }
-
-                        if (value == 12) {
-                          return const Text(
-                            '12 jam',
-                            style: TextStyle(
-                              color: muted,
-                              fontSize: 9,
-                            ),
-                          );
-                        }
-
-                        if (value == 24) {
-                          return const Text(
-                            'Sekarang',
-                            style: TextStyle(
-                              color: muted,
-                              fontSize: 9,
-                            ),
-                          );
-                        }
-
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ),
-                ),
-                lineBarsData: garis,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (titikAir.isNotEmpty)
-            _legenda(
-              airColor,
-              'Ketinggian air: ${_rentang(data, 'air', 'cm')}',
-            ),
-          if (titikAdc.isNotEmpty)
-            _legenda(
-              adcColor,
-              'Nilai ADC: ${_rentang(data, 'adc', '')}',
-            ),
-          const SizedBox(height: 6),
-          Text(
-            '${data.length} pembacaan tersedia dalam data grafik.',
-            style: const TextStyle(
-              color: muted,
               fontSize: 10,
+              fontStyle: FontStyle.italic,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -700,7 +701,7 @@ class _AirPageState extends State<AirPage> {
         _kartuSensorLangsung(sensor),
         const SizedBox(height: 20),
         const Text(
-          'Grafik dan Analisis Pemantauan',
+          'Grafik Pemantauan',
           style: TextStyle(
             color: navy,
             fontSize: 17,
