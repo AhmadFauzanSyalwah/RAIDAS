@@ -401,12 +401,12 @@
             color: #64748b;
         }
 
-        /* Tombol tema tanpa border luar & tanpa teks, indikator dibalik (diperbesar) */
+        /* Tombol tema tanpa border luar & tanpa teks, indikator dibalik (diperbesar lagi) */
         .top .tema-toggle {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            height: 44px;
+            height: 48px;
             padding: 0 4px;
             border: none;
             background: transparent;
@@ -418,8 +418,8 @@
             position: relative;
             display: inline-flex;
             align-items: center;
-            width: 58px;
-            height: 32px;
+            width: 70px;
+            height: 38px;
             padding: 3px;
             border-radius: 999px;
             background: rgba(30, 41, 59, 0.92);
@@ -429,12 +429,12 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 26px;
-            height: 26px;
+            width: 32px;
+            height: 32px;
             border-radius: 999px;
             background: #1e293b;
             color: #f8fafc;
-            transform: translateX(26px);
+            transform: translateX(32px);
             transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), background-color 450ms ease, color 450ms ease;
         }
         html[data-theme="light"] .tema-toggle__track {
@@ -446,8 +446,8 @@
             color: #ffffff;
         }
         .tema-toggle__thumb svg {
-            width: 16px;
-            height: 16px;
+            width: 19px;
+            height: 19px;
         }
         /* Mode gelap: thumb di kanan -> ikon bulan; Mode terang: thumb di kiri -> ikon matahari */
         .tema-toggle .ikon-matahari {
@@ -580,6 +580,53 @@
             color: #1d4ed8 !important;
         }
 
+        /* Samakan semua tombol di mode terang seperti warna kartu "Belum tersedia" (kecuali tombol tema & refresh) */
+        html[data-theme="light"] main button:not(.tema-toggle):not([data-muat-ulang]):not(.ic),
+        html[data-theme="light"] main .btn,
+        html[data-theme="light"] main a.btn,
+        html[data-theme="light"] main input[type="submit"],
+        html[data-theme="light"] main input[type="button"],
+        html[data-theme="light"] .c button:not(.tema-toggle):not([data-muat-ulang]):not(.ic),
+        html[data-theme="light"] .c .btn,
+        html[data-theme="light"] .c a.btn,
+        html[data-theme="light"] .box button:not(.tema-toggle):not([data-muat-ulang]):not(.ic),
+        html[data-theme="light"] .box .btn,
+        html[data-theme="light"] .box a.btn {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2f6cf0 100%) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(29, 78, 216, 0.85) !important;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22) !important;
+            font-weight: 600 !important;
+        }
+        html[data-theme="light"] main button:not(.tema-toggle):not([data-muat-ulang]):not(.ic):hover,
+        html[data-theme="light"] main .btn:hover,
+        html[data-theme="light"] main a.btn:hover,
+        html[data-theme="light"] main input[type="submit"]:hover,
+        html[data-theme="light"] main input[type="button"]:hover,
+        html[data-theme="light"] .c button:not(.tema-toggle):not([data-muat-ulang]):not(.ic):hover,
+        html[data-theme="light"] .c .btn:hover,
+        html[data-theme="light"] .c a.btn:hover,
+        html[data-theme="light"] .box button:not(.tema-toggle):not([data-muat-ulang]):not(.ic):hover,
+        html[data-theme="light"] .box .btn:hover,
+        html[data-theme="light"] .box a.btn:hover {
+            background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%) !important;
+            color: #ffffff !important;
+            box-shadow: 0 6px 16px rgba(29, 78, 216, 0.3) !important;
+        }
+
+        /* Kembalikan tombol refresh (.top .ic[data-muat-ulang]) tanpa latar biru penuh */
+        html[data-theme="light"] .top .ic[data-muat-ulang] {
+            background: transparent !important;
+            color: inherit !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
+        html[data-theme="light"] .top .ic[data-muat-ulang]:hover {
+            background: rgba(59, 130, 246, 0.14) !important;
+            color: #1d4ed8 !important;
+            box-shadow: none !important;
+        }
+
         /* 3. Kartu putih di luar hero: batas tipis dan bayangan lembut */
         html[data-theme="light"] main > .c,
         html[data-theme="light"] main > .box,
@@ -594,11 +641,11 @@
             border-color: #93c5fd !important;
         }
         html[data-theme="light"] .top .srch button {
-            background: #2563eb !important;
+            background: linear-gradient(135deg, #1d4ed8 0%, #2f6cf0 100%) !important;
             color: #ffffff !important;
         }
         html[data-theme="light"] .top .srch button:hover {
-            background: #1d4ed8 !important;
+            background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%) !important;
         }
     </style>
 </head>
