@@ -15,7 +15,7 @@
         ?? ($terbaruAman['turb']
         ?? ($terbaruAman['adc'] ?? null))));
 
-    $angkaAdcAwal = ($rawAdc !== null && $rawAdc !== '' && is_numeric($rawAdc))
+    $angkaAdcAwal = ($rawAdc !== null && $rawAdc !== '' && is_numeric($rawAdc) && (float) $rawAdc >= 0)
         ? Klasifikasi::angka((float) $rawAdc)
         : '0';
 
@@ -113,12 +113,12 @@
             </div>
         </div>
 
-        {{-- Grafik Kekeruhan Air (Disamakan dengan Beranda) --}}
+        {{-- Grafik Kekeruhan Air --}}
         <div class="c p" style="margin-top:16px">
             <div class="head">
                 <div>
                     <h3>Tren tingkat kekeruhan</h3>
-                    <p class="s">Angka di sumbu kiri (ADC), status di bawah grafik</p>
+                    <p class="s">Titik per 1 menit · Angka di sumbu kiri (ADC), status di bawah grafik</p>
                 </div>
                 <button type="button" class="btn d" id="btnResetGrafikKeruh">Reset Grafik</button>
             </div>
@@ -143,13 +143,18 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/chart.js@4.4.3/dist/chart.umd.min.js';document.head.appendChild(s);"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const KUNCI_HISTORI = 'raidas_beranda_grafik_v1';
-            const MAKS_TITIK = 60;
+            const KUNCI_HISTORI = 'raidas_kekeruhan_grafik_1m_v4';
+            const MAKS_TITIK = 6;
+            const INTERVAL_DETIK = 60;
+            const ZONA_WAKTU = window.RAIDAS?.timezone || 'Asia/Makassar';
 
             const canvasKeruh = document.getElementById('canvasGrafikKeruh');
             const ringkasKeruh = document.getElementById('ringkas-keruh');
             const statusKeruhBawah = document.getElementById('status-keruh-bawah');
             const btnReset = document.getElementById('btnResetGrafikKeruh');
+
+            const bucketMenit = (detik) => Math.floor(Number(detik) / INTERVAL_DETIK);
+            const ukuranTitik = (jumlah) => (jumlah > 4 ? 2 : 3);
 
             const parseAngkaFleksibel = (raw) => {
                 if (raw === null || raw === undefined || raw === '') return null;
@@ -158,7 +163,6 @@
                 const str = String(raw).trim();
                 if (!str || str === '–' || str === '-') return null;
 
-                // Format ribuan titik + desimal koma (misal: 1.785,5) vs ribuan titik (misal: 1.785)
                 let normalized = str;
                 if (str.includes(',') && str.includes('.')) {
                     normalized = str.replace(/\./g, '').replace(',', '.');
@@ -193,39 +197,49 @@
                 return num > 1e11 ? Math.floor(num / 1000) : num;
             };
 
-            const ambilAir = (item) => {
-                const obj = ratakanObjek(item);
-                const keys = ['air', 'water', 'tinggi_air', 'level_air'];
-                for (const k of keys) {
-                    const val = parseAngkaFleksibel(obj[k]);
-                    if (val !== null) return val;
-                }
-                return null;
-            };
-
             const ambilNilaiKeruh = (item) => {
                 const obj = ratakanObjek(item);
                 const keys = ['nilai_adc', 'keruh', 'kekeruhan', 'turb', 'turbidity', 'adc', 'ntu'];
                 for (const k of keys) {
                     const val = parseAngkaFleksibel(obj[k]);
-                    if (val !== null) return val;
+                    if (val !== null && val >= 0) return val;
                 }
                 return null;
             };
 
-            const bacaHistoriLokal = () => {
+            const bacaHistoriLokal = (nowSec) => {
                 try {
                     const raw = localStorage.getItem(KUNCI_HISTORI);
                     const parsed = raw ? JSON.parse(raw) : [];
                     if (!Array.isArray(parsed)) return [];
+                    const batasBawah = bucketMenit(nowSec) - (MAKS_TITIK * 2);
                     return parsed
                         .map((p) => {
                             const obj = ratakanObjek(p);
-                            const t = normalisasiWaktu(obj.t ?? obj.at ?? obj.timestamp);
-                            if (!Number.isFinite(t)) return null;
-                            return { t, air: ambilAir(obj), keruh: ambilNilaiKeruh(obj) };
+                            const sec = normalisasiWaktu(obj.t ?? obj.at ?? obj.timestamp);
+                            if (!Number.isFinite(sec)) return null;
+                            const m = bucketMenit(sec);
+                            return {
+                                m,
+                                t: m * INTERVAL_DETIK,
+                                keruh: ambilNilaiKeruh(obj),
+                            };
                         })
-                        .filter(Boolean);
+                        .filter((p) => p && p.m >= batasBawah && p.m <= bucketMenit(nowSec) + 2)
+                        .sort((a, b) => a.t - b.t)
+                        .reduce((acc, item) => {
+                            const terakhir = acc[acc.length - 1];
+                            if (terakhir && terakhir.t === item.t) {
+                                acc[acc.length - 1] = {
+                                    t: terakhir.t,
+                                    keruh: item.keruh ?? terakhir.keruh,
+                                };
+                            } else {
+                                acc.push({ t: item.t, keruh: item.keruh });
+                            }
+                            return acc;
+                        }, [])
+                        .slice(-MAKS_TITIK);
                 } catch (_) {
                     return [];
                 }
@@ -237,32 +251,12 @@
                 } catch (_) {}
             };
 
-            const gabungHistori = (serverList, lokalList) => {
-                const semua = [...serverList, ...lokalList].sort((a, b) => a.t - b.t);
-                const unik = [];
-                for (const titik of semua) {
-                    const terakhir = unik[unik.length - 1];
-                    if (terakhir && Math.abs(titik.t - terakhir.t) < 3) {
-                        unik[unik.length - 1] = {
-                            t: titik.t,
-                            air: titik.air ?? terakhir.air,
-                            keruh: titik.keruh ?? terakhir.keruh,
-                        };
-                    } else {
-                        unik.push(titik);
-                    }
-                }
-                return unik.slice(-MAKS_TITIK);
-            };
-
-            const fmtJam = (detik) => {
-                const d = new Date(Number(detik) * 1000);
-                return d.toLocaleTimeString('id-ID', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: false,
-                });
-            };
+            const fmtJam = (detik) => new Intl.DateTimeFormat('id-ID', {
+                timeZone: ZONA_WAKTU,
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+            }).format(new Date(Number(detik) * 1000));
 
             const fmtAngka = (val) => new Intl.NumberFormat('id-ID', {
                 maximumFractionDigits: 2,
@@ -271,30 +265,25 @@
             const inisialisasiGrafik = () => {
                 if (typeof Chart === 'undefined') return false;
 
-                const rawData = @json($deretAman);
+                try {
+                    localStorage.removeItem('raidas_beranda_grafik_v1');
+                    localStorage.removeItem('raidas_kekeruhan_grafik_1m_v1');
+                    localStorage.removeItem('raidas_kekeruhan_grafik_1m_v2');
+                    localStorage.removeItem('raidas_kekeruhan_grafik_1m_v3');
+                } catch (_) {}
+
                 const terbaruServer = @json($terbaruAman);
                 const nowSec = Math.floor(Date.now() / 1000);
+                const baseMenit = bucketMenit(nowSec) * INTERVAL_DETIK;
 
-                const serverPoints = Array.isArray(rawData)
-                    ? rawData
-                        .map((p) => {
-                            const obj = ratakanObjek(p);
-                            const t = normalisasiWaktu(obj.t ?? obj.at ?? obj.timestamp);
-                            if (!Number.isFinite(t)) return null;
-                            return { t, air: ambilAir(obj), keruh: ambilNilaiKeruh(obj) };
-                        })
-                        .filter(Boolean)
-                    : [];
+                const adcDomRaw = parseAngkaFleksibel(document.querySelector('[data-bind="nilai-adc"]')?.textContent);
+                const adcDomAwal = (adcDomRaw !== null && adcDomRaw >= 0) ? adcDomRaw : null;
+                const adcServerAwal = ambilNilaiKeruh(terbaruServer) ?? adcDomAwal;
 
-                const adcDomAwal = parseAngkaFleksibel(document.querySelector('[data-bind="nilai-adc"]')?.textContent);
-                const adcServerAwal = ambilNilaiKeruh(terbaruServer) ?? adcDomAwal ?? 0;
-                const airServerAwal = ambilAir(terbaruServer) ?? 0;
-
-                let points = gabungHistori(serverPoints, bacaHistoriLokal());
+                let points = bacaHistoriLokal(nowSec);
                 if (!points.length) {
                     points = [
-                        { t: nowSec - 600, air: airServerAwal, keruh: adcServerAwal },
-                        { t: nowSec, air: airServerAwal, keruh: adcServerAwal },
+                        { t: baseMenit, keruh: adcServerAwal },
                     ];
                 }
                 simpanHistoriLokal(points);
@@ -303,20 +292,17 @@
 
                 const perbaruiRingkasan = (list) => {
                     const keruhVals = list
-                        .map(ambilNilaiKeruh)
-                        .filter((v) => v !== null);
+                        .map((p) => p.keruh)
+                        .filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)) && Number(v) >= 0)
+                        .map(Number);
 
-                    const adcTerakhir = keruhVals.length
-                        ? keruhVals[keruhVals.length - 1]
-                        : (parseAngkaFleksibel(document.querySelector('[data-bind="nilai-adc"]')?.textContent) ?? 0);
+                    const adcDom = parseAngkaFleksibel(document.querySelector('[data-bind="nilai-adc"]')?.textContent);
+                    const adcTerakhir = (adcDom !== null && adcDom >= 0)
+                        ? adcDom
+                        : (keruhVals.length ? keruhVals[keruhVals.length - 1] : 0);
 
                     const statusAktif = document.querySelector('[data-bind="status-sensor-keruh"]')?.textContent?.trim()
                         || '{{ $statusSensorAwal }}';
-
-                    const bindAdcEl = document.querySelector('[data-bind="nilai-adc"]');
-                    if (bindAdcEl && (!bindAdcEl.textContent || bindAdcEl.textContent.trim() === '0') && adcTerakhir > 0) {
-                        bindAdcEl.textContent = fmtAngka(adcTerakhir);
-                    }
 
                     if (ringkasKeruh) {
                         ringkasKeruh.textContent = `Angka: ${fmtAngka(adcTerakhir)} ADC`;
@@ -330,7 +316,8 @@
                     perbaruiRingkasan(points);
                     if (!chartKeruh) return;
                     chartKeruh.data.labels = points.map((p) => fmtJam(p.t));
-                    chartKeruh.data.datasets[0].data = points.map(ambilNilaiKeruh);
+                    chartKeruh.data.datasets[0].data = points.map((p) => p.keruh);
+                    chartKeruh.data.datasets[0].pointRadius = ukuranTitik(points.length);
                     chartKeruh.update();
                 };
 
@@ -346,15 +333,15 @@
                             labels: points.map((p) => fmtJam(p.t)),
                             datasets: [{
                                 label: 'Tingkat Kekeruhan (ADC)',
-                                data: points.map(ambilNilaiKeruh),
+                                data: points.map((p) => p.keruh),
                                 borderColor: '#f59e0b',
                                 backgroundColor: gradKeruh,
                                 borderWidth: 2.5,
                                 tension: 0.35,
                                 fill: true,
                                 spanGaps: true,
-                                pointRadius: 4,
-                                pointHoverRadius: 6,
+                                pointRadius: ukuranTitik(points.length),
+                                pointHoverRadius: 5,
                             }],
                         },
                         options: {
@@ -376,7 +363,13 @@
                             scales: {
                                 x: {
                                     grid: { display: false },
-                                    ticks: { maxTicksLimit: 7, color: '#94a3b8' },
+                                    ticks: {
+                                        autoSkip: true,
+                                        maxTicksLimit: 6,
+                                        maxRotation: 0,
+                                        minRotation: 0,
+                                        color: '#94a3b8',
+                                    },
                                 },
                                 y: {
                                     position: 'left',
@@ -398,14 +391,20 @@
                     btnReset.addEventListener('click', () => {
                         try {
                             localStorage.removeItem(KUNCI_HISTORI);
+                            localStorage.removeItem('raidas_beranda_grafik_v1');
+                            localStorage.removeItem('raidas_kekeruhan_grafik_1m_v1');
+                            localStorage.removeItem('raidas_kekeruhan_grafik_1m_v2');
+                            localStorage.removeItem('raidas_kekeruhan_grafik_1m_v3');
                         } catch (_) {}
+
                         const skrg = Math.floor(Date.now() / 1000);
-                        points = serverPoints.length
-                            ? gabungHistori(serverPoints, [])
-                            : [
-                                { t: skrg - 600, air: airServerAwal, keruh: adcServerAwal },
-                                { t: skrg, air: airServerAwal, keruh: adcServerAwal },
-                            ];
+                        const menitReset = bucketMenit(skrg) * INTERVAL_DETIK;
+                        const adcDomKini = parseAngkaFleksibel(document.querySelector('[data-bind="nilai-adc"]')?.textContent);
+                        const adcKini = (adcDomKini !== null && adcDomKini >= 0) ? adcDomKini : null;
+
+                        points = [
+                            { t: menitReset, keruh: adcKini },
+                        ];
                         simpanHistoriLokal(points);
                         renderChart();
                     });
@@ -415,19 +414,41 @@
                     const obj = ratakanObjek(e.detail);
                     if (!obj || Object.keys(obj).length === 0) return;
 
-                    const ts = normalisasiWaktu(obj.t ?? obj.at ?? obj.timestamp) ?? Math.floor(Date.now() / 1000);
-                    const adcDariDom = parseAngkaFleksibel(document.querySelector('[data-bind="nilai-adc"]')?.textContent);
-                    const nilaiKeruh = ambilNilaiKeruh(obj) ?? adcDariDom ?? 0;
-                    const nilaiAir = ambilAir(obj) ?? 0;
+                    const sec = normalisasiWaktu(obj.t ?? obj.at ?? obj.timestamp) ?? Math.floor(Date.now() / 1000);
+                    const menitBaru = bucketMenit(sec);
+                    const tsMenit = menitBaru * INTERVAL_DETIK;
 
-                    if (nilaiKeruh > 0) {
+                    const adcDomRaw = parseAngkaFleksibel(document.querySelector('[data-bind="nilai-adc"]')?.textContent);
+                    const adcDariDom = (adcDomRaw !== null && adcDomRaw >= 0) ? adcDomRaw : null;
+                    const nilaiKeruh = ambilNilaiKeruh(obj) ?? adcDariDom;
+
+                    if (nilaiKeruh !== null && nilaiKeruh >= 0) {
                         const bindAdcEl = document.querySelector('[data-bind="nilai-adc"]');
-                        if (bindAdcEl) bindAdcEl.textContent = fmtAngka(nilaiKeruh);
+                        if (bindAdcEl && (!bindAdcEl.textContent || bindAdcEl.textContent.trim() === '0')) {
+                            bindAdcEl.textContent = fmtAngka(nilaiKeruh);
+                        }
                     }
 
-                    points = gabungHistori(points, [{ t: ts, air: nilaiAir, keruh: nilaiKeruh }]);
-                    simpanHistoriLokal(points);
-                    renderChart();
+                    const terakhir = points[points.length - 1];
+                    let berubah = false;
+
+                    if (!terakhir) {
+                        points.push({ t: tsMenit, keruh: nilaiKeruh });
+                        if (points.length > MAKS_TITIK) points.shift();
+                        berubah = true;
+                    } else if (menitBaru === bucketMenit(terakhir.t)) {
+                        terakhir.keruh = nilaiKeruh ?? terakhir.keruh;
+                        berubah = true;
+                    } else if (menitBaru > bucketMenit(terakhir.t)) {
+                        points.push({ t: tsMenit, keruh: nilaiKeruh });
+                        if (points.length > MAKS_TITIK) points.shift();
+                        berubah = true;
+                    }
+
+                    if (berubah) {
+                        simpanHistoriLokal(points);
+                        renderChart();
+                    }
                 });
 
                 return true;

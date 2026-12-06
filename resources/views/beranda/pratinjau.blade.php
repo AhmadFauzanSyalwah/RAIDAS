@@ -174,8 +174,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const KEY_GRAFIK = 'raidas_pratinjau_grafik_1m_v2';
-            const MAKS_TITIK = 60;
+            const KEY_GRAFIK = 'raidas_pratinjau_grafik_1m_v4';
+            const MAKS_TITIK = 6;
             const INTERVAL_DETIK = 60;
             const ZONA_WAKTU = window.RAIDAS?.timezone || 'Asia/Makassar';
 
@@ -185,6 +185,7 @@
             const legAdc = document.getElementById('teksLegendaAdc');
 
             const bucketMenit = (detik) => Math.floor(Number(detik) / INTERVAL_DETIK);
+            const ukuranTitik = (jumlah) => (jumlah > 4 ? 2 : 3);
 
             const fmtJam = (detik) => new Intl.DateTimeFormat('id-ID', {
                 timeZone: ZONA_WAKTU,
@@ -273,6 +274,8 @@
             try {
                 localStorage.removeItem('raidas_pratinjau_grafik_v2');
                 localStorage.removeItem('raidas_pratinjau_grafik_1m_v1');
+                localStorage.removeItem('raidas_pratinjau_grafik_1m_v2');
+                localStorage.removeItem('raidas_pratinjau_grafik_1m_v3');
                 localStorage.removeItem('raidas_grafik_deret_v1');
             } catch (_) {}
 
@@ -315,6 +318,8 @@
                 gradAdc.addColorStop(0, 'rgba(217, 119, 6, 0.20)');
                 gradAdc.addColorStop(1, 'rgba(217, 119, 6, 0.01)');
 
+                const radiusAwal = ukuranTitik(points.length);
+
                 chart = new Chart(ctx, {
                     type: 'line',
                     data: {
@@ -330,8 +335,8 @@
                                 tension: 0.35,
                                 fill: true,
                                 spanGaps: true,
-                                pointRadius: 3.5,
-                                pointHoverRadius: 6,
+                                pointRadius: radiusAwal,
+                                pointHoverRadius: 5,
                             },
                             {
                                 label: 'Nilai ADC',
@@ -343,8 +348,8 @@
                                 tension: 0.35,
                                 fill: true,
                                 spanGaps: true,
-                                pointRadius: 3.5,
-                                pointHoverRadius: 6,
+                                pointRadius: radiusAwal,
+                                pointHoverRadius: 5,
                             },
                         ],
                     },
@@ -411,9 +416,12 @@
                 simpanLokal(points);
                 updateLegenda();
                 if (chart) {
+                    const radius = ukuranTitik(points.length);
                     chart.data.labels = points.map((p) => fmtJam(p.t));
                     chart.data.datasets[0].data = points.map((p) => p.air);
+                    chart.data.datasets[0].pointRadius = radius;
                     chart.data.datasets[1].data = points.map((p) => p.adc);
+                    chart.data.datasets[1].pointRadius = radius;
                     chart.update();
                 }
             };
@@ -456,6 +464,8 @@
                         localStorage.removeItem(KEY_GRAFIK);
                         localStorage.removeItem('raidas_pratinjau_grafik_v2');
                         localStorage.removeItem('raidas_pratinjau_grafik_1m_v1');
+                        localStorage.removeItem('raidas_pratinjau_grafik_1m_v2');
+                        localStorage.removeItem('raidas_pratinjau_grafik_1m_v3');
                         localStorage.removeItem('raidas_grafik_deret_v1');
                     } catch (_) {}
 

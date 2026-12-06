@@ -501,12 +501,13 @@
             const btnResetGrafik = document.getElementById('btnResetGrafik');
             const statusSimpanGrafik = document.getElementById('statusSimpanGrafik');
 
-            const STORAGE_KEY = 'raidas_beranda_grafik_1m_v2';
-            const MAX_POINTS = 60;
+            const STORAGE_KEY = 'raidas_beranda_grafik_1m_v4';
+            const MAX_POINTS = 6;
             const INTERVAL_DETIK = 60;
             const ZONA_WAKTU = window.RAIDAS?.timezone || 'Asia/Makassar';
 
             const bucketMenit = (detik) => Math.floor(Number(detik) / INTERVAL_DETIK);
+            const ukuranTitik = (jumlah) => (jumlah > 4 ? 2 : 3);
 
             const tentukanLevelAir = (cm) => {
                 if (cm === null || cm === undefined || !Number.isFinite(Number(cm))) return 'Aman';
@@ -642,6 +643,7 @@
                 try {
                     localStorage.removeItem('raidas_beranda_grafik_v1');
                     localStorage.removeItem('raidas_beranda_grafik_v2');
+                    localStorage.removeItem('raidas_beranda_grafik_1m_v3');
                 } catch (_) {}
 
                 const nowSec = Math.floor(Date.now() / 1000);
@@ -703,14 +705,17 @@
                 };
 
                 const renderUlangChart = () => {
+                    const radius = ukuranTitik(points.length);
                     if (chartAir) {
                         chartAir.data.labels = points.map((p) => fmtJam(p.t));
                         chartAir.data.datasets[0].data = points.map((p) => p.air);
+                        chartAir.data.datasets[0].pointRadius = radius;
                         chartAir.update();
                     }
                     if (chartKeruh) {
                         chartKeruh.data.labels = points.map((p) => fmtJam(p.t));
                         chartKeruh.data.datasets[0].data = points.map((p) => p.keruh);
+                        chartKeruh.data.datasets[0].pointRadius = radius;
                         chartKeruh.update();
                     }
                     perbaruiRingkasan(points);
@@ -736,8 +741,8 @@
                                 tension: 0.35,
                                 fill: true,
                                 spanGaps: true,
-                                pointRadius: 4,
-                                pointHoverRadius: 6,
+                                pointRadius: ukuranTitik(points.length),
+                                pointHoverRadius: 5,
                             }],
                         },
                         options: {
@@ -802,8 +807,8 @@
                                 tension: 0.35,
                                 fill: true,
                                 spanGaps: true,
-                                pointRadius: 4,
-                                pointHoverRadius: 6,
+                                pointRadius: ukuranTitik(points.length),
+                                pointHoverRadius: 5,
                             }],
                         },
                         options: {
@@ -855,6 +860,7 @@
                             localStorage.removeItem(STORAGE_KEY);
                             localStorage.removeItem('raidas_beranda_grafik_v1');
                             localStorage.removeItem('raidas_beranda_grafik_v2');
+                            localStorage.removeItem('raidas_beranda_grafik_1m_v3');
                         } catch (_) {}
 
                         const skrg = Math.floor(Date.now() / 1000);
@@ -870,7 +876,7 @@
                         renderUlangChart();
 
                         if (statusSimpanGrafik) {
-                            statusSimpanGrafik.textContent = 'Riwayat grafik lokal telah direset (mulai per 1 menit)';
+                            statusSimpanGrafik.textContent = 'Riwayat grafik lokal telah direset (maks. 6 titik)';
                         }
                     });
                 }
@@ -920,15 +926,19 @@
                         statusSimpanGrafik.textContent = 'Riwayat grafik diperbarui tiap 1 menit & tersimpan di browser';
                     }
 
+                    const radius = ukuranTitik(points.length);
+
                     if (chartAir) {
                         chartAir.data.labels = points.map((p) => fmtJam(p.t));
                         chartAir.data.datasets[0].data = points.map((p) => p.air);
+                        chartAir.data.datasets[0].pointRadius = radius;
                         chartAir.update();
                     }
 
                     if (chartKeruh) {
                         chartKeruh.data.labels = points.map((p) => fmtJam(p.t));
                         chartKeruh.data.datasets[0].data = points.map((p) => p.keruh);
+                        chartKeruh.data.datasets[0].pointRadius = radius;
                         chartKeruh.update();
                     }
                 });
