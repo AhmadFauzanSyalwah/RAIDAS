@@ -1,7 +1,5 @@
 <?php
-
 namespace App\Http\Controllers;
-
 use App\Models\PerangkatIot;
 use App\Models\PermintaanGambar;
 use App\Services\FirebaseClient;

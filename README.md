@@ -65,4 +65,3 @@ Jalankan server pengembangan dan build aset:
 
 6. Kesimpulan
 Di sisi se-website RAIDAS, sudah dirapikan tampilan & boot konfigurasi web (Laravel, Vite, PostgreSQL, Firebase), ditambahkan animasi transisi ~500 ms (logo RAIDAS di menu utama dan tetesan air jatuh di submenu), disembunyikan banner error Firebase, serta disiapkan pemindahan tombol ganti tema ke pojok kanan bawah Beranda berdampingan dengan tombol air—tinggal jalankan npm run build, Ctrl + F5, dan git commit -m "..." untuk menyimpannya.
-```
