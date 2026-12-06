@@ -1442,3 +1442,201 @@ iframe {
     fill: currentColor;
     stroke: none;
 }
+
+
+/* ============================================================
+   MOBILE HAMBURGER NAVIGATION RAIDAS
+   Desktop dan tablet tetap menggunakan sidebar lama
+   ============================================================ */
+
+.mobile-navigation {
+    display: contents;
+}
+
+.mobile-menu-toggle,
+.mobile-nav-backdrop {
+    display: none;
+}
+
+/* Tampilan mobile */
+@media (max-width: 719px) {
+    .app {
+        display: block !important;
+        padding-bottom: 0 !important;
+    }
+
+    /* Tombol hamburger */
+    .mobile-menu-toggle {
+        display: grid;
+        place-items: center;
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+        min-height: 42px;
+        padding: 0;
+        border: 1px solid var(--bd);
+        border-radius: 10px;
+        background: var(--card);
+        color: var(--tx);
+        cursor: pointer;
+    }
+
+    .mobile-menu-toggle svg {
+        width: 23px;
+        height: 23px;
+    }
+
+    /* Panel navigasi */
+    .mobile-navigation {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 1200;
+        display: flex;
+        width: min(310px, 88vw);
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--navy);
+        box-shadow: 8px 0 30px rgba(0, 0, 0, 0.25);
+        transform: translateX(-105%);
+        transition: transform 240ms ease;
+    }
+
+    body.mobile-menu-open .mobile-navigation {
+        transform: translateX(0);
+    }
+
+    /* Sidebar utama di dalam drawer */
+    .mobile-navigation .rail {
+        position: relative;
+        inset: auto;
+        z-index: auto;
+        display: flex;
+        flex: 0 0 88px;
+        width: 88px;
+        height: 100%;
+        min-height: 0;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 18px 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        background: linear-gradient(180deg, var(--navy), var(--navy2));
+    }
+
+    .mobile-navigation .rail .logo {
+        display: block;
+        width: 44px;
+        height: auto;
+        margin-bottom: 16px;
+        flex: 0 0 auto;
+    }
+
+    .mobile-navigation .rail a {
+        flex: 0 0 auto;
+        width: 100%;
+        min-height: 58px;
+        padding: 7px 2px;
+        flex-direction: column;
+        justify-content: center;
+        font-size: 9.5px;
+    }
+
+    .mobile-navigation .rail a i {
+        width: 32px;
+        height: 28px;
+    }
+
+    /* Submenu */
+    .mobile-navigation .sub {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
+        padding: 24px 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        background: var(--navy);
+    }
+
+    .mobile-navigation .sub h2 {
+        padding: 0 14px;
+        font-size: 16px;
+    }
+
+    .mobile-navigation .sub p {
+        padding: 4px 14px 18px;
+        font-size: 11px;
+    }
+
+    .mobile-navigation .sub nav {
+        display: flex;
+        flex-direction: column;
+        overflow: visible;
+    }
+
+    .mobile-navigation .sub a {
+        flex: 0 0 auto;
+        min-height: 46px;
+        padding: 0 14px;
+        border-bottom: 0;
+        border-left: 3px solid transparent;
+        font-size: 12px;
+    }
+
+    .mobile-navigation .sub a[aria-current='page'] {
+        border-left-color: #fff;
+        background: linear-gradient(90deg, #0000e0, var(--navy));
+    }
+
+    /* Latar belakang ketika menu terbuka */
+    .mobile-nav-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1190;
+        display: block;
+        width: 100%;
+        height: 100%;
+        min-height: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: rgba(0, 0, 0, 0.52);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 240ms ease, visibility 240ms ease;
+    }
+
+    body.mobile-menu-open .mobile-nav-backdrop {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    body.mobile-menu-open {
+        overflow: hidden;
+    }
+
+    main {
+        padding: 16px 16px 32px;
+    }
+}
+
+/* Tablet dan desktop: navigasi kembali ke tata letak lama */
+@media (min-width: 720px) {
+    .mobile-navigation {
+        display: contents !important;
+    }
+
+    .mobile-menu-toggle,
+    .mobile-nav-backdrop {
+        display: none !important;
+    }
+}
+
+/* Kurangi animasi jika pengguna mengaktifkan reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .mobile-navigation,
+    .mobile-nav-backdrop {
+        transition: none !important;
+    }
+}

@@ -14,7 +14,7 @@ const A = cfg.ambang || {
 };
 
 const angka = new Intl.NumberFormat('id-ID', {
-    maximumFractionDigits: 1,
+    maximumFractionDigits: 2,
 });
 
 export const bus = new EventTarget();
@@ -42,7 +42,10 @@ const validAngka = (nilai) =>
 const ambilAngka = (nilai) =>
     validAngka(nilai) ? Number(nilai) : null;
 
-// Normalisasi status LED dari Firebase menjadi boolean.
+const ambilField = (...nilai) =>
+    nilai.find((item) => item !== null && item !== undefined);
+
+// Normalisasi status LED.
 function normalisasiLed(nilai) {
     if (typeof nilai === 'boolean') {
         return nilai;
@@ -116,6 +119,7 @@ export const kelasBadge = (label) =>
         Rendah: 'sf',
         Aktif: 'sf',
         NORMAL: 'sf',
+        VALID: 'sf',
         Netral: 'wb',
         Sedang: 'wb',
         Siaga: 'wb',
@@ -124,57 +128,114 @@ export const kelasBadge = (label) =>
         Bahaya: 'db',
         Tinggi: 'db',
         Banyak: 'db',
+        TIDAK_VALID: 'db',
     })[label] ?? 'nt';
 
-// Mengambil data sesuai struktur Firebase /RAIDAS.
+// Membaca struktur Firebase terbaru.
+// Mendukung field air di root RAIDAS maupun di dalam ketinggian_air.
 function normalisasi(v) {
     const air = v.ketinggian_air ?? {};
     const keruh = v.kekeruhan_air ?? {};
     const cahaya = v.pencahayaan ?? {};
+    const pengaturan = v.pengaturan ?? {};
 
-    const statusSensorAir = air.status_sensor ?? null;
-    const statusAir = air.status_air ?? null;
-
-    let water = ambilAngka(
-        air.ketinggian_air_cm ?? air.tinggi_air_cm
+    const statusSensorAir = ambilField(
+        air.status_sensor,
+        air.status_sensor_ketinggian_air,
+        v.status_sensor
     );
 
-    // Jika sensor tidak valid, tampilkan 0.
+    const statusAir = ambilField(
+        air.status_air,
+        v.status_air
+    );
+
+    let water = ambilAngka(
+        ambilField(
+            air.tinggi_air_cm,
+            air.ketinggian_air_cm,
+            v.tinggi_air_cm,
+            v.ketinggian_air_cm
+        )
+    );
+
+    const distance = ambilAngka(
+        ambilField(
+            air.jarak_sensor_cm,
+            v.jarak_sensor_cm
+        )
+    );
+
+    const percentage = ambilAngka(
+        ambilField(
+            air.persentase,
+            v.persentase
+        )
+    );
+
+    // Jika sensor tidak valid, nilai air tidak dianggap sebagai pembacaan valid.
     if (
-        statusSensorAir === 'TIDAK_VALID' ||
-        statusAir === 'TIDAK_VALID'
+        String(statusSensorAir ?? '').toUpperCase() === 'TIDAK_VALID' ||
+        String(statusAir ?? '').toUpperCase() === 'TIDAK_VALID'
     ) {
-        water = 0;
+        water = null;
     }
 
     return {
-        // Waktu data diterima browser.
         at: Date.now() / 1000,
 
+        // Sensor ketinggian air.
         water,
-        distance: ambilAngka(air.jarak_sensor_cm),
-
-        adc: ambilAngka(keruh.nilai_adc),
-        teganganAdc: ambilAngka(keruh.tegangan_adc),
-        teganganSensor: ambilAngka(keruh.tegangan_sensor),
-
-        turb: ambilAngka(keruh.nilai_ntu ?? keruh.ntu),
-
-        lux: ambilAngka(cahaya.intensitas_cahaya),
-
+        distance,
+        percentage,
         statusAir,
         statusSensorAir,
-        statusSensorKeruh: keruh.status_sensor ?? null,
+
+        // Sensor kekeruhan.
+        adc: ambilAngka(
+            ambilField(keruh.nilai_adc, v.nilai_adc_kekeruhan)
+        ),
+
+        teganganAdc: ambilAngka(
+            ambilField(keruh.tegangan_adc, v.tegangan_adc_kekeruhan)
+        ),
+
+        teganganSensor: ambilAngka(
+            ambilField(keruh.tegangan_sensor, v.tegangan_sensor_kekeruhan)
+        ),
+
+        turb: ambilAngka(
+            ambilField(
+                keruh.nilai_ntu,
+                keruh.ntu,
+                v.nilai_ntu,
+                v.ntu
+            )
+        ),
+
+        statusSensorKeruh: ambilField(
+            keruh.status_sensor,
+            v.status_sensor_kekeruhan
+        ) ?? null,
+
+        // Sensor pencahayaan.
+        lux: ambilAngka(cahaya.intensitas_cahaya),
+
         statusCahaya: cahaya.status_cahaya ?? null,
         statusLampu: cahaya.status_lampu ?? null,
+        modeLampu: cahaya.mode_lampu ?? null,
+
+        // Koneksi perangkat.
+        statusKoneksi: pengaturan.status_koneksi ?? null,
 
         requestId: ambilAngka(v.request_id ?? air.request_id),
+
         image: null,
         yolo: null,
     };
 }
 
-// Membaca kontrol dan status LED dari struktur Firebase.
+// Membaca kontrol dan status aktual LED.
 function normalisasiKontrol(v) {
     const kontrol = v.kontrol ?? {};
     const cahaya = v.pencahayaan ?? {};
@@ -194,10 +255,13 @@ function normalisasiKontrol(v) {
         status: {
             led_on: normalisasiLed(statusAktualLed),
         },
+
+        command: perintahLed,
+        actual: cahaya.status_lampu ?? null,
     };
 }
 
-// Klasifikasi hanya dilakukan jika nilai numeriknya tersedia.
+// Klasifikasi data sensor.
 export function klasifikasi(r) {
     let air = null;
     let keruh = null;
@@ -213,8 +277,6 @@ export function klasifikasi(r) {
                     : 'Aman';
     }
 
-    // ADC tidak digunakan untuk klasifikasi kekeruhan.
-    // Klasifikasi kekeruhan menggunakan nilai NTU.
     if (r.turb !== null) {
         keruh =
             r.turb >= A.kekeruhan.tinggi
@@ -290,24 +352,64 @@ function tampilkanPembacaan(r) {
     teks('waktu', tanggalLengkap(r.at));
     teks('jam', tanggalLengkap(r.at).slice(-5));
 
-    teks('air', r.water !== null ? angka.format(r.water) : '0');
-    teks('keruh', r.adc !== null ? angka.format(r.adc) : '0');
-    teks('lux', r.lux !== null ? angka.format(r.lux) : '–');
-    teks('jarak-sensor', r.distance !== null ? angka.format(r.distance) : '–');
-    teks('tegangan-adc', r.teganganAdc !== null ? angka.format(r.teganganAdc) : '0');
-    teks('tegangan-sensor', r.teganganSensor !== null ? angka.format(r.teganganSensor) : '–');
+    // Data utama sensor air.
+    teks(
+        'air',
+        r.water !== null ? angka.format(r.water) : '–'
+    );
+
+    teks(
+        'jarak-sensor',
+        r.distance !== null ? angka.format(r.distance) : '–'
+    );
+
+    teks(
+        'persentase-air',
+        r.percentage !== null ? `${angka.format(r.percentage)}%` : '–'
+    );
 
     teks('status-air', r.statusAir ?? 'Belum tersedia');
     teks('status-sensor-air', r.statusSensorAir ?? 'Belum tersedia');
+
+    // Status keseluruhan menggunakan status aktual Firebase jika tersedia.
+    teks(
+        'status-teks',
+        r.statusAir ?? k.status
+    );
+
+    // Data kekeruhan.
+    teks('keruh', r.adc !== null ? angka.format(r.adc) : '–');
+
+    teks(
+        'tegangan-adc',
+        r.teganganAdc !== null ? angka.format(r.teganganAdc) : '–'
+    );
+
+    teks(
+        'tegangan-sensor',
+        r.teganganSensor !== null ? angka.format(r.teganganSensor) : '–'
+    );
+
     teks('status-sensor-keruh', r.statusSensorKeruh ?? 'Belum tersedia');
+
+    // Data pencahayaan.
+    teks(
+        'lux',
+        r.lux !== null ? angka.format(r.lux) : '–'
+    );
+
     teks('status-cahaya', r.statusCahaya ?? 'Belum tersedia');
     teks('status-lampu', r.statusLampu ?? 'Belum tersedia');
 
-    badge('level-air', k.air);
+    teks('cahaya', k.cahaya ?? 'Belum tersedia');
+
+    // Koneksi ESP32.
+    teks('status-perangkat', r.statusKoneksi ?? 'Belum tersedia');
+
+    badge('level-air', r.statusAir ?? k.air);
     badge('level-keruh', k.keruh);
 
     teks('level-keruh-teks', k.keruh ?? 'Belum dikalibrasi');
-    teks('cahaya', k.cahaya ?? 'Belum tersedia');
 
     tampilkanLed();
 
@@ -333,8 +435,8 @@ function tambahBaris(r, k) {
         tanggalJam(r.at),
         tanggalJam(Date.now() / 1000),
         'Otomatis',
-        r.water !== null ? `${angka.format(r.water)} cm` : '0 cm',
-        r.adc !== null ? `${angka.format(r.adc)} ADC` : '0 ADC',
+        r.water !== null ? `${angka.format(r.water)} cm` : '–',
+        r.adc !== null ? `${angka.format(r.adc)} ADC` : '–',
         k.sampah ?? 'Belum dianalisis',
         k.cahaya ?? 'Belum tersedia',
     ];
@@ -399,9 +501,7 @@ function hitungMundur() {
 function tampilkanLed() {
     const lampu = state.reading?.statusLampu;
 
-    const label = lampu
-        ? lampu
-        : 'Belum dilaporkan';
+    const label = lampu ?? 'Belum dilaporkan';
 
     teks('led', label);
 
@@ -451,14 +551,14 @@ async function sambung() {
         tampilkanBanner(
             state.connected
                 ? null
-                : 'Koneksi ke Firebase terputus. Mencoba tersambung kembali; data di layar mungkin belum terbaru.',
+                : 'Koneksi ke Firebase terputus. Data di layar mungkin belum terbaru.',
             true
         );
 
         emit('connection', state.connected);
     });
 
-    // Membaca struktur Firebase /RAIDAS.
+    // Memantau seluruh data RAIDAS.
     onValue(
         ref(db, 'RAIDAS'),
         (s) => {
@@ -468,30 +568,48 @@ async function sambung() {
                 return;
             }
 
-            // Data sensor.
+            // Normalisasi pembacaan sensor.
             state.reading = normalisasi(v);
 
-            // Data kontrol dan status LED.
+            // Normalisasi kontrol LED.
             const hasilLed = normalisasiKontrol(v);
 
             state.control = hasilLed.control;
             state.status = hasilLed.status;
 
-            // Perbarui tampilan sensor.
+            // Perbarui tampilan.
             tampilkanPembacaan(state.reading);
 
-            // Beritahu modul kontrol bahwa data berubah.
+            // Beritahu modul aplikasi.
             emit('reading', state.reading);
             emit('control', state.control);
             emit('status', state.status);
 
+            // Event untuk halaman kontrol LED.
+            window.dispatchEvent(
+                new CustomEvent('raidas:led', {
+                    detail: {
+                        mode: state.control.led_mode,
+                        perintah: hasilLed.command,
+                        status: hasilLed.actual,
+                    },
+                })
+            );
+
+            // Event untuk grafik realtime.
             window.dispatchEvent(
                 new CustomEvent('raidas:reading', {
                     detail: {
                         t: state.reading.at,
-                        air: state.reading.water ?? 0,
+                        air: state.reading.water,
+                        percentage: state.reading.percentage,
+                        distance: state.reading.distance,
+                        statusAir: state.reading.statusAir,
+                        statusSensorAir: state.reading.statusSensorAir,
                         adc: state.reading.adc,
                         turb: state.reading.turb,
+                        lux: state.reading.lux,
+                        statusLampu: state.reading.statusLampu,
                         requestId: state.reading.requestId,
                     },
                 })
@@ -507,7 +625,7 @@ async function sambung() {
         }
     );
 
-    // Memantau status penyelesaian perintah capture.
+    // Memantau penyelesaian perintah capture.
     if (cfg.deviceKey) {
         onValue(
             ref(db, `devices/${cfg.deviceKey}/commands/capture`),
@@ -531,15 +649,9 @@ async function sambung() {
             }
         );
     }
-
-    // Jangan mengosongkan state.control di sini.
-    // Data kontrol akan diisi oleh listener /RAIDAS.
 }
 
 export function mulai() {
-    // Pastikan angka ketinggian air minimal tampil 0 saat awal dimuat.
-    teks('air', '0');
-
     hitungMundur();
 
     setInterval(hitungMundur, 30000);
