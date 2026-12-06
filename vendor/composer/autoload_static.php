@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitcda2add6397422fb1a2eb5b9207f1575
+class ComposerStaticInit3f6fc51b8c07a7d9cbe10cfadad7ef1d
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -720,10 +720,16 @@ class ComposerStaticInitcda2add6397422fb1a2eb5b9207f1575
         'AllowDynamicProperties' => __DIR__ . '/..' . '/symfony/polyfill-php82/Resources/stubs/AllowDynamicProperties.php',
         'App\\Console\\Commands\\BuatOperator' => __DIR__ . '/../..' . '/app/Console/Commands/BuatOperator.php',
         'App\\Console\\Commands\\SinkronFirebase' => __DIR__ . '/../..' . '/app/Console/Commands/SinkronFirebase.php',
+        'App\\Http\\Controllers\\AmbilDataController' => __DIR__ . '/../..' . '/app/Http/Controllers/AmbilDataController.php',
+        'App\\Http\\Controllers\\Api\\DashboardController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/DashboardController.php',
+        'App\\Http\\Controllers\\Api\\DeviceTokenController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/DeviceTokenController.php',
+        'App\\Http\\Controllers\\Api\\HasilKlasifikasiController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/HasilKlasifikasiController.php',
+        'App\\Http\\Controllers\\Api\\RiwayatController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/RiwayatController.php',
         'App\\Http\\Controllers\\AuthController' => __DIR__ . '/../..' . '/app/Http/Controllers/AuthController.php',
         'App\\Http\\Controllers\\Controller' => __DIR__ . '/../..' . '/app/Http/Controllers/Controller.php',
         'App\\Http\\Controllers\\HalamanController' => __DIR__ . '/../..' . '/app/Http/Controllers/HalamanController.php',
         'App\\Http\\Controllers\\KontrolController' => __DIR__ . '/../..' . '/app/Http/Controllers/KontrolController.php',
+        'App\\Http\\Middleware\\VerifyFirebaseToken' => __DIR__ . '/../..' . '/app/Http/Middleware/VerifyFirebaseToken.php',
         'App\\Models\\DataSensor' => __DIR__ . '/../..' . '/app/Models/DataSensor.php',
         'App\\Models\\DeviceToken' => __DIR__ . '/../..' . '/app/Models/DeviceToken.php',
         'App\\Models\\Gambar' => __DIR__ . '/../..' . '/app/Models/Gambar.php',
@@ -9378,9 +9384,9 @@ class ComposerStaticInitcda2add6397422fb1a2eb5b9207f1575
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitcda2add6397422fb1a2eb5b9207f1575::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitcda2add6397422fb1a2eb5b9207f1575::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitcda2add6397422fb1a2eb5b9207f1575::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit3f6fc51b8c07a7d9cbe10cfadad7ef1d::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit3f6fc51b8c07a7d9cbe10cfadad7ef1d::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit3f6fc51b8c07a7d9cbe10cfadad7ef1d::$classMap;
 
         }, null, ClassLoader::class);
     }

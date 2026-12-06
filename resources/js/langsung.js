@@ -1,9 +1,11 @@
+
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithCustomToken } from 'firebase/auth';
 import { getDatabase, onValue, ref } from 'firebase/database';
 import { $, $$, tampilkanBanner } from './umum.js';
 
 const cfg = window.RAIDAS || {};
+
 const A = cfg.ambang || {
     air: { aman: 10, netral: 20, bahaya: 30 },
     kekeruhan: { rendah: 25, sedang: 50, tinggi: 100 },
@@ -39,6 +41,24 @@ const validAngka = (nilai) =>
 
 const ambilAngka = (nilai) =>
     validAngka(nilai) ? Number(nilai) : null;
+
+// Normalisasi status LED dari Firebase menjadi boolean.
+function normalisasiLed(nilai) {
+    if (typeof nilai === 'boolean') {
+        return nilai;
+    }
+
+    const hasil = String(nilai ?? '').trim().toUpperCase();
+
+    return ['ON', 'NYALA', 'MENYALA', 'TRUE', '1'].includes(hasil);
+}
+
+// Normalisasi mode LED.
+function normalisasiModeLed(nilai) {
+    const hasil = String(nilai ?? '').trim().toLowerCase();
+
+    return hasil === 'manual' ? 'manual' : 'otomatis';
+}
 
 function bagian(detik, opsi) {
     const hasil = {};
@@ -115,9 +135,11 @@ function normalisasi(v) {
     const statusSensorAir = air.status_sensor ?? null;
     const statusAir = air.status_air ?? null;
 
-    let water = ambilAngka(air.ketinggian_air_cm ?? air.tinggi_air_cm);
+    let water = ambilAngka(
+        air.ketinggian_air_cm ?? air.tinggi_air_cm
+    );
 
-    // Jika sensor tidak valid, set ke 0 agar angka ketinggian air tetap tampil.
+    // Jika sensor tidak valid, tampilkan 0.
     if (
         statusSensorAir === 'TIDAK_VALID' ||
         statusAir === 'TIDAK_VALID'
@@ -126,8 +148,7 @@ function normalisasi(v) {
     }
 
     return {
-        // Firebase belum mengirim timestamp pengukuran.
-        // Ini adalah waktu data diterima browser.
+        // Waktu data diterima browser.
         at: Date.now() / 1000,
 
         water,
@@ -153,6 +174,29 @@ function normalisasi(v) {
     };
 }
 
+// Membaca kontrol dan status LED dari struktur Firebase.
+function normalisasiKontrol(v) {
+    const kontrol = v.kontrol ?? {};
+    const cahaya = v.pencahayaan ?? {};
+
+    const perintahLed = kontrol.led ?? null;
+    const statusAktualLed = cahaya.status_lampu ?? perintahLed;
+
+    return {
+        control: {
+            led_mode: normalisasiModeLed(
+                kontrol.mode_led ?? cahaya.mode_lampu
+            ),
+
+            led_on: normalisasiLed(perintahLed),
+        },
+
+        status: {
+            led_on: normalisasiLed(statusAktualLed),
+        },
+    };
+}
+
 // Klasifikasi hanya dilakukan jika nilai numeriknya tersedia.
 export function klasifikasi(r) {
     let air = null;
@@ -169,8 +213,8 @@ export function klasifikasi(r) {
                     : 'Aman';
     }
 
-    // ADC belum dikalibrasi menjadi NTU.
-    // Karena itu, ADC tidak digunakan untuk klasifikasi kekeruhan.
+    // ADC tidak digunakan untuk klasifikasi kekeruhan.
+    // Klasifikasi kekeruhan menggunakan nilai NTU.
     if (r.turb !== null) {
         keruh =
             r.turb >= A.kekeruhan.tinggi
@@ -243,14 +287,9 @@ function tampilkanPembacaan(r) {
         el.hidden = true;
     });
 
-    // Status keseluruhan, level sampah, objek, confidence, dan deteksi
-    // sengaja TIDAK diubah di sini. Nilainya berasal dari hasil CNN di
-    // database (dirender server), sedangkan Firebase hanya berisi data sensor.
-
     teks('waktu', tanggalLengkap(r.at));
     teks('jam', tanggalLengkap(r.at).slice(-5));
 
-    // Angka ketinggian air selalu tampil (0 jika nilai belum ada).
     teks('air', r.water !== null ? angka.format(r.water) : '0');
     teks('keruh', r.adc !== null ? angka.format(r.adc) : '0');
     teks('lux', r.lux !== null ? angka.format(r.lux) : '–');
@@ -266,6 +305,7 @@ function tampilkanPembacaan(r) {
 
     badge('level-air', k.air);
     badge('level-keruh', k.keruh);
+
     teks('level-keruh-teks', k.keruh ?? 'Belum dikalibrasi');
     teks('cahaya', k.cahaya ?? 'Belum tersedia');
 
@@ -418,7 +458,7 @@ async function sambung() {
         emit('connection', state.connected);
     });
 
-    // Membaca struktur Firebase yang sebenarnya: /RAIDAS.
+    // Membaca struktur Firebase /RAIDAS.
     onValue(
         ref(db, 'RAIDAS'),
         (s) => {
@@ -428,11 +468,22 @@ async function sambung() {
                 return;
             }
 
+            // Data sensor.
             state.reading = normalisasi(v);
 
+            // Data kontrol dan status LED.
+            const hasilLed = normalisasiKontrol(v);
+
+            state.control = hasilLed.control;
+            state.status = hasilLed.status;
+
+            // Perbarui tampilan sensor.
             tampilkanPembacaan(state.reading);
 
+            // Beritahu modul kontrol bahwa data berubah.
             emit('reading', state.reading);
+            emit('control', state.control);
+            emit('status', state.status);
 
             window.dispatchEvent(
                 new CustomEvent('raidas:reading', {
@@ -456,28 +507,33 @@ async function sambung() {
         }
     );
 
-    // Memantau status penyelesaian perintah capture jika tersedia di Firebase.
+    // Memantau status penyelesaian perintah capture.
     if (cfg.deviceKey) {
         onValue(
             ref(db, `devices/${cfg.deviceKey}/commands/capture`),
             (snap) => {
                 const cap = snap.val();
+
                 if (!cap || typeof cap !== 'object') return;
-                if (cap.status === 'done' || cap.status === 'selesai' || cap.completed_at) {
-                    emit('capture-done', { requestId: cap.request_id ?? null });
+
+                if (
+                    cap.status === 'done' ||
+                    cap.status === 'selesai' ||
+                    cap.completed_at
+                ) {
+                    emit('capture-done', {
+                        requestId: cap.request_id ?? null,
+                    });
                 }
             },
             () => {
-                /* abaikan jika aturan baca node capture belum dibuka */
+                // Abaikan jika aturan baca node capture belum dibuka.
             }
         );
     }
 
-    state.control = null;
-    state.settings = null;
-
-    emit('control', state.control);
-    emit('settings', state.settings);
+    // Jangan mengosongkan state.control di sini.
+    // Data kontrol akan diisi oleh listener /RAIDAS.
 }
 
 export function mulai() {

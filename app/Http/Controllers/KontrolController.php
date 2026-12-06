@@ -39,13 +39,10 @@ class KontrolController extends Controller
             );
         }
 
-        // Batalkan permintaan lama yang masih menunggu.
         PermintaanGambar::where('id_perangkat', $perangkat->id_perangkat)
             ->where('status_permintaan', 'menunggu')
             ->update(['status_permintaan' => 'dibatalkan']);
 
-        // Mobile menggunakan Firebase Authentication.
-        // Website tetap menggunakan autentikasi sesi Laravel.
         $idOperator = $request->attributes->has('firebase_user')
             ? null
             : Auth::id();
@@ -83,28 +80,52 @@ class KontrolController extends Controller
         ], 201);
     }
 
+    /**
+     * Kontrol LED sesuai struktur firmware ESP32:
+     * /RAIDAS/kontrol/mode_led
+     * /RAIDAS/kontrol/led
+     */
     public function led(Request $request): JsonResponse
     {
         $data = $request->validate([
             'mode' => ['required', 'in:otomatis,manual'],
+            'led' => ['sometimes', 'in:ON,OFF'],
+            'state' => ['sometimes', 'boolean'],
             'on' => ['sometimes', 'boolean'],
         ]);
 
         $kontrol = [
-            'led_mode' => $data['mode'],
+            'mode_led' => $data['mode'],
         ];
 
-        if ($data['mode'] === 'otomatis') {
-            $kontrol['led_on'] = false;
-        } elseif (array_key_exists('on', $data)) {
-            $kontrol['led_on'] = (bool) $data['on'];
+        // Pada mode otomatis, ESP32 menentukan LED berdasarkan sensor cahaya.
+        // Jangan memaksakan status ON/OFF dari website.
+        if ($data['mode'] === 'manual') {
+            if (array_key_exists('led', $data)) {
+                $kontrol['led'] = $data['led'];
+            } elseif (array_key_exists('state', $data)) {
+                $kontrol['led'] = $data['state'] ? 'ON' : 'OFF';
+            } elseif (array_key_exists('on', $data)) {
+                $kontrol['led'] = $data['on'] ? 'ON' : 'OFF';
+            }
         }
 
-        return $this->tulis(
-            'control',
-            $kontrol,
-            'Perintah LED gagal dikirim ke Firebase.'
-        );
+        try {
+            $this->firebase->update('RAIDAS/kontrol', $kontrol);
+        } catch (Throwable $e) {
+            report($e);
+
+            return $this->gagal(
+                'Perintah LED gagal dikirim ke Firebase.',
+                502
+            );
+        }
+
+        return response()->json([
+            'ok' => true,
+            'mode' => $data['mode'],
+            'led' => $kontrol['led'] ?? null,
+        ]);
     }
 
     public function interval(Request $request): JsonResponse

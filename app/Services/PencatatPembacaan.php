@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services;
 
 use App\Models\DataSensor;
@@ -98,14 +99,19 @@ class PencatatPembacaan
             return null;
         }
 
+        // Sensor ketinggian air.
+        // Mendukung nama field firmware dan nama field lama.
         $air = $this->angka(
-            $airData['ketinggian_air_cm'] ?? null
+            $airData['tinggi_air_cm']
+                ?? $airData['ketinggian_air_cm']
+                ?? null
         );
 
         $jarak = $this->angka(
             $airData['jarak_sensor_cm'] ?? null
         );
 
+        // Sensor turbidity.
         $adc = $this->angka(
             $keruhData['nilai_adc'] ?? null
         );
@@ -118,16 +124,28 @@ class PencatatPembacaan
             $keruhData['tegangan_sensor'] ?? null
         );
 
+        // Nilai NTU berasal dari objek kekeruhan_air.
+        // Mendukung juga payload versi sebelumnya.
+        $ntu = $this->angka(
+            $keruhData['nilai_ntu']
+                ?? $keruhData['ntu']
+                ?? $data['turbidity_ntu']
+                ?? null
+        );
+
+        // Sensor pencahayaan.
         $lux = $this->angka(
             $cahayaData['intensitas_cahaya'] ?? null
         );
 
+        // Jangan membuat pemantauan jika tidak ada data numerik.
         if (
             $air === null &&
             $jarak === null &&
             $adc === null &&
             $teganganAdc === null &&
             $teganganSensor === null &&
+            $ntu === null &&
             $lux === null
         ) {
             return null;
@@ -144,6 +162,7 @@ class PencatatPembacaan
             $adc,
             $teganganAdc,
             $teganganSensor,
+            $ntu,
             $lux
         ) {
             $waktu = Carbon::now(config('app.timezone'));
@@ -155,7 +174,9 @@ class PencatatPembacaan
             $pemantauan = Pemantauan::create([
                 'waktu_pemantauan' => $waktu,
                 'waktu_diterima' => $waktu,
-                'jenis_pemantauan' => $permintaan ? 'Langsung' : 'Otomatis',
+                'jenis_pemantauan' => $permintaan
+                    ? 'Langsung'
+                    : 'Otomatis',
                 'id_perangkat' => $perangkat->id_perangkat,
                 'id_permintaan' => $permintaan?->id_permintaan,
             ]);
@@ -164,24 +185,38 @@ class PencatatPembacaan
                 'status_permintaan' => 'selesai',
             ]);
 
+            // Menyimpan seluruh nilai sensor ke PostgreSQL.
             DataSensor::create([
                 'ketinggian_air' => $air,
-                'tingkat_kekeruhan' => null,
+                'tingkat_kekeruhan' => $ntu,
                 'pencahayaan' => $lux,
 
                 'jarak_sensor_cm' => $jarak,
+
                 'nilai_adc_kekeruhan' => $adc !== null
-                    ? (int) $adc
+                    ? (int) round($adc)
                     : null,
+
                 'tegangan_adc_kekeruhan' => $teganganAdc,
                 'tegangan_sensor_kekeruhan' => $teganganSensor,
 
                 'status_air' => $airData['status_air'] ?? null,
-                'status_sensor_ketinggian_air' => $airData['status_sensor'] ?? null,
-                'status_sensor_kekeruhan' => $keruhData['status_sensor'] ?? null,
-                'status_cahaya' => $cahayaData['status_cahaya'] ?? null,
-                'status_lampu' => $cahayaData['status_lampu'] ?? null,
 
+                'status_sensor_ketinggian_air' =>
+                    $airData['status_sensor'] ?? null,
+
+                'status_sensor_kekeruhan' =>
+                    $keruhData['status_sensor'] ?? null,
+
+                'status_cahaya' =>
+                    $cahayaData['status_cahaya'] ?? null,
+
+                'status_lampu' =>
+                    $cahayaData['status_lampu'] ?? null,
+
+                // Menyimpan payload asli agar status_kekeruhan,
+                // status_kalibrasi, dan seluruh field Firebase
+                // tetap dapat ditelusuri.
                 'data_firebase' => json_encode(
                     $data,
                     JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
@@ -190,7 +225,7 @@ class PencatatPembacaan
                 'id_pemantauan' => $pemantauan->id_pemantauan,
             ]);
 
-            // Penyimpanan gambar dan hasil YOLO.
+            // Penyimpanan gambar dan hasil CNN.
             $penumpukan = null;
 
             $path = isset($data['image']) && is_string($data['image'])
@@ -201,7 +236,7 @@ class PencatatPembacaan
                 $gambar = Gambar::create([
                     'waktu_pengambilan' => $waktu,
                     'path_gambar' => $path,
-                    'sumber_pengambilan' => 'Kamera OV2640',
+                    'sumber_pengambilan' => 'Kamera OV3660',
                     'id_pemantauan' => $pemantauan->id_pemantauan,
                 ]);
 
@@ -214,36 +249,36 @@ class PencatatPembacaan
                 ) {
                     $penumpukan = PenumpukanSampah::create([
                         'jumlah_objek' => (int) ($yolo['objects'] ?? 0),
+
                         'tingkat_penumpukan' => Klasifikasi::sampah(
                             (float) $yolo['coverage_pct']
                         ),
-                        'hasil_deteksi' => (string) ($yolo['detections'] ?? ''),
+
+                        'hasil_deteksi' => (string) (
+                            $yolo['detections'] ?? ''
+                        ),
+
                         'confidence' => isset($yolo['confidence'])
                             ? (float) $yolo['confidence']
                             : null,
+
                         'id_gambar' => $gambar->id_gambar,
                     ]);
                 }
             }
 
-            // Klasifikasi hanya jika data air dan NTU tersedia.
-            if (
-                $air !== null &&
-                isset($data['turbidity_ntu']) &&
-                is_numeric($data['turbidity_ntu'])
-            ) {
-                $keruh = (float) $data['turbidity_ntu'];
-
+            // Klasifikasi kondisi menggunakan data air dan NTU.
+            if ($air !== null && $ntu !== null) {
                 $status = Klasifikasi::keseluruhan(
                     Klasifikasi::air($air),
-                    Klasifikasi::kekeruhan($keruh),
+                    Klasifikasi::kekeruhan($ntu),
                     $penumpukan?->tingkat_penumpukan
                 );
 
                 $keterangan = $this->keterangan(
                     $status,
                     $air,
-                    $keruh,
+                    $ntu,
                     $penumpukan?->tingkat_penumpukan
                 );
             } else {
@@ -264,9 +299,17 @@ class PencatatPembacaan
                 'id_penumpukan' => $penumpukan?->id_penumpukan,
             ]);
 
-            $ledMenyala = strtoupper(
-                (string) ($cahayaData['status_lampu'] ?? '')
-            ) === 'MENYALA';
+            // Firmware menggunakan ON/OFF.
+            // Tetap mendukung format MENYALA/MATI.
+            $statusLampu = strtoupper(
+                trim((string) ($cahayaData['status_lampu'] ?? ''))
+            );
+
+            $ledMenyala = in_array(
+                $statusLampu,
+                ['ON', 'MENYALA'],
+                true
+            );
 
             $this->perbaruiStatusPerangkat(
                 (bool) $path,
@@ -301,11 +344,19 @@ class PencatatPembacaan
         }
     }
 
+    /**
+     * Mengubah nilai menjadi angka.
+     */
     private function angka(mixed $nilai): ?float
     {
-        return is_numeric($nilai) ? (float) $nilai : null;
+        return is_numeric($nilai)
+            ? (float) $nilai
+            : null;
     }
 
+    /**
+     * Memperbarui status perangkat IoT.
+     */
     private function perbaruiStatusPerangkat(
         bool $adaGambar,
         bool $ledMenyala
@@ -322,14 +373,21 @@ class PencatatPembacaan
         }
 
         PerangkatIot::whereIn('jenis_perangkat', $aktif)
-            ->update(['status_perangkat' => 'Aktif']);
+            ->update([
+                'status_perangkat' => 'Aktif',
+            ]);
 
         PerangkatIot::where('jenis_perangkat', 'lampu')
             ->update([
-                'status_perangkat' => $ledMenyala ? 'Menyala' : 'Siaga',
+                'status_perangkat' => $ledMenyala
+                    ? 'Menyala'
+                    : 'Siaga',
             ]);
     }
 
+    /**
+     * Membuat keterangan kondisi.
+     */
     private function keterangan(
         string $status,
         float $air,
@@ -340,12 +398,20 @@ class PencatatPembacaan
             return 'Kondisi saluran normal.';
         }
 
-        return 'Ketinggian air ' . Klasifikasi::angka($air) . ' cm, kekeruhan '
-            . Klasifikasi::angka($keruh) . ' NTU'
-            . ($sampah ? ', sampah ' . strtolower($sampah) : '')
+        return 'Ketinggian air '
+            . Klasifikasi::angka($air)
+            . ' cm, kekeruhan '
+            . Klasifikasi::angka($keruh)
+            . ' NTU'
+            . ($sampah
+                ? ', sampah ' . strtolower($sampah)
+                : '')
             . '.';
     }
 
+    /**
+     * Membuat keterangan ketika data belum lengkap.
+     */
     private function keteranganFirebase(
         array $air,
         array $keruh,
@@ -358,22 +424,39 @@ class PencatatPembacaan
         }
 
         if (isset($air['status_sensor'])) {
-            $bagian[] = 'Sensor ketinggian: ' . $air['status_sensor'];
+            $bagian[] = 'Sensor ketinggian: '
+                . $air['status_sensor'];
         }
 
         if (isset($keruh['status_sensor'])) {
-            $bagian[] = 'Sensor kekeruhan: ' . $keruh['status_sensor'];
+            $bagian[] = 'Sensor kekeruhan: '
+                . $keruh['status_sensor'];
+        }
+
+        if (isset($keruh['status_kekeruhan'])) {
+            $bagian[] = 'Kondisi kekeruhan: '
+                . $keruh['status_kekeruhan'];
+        }
+
+        if (isset($keruh['status_kalibrasi'])) {
+            $bagian[] = 'Kalibrasi: '
+                . $keruh['status_kalibrasi'];
         }
 
         if (isset($cahaya['status_cahaya'])) {
-            $bagian[] = 'Pencahayaan: ' . $cahaya['status_cahaya'];
+            $bagian[] = 'Pencahayaan: '
+                . $cahaya['status_cahaya'];
         }
 
         return $bagian
-            ? implode('. ', $bagian) . '. Menunggu data sensor valid untuk klasifikasi.'
+            ? implode('. ', $bagian)
+                . '. Menunggu data sensor valid untuk klasifikasi.'
             : 'Data sensor belum lengkap untuk menentukan kondisi drainase.';
     }
 
+    /**
+     * Menyimpan gambar.
+     */
     private function simpanGambar(
         string $gambar,
         Carbon $waktu
@@ -383,7 +466,11 @@ class PencatatPembacaan
         }
 
         $biner = base64_decode(
-            preg_replace('#^data:image/\w+;base64,#', '', $gambar),
+            preg_replace(
+                '#^data:image/\w+;base64,#',
+                '',
+                $gambar
+            ),
             true
         );
 
@@ -391,7 +478,9 @@ class PencatatPembacaan
             return null;
         }
 
-        $path = 'captures/' . $waktu->format('Y/m/d/His') . '.jpg';
+        $path = 'captures/'
+            . $waktu->format('Y/m/d/His')
+            . '.jpg';
 
         Storage::disk('public')->put($path, $biner);
 
