@@ -11,6 +11,8 @@ from pydantic import BaseModel
 
 from app.services.camera_scheduler import (
     ALLOWED_INTERVALS,
+    DEFAULT_INTERVAL,
+    CAMERA_JOB_ID,
     camera_scheduler,
     start_camera_scheduler,
     stop_camera_scheduler,
@@ -43,26 +45,32 @@ IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # ==========================================
-# 3. MODEL REQUEST PENGATURAN INTERVAL
+# 3. MODEL REQUEST INTERVAL
 # ==========================================
 
 class CameraIntervalRequest(BaseModel):
-    interval_minutes: int
+
+    # Format baru: satuan detik
+    interval_seconds: int | None = None
+
+    # Format lama: satuan menit
+    interval_minutes: int | None = None
 
 
 # ==========================================
-# 4. PENGAMBILAN, PENYIMPANAN, DAN
-#    PENGIRIMAN GAMBAR KE CNN
+# 4. FUNGSI PENGAMBILAN GAMBAR
 # ==========================================
 
 async def capture_image():
 
     try:
+
         # --------------------------------------
         # A. Ambil gambar dari ESP32
         # --------------------------------------
 
         async with httpx.AsyncClient(timeout=30.0) as client:
+
             response = await client.get(
                 f"{ESP32_CAMERA_URL}/capture"
             )
@@ -72,17 +80,18 @@ async def capture_image():
         image_data = response.content
 
         # --------------------------------------
-        # B. Validasi format JPEG
+        # B. Validasi JPEG
         # --------------------------------------
 
         if not image_data.startswith(b"\xff\xd8\xff"):
+
             raise HTTPException(
                 status_code=502,
                 detail="Respons ESP32 bukan gambar JPEG yang valid"
             )
 
         # --------------------------------------
-        # C. Buat nama file unik
+        # C. Nama file unik
         # --------------------------------------
 
         timestamp = datetime.now().strftime(
@@ -92,23 +101,26 @@ async def capture_image():
         filename = f"raidas_{timestamp}.jpg"
 
         # --------------------------------------
-        # D. Simpan gambar secara lokal
+        # D. Simpan gambar
         # --------------------------------------
 
         image_path = IMAGE_DIR / filename
 
         image_path.write_bytes(image_data)
 
-        print(f"Gambar berhasil disimpan: {filename}")
+        print(
+            f"[CAMERA] Gambar berhasil disimpan: {filename}"
+        )
 
         # --------------------------------------
-        # E. Kirim gambar ke backend CNN
+        # E. Kirim gambar ke CNN
         # --------------------------------------
 
         cnn_result = None
         cnn_error = None
 
         try:
+
             async with httpx.AsyncClient(timeout=60.0) as client:
 
                 cnn_response = await client.post(
@@ -131,22 +143,27 @@ async def capture_image():
 
             cnn_result = cnn_response.json()
 
-            print("Gambar berhasil dikirim ke CNN")
-            print("Hasil prediksi CNN:", cnn_result)
+            print("[CNN] Gambar berhasil dikirim")
+            print("[CNN] Hasil prediksi:", cnn_result)
 
         except (httpx.HTTPError, ValueError) as error:
 
             cnn_error = str(error)
 
-            print("Gagal mengirim gambar ke CNN:", cnn_error)
+            print(
+                "[CNN] Gagal mengirim gambar:",
+                cnn_error
+            )
 
         # --------------------------------------
-        # F. Kembalikan informasi pengambilan
+        # F. Hasil pengambilan
         # --------------------------------------
 
         return {
             "status": "success",
             "message": "Gambar berhasil diambil dan disimpan",
+
+            "device_id": CNN_DEVICE_ID,
 
             "filename": filename,
             "storage_path": str(image_path),
@@ -155,7 +172,8 @@ async def capture_image():
             "size_bytes": len(image_data),
 
             "cnn_status": (
-                "success" if cnn_result is not None
+                "success"
+                if cnn_result is not None
                 else "failed"
             ),
 
@@ -164,7 +182,7 @@ async def capture_image():
         }
 
     # ------------------------------------------
-    # Penanganan error pengambilan ESP32
+    # Penanganan error ESP32
     # ------------------------------------------
 
     except httpx.RequestError as error:
@@ -175,7 +193,7 @@ async def capture_image():
         )
 
     # ------------------------------------------
-    # Penanganan error penyimpanan lokal
+    # Penanganan error penyimpanan
     # ------------------------------------------
 
     except OSError as error:
@@ -195,14 +213,17 @@ async def lifespan(app: FastAPI):
 
     start_camera_scheduler(capture_image)
 
-    print("RAIDAS Camera Scheduler aktif")
-    print("Pengambilan gambar otomatis setiap 1 jam")
+    print("======================================")
+    print(" RAIDAS CAMERA SCHEDULER AKTIF")
+    print("======================================")
+    print("Interval default: 1 jam")
+    print("Pilihan: 5 detik, 30 menit, 1 jam, 2 jam")
+    print("Zona waktu: Asia/Makassar")
+    print("======================================")
 
     yield
 
     stop_camera_scheduler()
-
-    print("RAIDAS Camera Scheduler dihentikan")
 
 
 # ==========================================
@@ -212,7 +233,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="RAIDAS API",
     description="Backend IoT untuk sistem pemantauan drainase RAIDAS",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan
 )
 
@@ -226,12 +247,12 @@ async def root():
 
     return {
         "message": "RAIDAS API is running",
-        "version": "1.0.0"
+        "version": "1.1.0"
     }
 
 
 # ==========================================
-# 8. PEMERIKSAAN KESEHATAN BACKEND
+# 8. HEALTH CHECK
 # ==========================================
 
 @app.get("/health")
@@ -244,52 +265,124 @@ async def health_check():
 
 
 # ==========================================
-# 9. PENGATURAN INTERVAL KAMERA
+# 9. INFORMASI PILIHAN INTERVAL
+# ==========================================
+
+def get_available_intervals():
+
+    return [
+        {
+            "seconds": seconds,
+            "minutes": (
+                seconds // 60
+                if seconds >= 60
+                else None
+            ),
+            "label": label
+        }
+        for seconds, label in ALLOWED_INTERVALS.items()
+    ]
+
+
+# ==========================================
+# 10. GET PENGATURAN INTERVAL
 # ==========================================
 
 @app.get("/camera/interval")
 async def get_camera_interval():
 
     job = camera_scheduler.get_job(
-        "raidas_camera_auto_capture"
+        CAMERA_JOB_ID
     )
 
     if job is None:
+
         raise HTTPException(
             status_code=503,
             detail="Scheduler kamera belum aktif"
         )
 
-    current_interval = int(
-        job.trigger.interval.total_seconds() / 60
+    current_seconds = int(
+        job.trigger.interval.total_seconds()
     )
 
     return {
         "status": "success",
-        "interval_minutes": current_interval,
-        "interval_label": ALLOWED_INTERVALS[current_interval],
-        "available_intervals": [
-            {
-                "minutes": minutes,
-                "label": label
-            }
-            for minutes, label in ALLOWED_INTERVALS.items()
-        ]
+
+        "interval_seconds": current_seconds,
+
+        "interval_minutes": (
+            current_seconds // 60
+            if current_seconds >= 60
+            else None
+        ),
+
+        "interval_label": ALLOWED_INTERVALS.get(
+            current_seconds,
+            "Interval tidak dikenal"
+        ),
+
+        "available_intervals": get_available_intervals()
     }
 
+
+# ==========================================
+# 11. PUT PENGATURAN INTERVAL
+# ==========================================
 
 @app.put("/camera/interval")
 async def change_camera_interval(
     request: CameraIntervalRequest
 ):
 
+    # --------------------------------------
+    # A. Pastikan hanya satu format dikirim
+    # --------------------------------------
+
+    if (
+        request.interval_seconds is not None
+        and request.interval_minutes is not None
+    ):
+
+        raise HTTPException(
+            status_code=400,
+            detail="Gunakan interval_seconds atau interval_minutes, bukan keduanya."
+        )
+
+    if (
+        request.interval_seconds is None
+        and request.interval_minutes is None
+    ):
+
+        raise HTTPException(
+            status_code=400,
+            detail="Interval pengambilan gambar wajib diisi."
+        )
+
+    # --------------------------------------
+    # B. Konversi ke detik
+    # --------------------------------------
+
+    if request.interval_seconds is not None:
+
+        interval_seconds = request.interval_seconds
+
+    else:
+
+        interval_seconds = request.interval_minutes * 60
+
+    # --------------------------------------
+    # C. Perbarui scheduler
+    # --------------------------------------
+
     try:
+
         result = update_camera_interval(
-            request.interval_minutes
+            interval_seconds
         )
 
         print(
-            "Interval kamera diperbarui:",
+            "[API] Interval kamera diperbarui:",
             result["interval_label"]
         )
 
@@ -315,16 +408,21 @@ async def change_camera_interval(
 
 
 # ==========================================
-# 10. PENGUJIAN KONEKSI KAMERA ESP32
+# 12. PENGUJIAN KONEKSI ESP32
 # ==========================================
 
 @app.get("/camera/test")
 async def test_camera():
 
     try:
+
         async with httpx.AsyncClient(timeout=10.0) as client:
 
-            response = await client.get(ESP32_CAMERA_URL)
+            response = await client.get(
+                ESP32_CAMERA_URL
+            )
+
+        response.raise_for_status()
 
         return {
             "status": "connected",
@@ -341,7 +439,7 @@ async def test_camera():
 
 
 # ==========================================
-# 11. ENDPOINT PENGAMBILAN GAMBAR MANUAL
+# 13. PENGAMBILAN GAMBAR MANUAL
 # ==========================================
 
 @app.get("/camera/capture")
@@ -351,7 +449,7 @@ async def manual_capture_image():
 
 
 # ==========================================
-# 12. MENAMPILKAN GAMBAR YANG TERSIMPAN
+# 14. MENAMPILKAN GAMBAR TERSIMPAN
 # ==========================================
 
 @app.get("/camera/images/{filename}")

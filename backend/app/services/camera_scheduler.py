@@ -4,62 +4,97 @@ from apscheduler.triggers.interval import IntervalTrigger
 from zoneinfo import ZoneInfo
 
 
-# Zona waktu Indonesia Tengah (WITA)
+# ==========================================
+# 1. KONFIGURASI WAKTU
+# ==========================================
+
 TIMEZONE = ZoneInfo("Asia/Makassar")
 
-# Pilihan interval pengambilan gambar (dalam menit)
+# Semua interval menggunakan satuan detik
 ALLOWED_INTERVALS = {
-    30: "30 menit",
-    60: "1 jam",
-    120: "2 jam",
+    5: "5 detik (Simulasi)",
+    1800: "30 menit",
+    3600: "1 jam",
+    7200: "2 jam",
 }
 
 # Interval default: 1 jam
-DEFAULT_INTERVAL = 60
+DEFAULT_INTERVAL = 3600
 
-# Inisialisasi scheduler
+# ID job scheduler
+CAMERA_JOB_ID = "raidas_camera_auto_capture"
+
+
+# ==========================================
+# 2. INISIALISASI SCHEDULER
+# ==========================================
+
 camera_scheduler = AsyncIOScheduler(
     timezone=TIMEZONE
 )
 
 
+# ==========================================
+# 3. MEMULAI SCHEDULER
+# ==========================================
+
 def start_camera_scheduler(capture_function):
     """
-    Memulai pengambilan gambar otomatis.
-    Interval awal menggunakan DEFAULT_INTERVAL.
+    Memulai scheduler pengambilan gambar otomatis.
+    Interval awal adalah 1 jam.
     """
+
+    if camera_scheduler.running:
+        return
 
     camera_scheduler.add_job(
         capture_function,
         trigger=IntervalTrigger(
-            minutes=DEFAULT_INTERVAL,
+            seconds=DEFAULT_INTERVAL,
             timezone=TIMEZONE
         ),
-        id="raidas_camera_auto_capture",
+        id=CAMERA_JOB_ID,
         name="Pengambilan gambar otomatis RAIDAS",
         replace_existing=True,
         max_instances=1,
-        coalesce=True
+        coalesce=True,
+        misfire_grace_time=30
     )
 
-    if not camera_scheduler.running:
-        camera_scheduler.start()
+    camera_scheduler.start()
+
+    print(
+        "[SCHEDULER] Aktif. Interval awal:",
+        ALLOWED_INTERVALS[DEFAULT_INTERVAL]
+    )
 
 
-def update_camera_interval(interval_minutes):
+# ==========================================
+# 4. MENGUBAH INTERVAL
+# ==========================================
+
+def update_camera_interval(interval_seconds):
     """
-    Mengubah interval pengambilan gambar otomatis.
-    Hanya menerima 30, 60, atau 120 menit.
+    Mengubah interval pengambilan gambar.
+
+    Pilihan:
+    5 detik
+    30 menit
+    1 jam
+    2 jam
     """
 
-    if interval_minutes not in ALLOWED_INTERVALS:
+    if interval_seconds not in ALLOWED_INTERVALS:
         raise ValueError(
-            "Interval harus 30, 60, atau 120 menit."
+            "Interval harus 5 detik, 30 menit, 1 jam, atau 2 jam."
         )
 
-    job = camera_scheduler.get_job(
-        "raidas_camera_auto_capture"
-    )
+    if not camera_scheduler.running:
+        raise RuntimeError(
+            "Scheduler kamera belum aktif."
+        )
+
+    job = camera_scheduler.get_job(CAMERA_JOB_ID)
 
     if job is None:
         raise RuntimeError(
@@ -67,18 +102,32 @@ def update_camera_interval(interval_minutes):
         )
 
     camera_scheduler.reschedule_job(
-        "raidas_camera_auto_capture",
+        CAMERA_JOB_ID,
         trigger=IntervalTrigger(
-            minutes=interval_minutes,
+            seconds=interval_seconds,
             timezone=TIMEZONE
         )
     )
 
+    print(
+        "[SCHEDULER] Interval diperbarui:",
+        ALLOWED_INTERVALS[interval_seconds]
+    )
+
     return {
-        "interval_minutes": interval_minutes,
-        "interval_label": ALLOWED_INTERVALS[interval_minutes]
+        "interval_seconds": interval_seconds,
+        "interval_minutes": (
+            interval_seconds // 60
+            if interval_seconds >= 60
+            else None
+        ),
+        "interval_label": ALLOWED_INTERVALS[interval_seconds]
     }
 
+
+# ==========================================
+# 5. MENGHENTIKAN SCHEDULER
+# ==========================================
 
 def stop_camera_scheduler():
     """
@@ -87,3 +136,5 @@ def stop_camera_scheduler():
 
     if camera_scheduler.running:
         camera_scheduler.shutdown(wait=False)
+
+        print("[SCHEDULER] Scheduler kamera dihentikan.")
