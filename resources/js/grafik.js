@@ -2,9 +2,14 @@ import { bus } from './langsung.js';
 import { $, $$ } from './umum.js';
 
 const JENDELA = 24 * 3600;
+const INTERVAL_MENIT_DETIK = 60;
 const angka = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 1,
 });
+
+function bucketMenit(detik) {
+    return Math.floor(Number(detik) / INTERVAL_MENIT_DETIK);
+}
 
 function normalisasiWaktu(t) {
     const num = Number(t);
@@ -27,7 +32,31 @@ function normalisasiTitik(item) {
         ? Number(adcRaw)
         : null;
 
-    return { t, air, adc };
+    return {
+        t: bucketMenit(t) * INTERVAL_MENIT_DETIK,
+        air,
+        adc,
+    };
+}
+
+function agregasiPerMenit(items) {
+    const terurut = [...items].sort((a, b) => a.t - b.t);
+    const hasil = [];
+
+    for (const item of terurut) {
+        const terakhir = hasil[hasil.length - 1];
+        if (terakhir && bucketMenit(item.t) === bucketMenit(terakhir.t)) {
+            hasil[hasil.length - 1] = {
+                t: terakhir.t,
+                air: item.air ?? terakhir.air,
+                adc: item.adc ?? terakhir.adc,
+            };
+        } else {
+            hasil.push({ ...item });
+        }
+    }
+
+    return hasil;
 }
 
 function titik(nilai, akhir) {
@@ -68,7 +97,7 @@ function gambar(kotak, data) {
     const area = $('[data-grafik-area]', kotak);
     if (!area) return;
 
-    const terurut = [...data].sort((a, b) => a.t - b.t);
+    const terurut = agregasiPerMenit(data);
     let dalam = terurut.filter(
         (p) => p.t >= sekarang - JENDELA && p.t <= sekarang + 300
     );
@@ -155,9 +184,11 @@ export function pasangGrafik() {
             mentah = [];
         }
 
-        const data = (Array.isArray(mentah) ? mentah : [])
-            .map(normalisasiTitik)
-            .filter(Boolean);
+        let data = agregasiPerMenit(
+            (Array.isArray(mentah) ? mentah : [])
+                .map(normalisasiTitik)
+                .filter(Boolean)
+        );
 
         gambar(kotak, data);
 
@@ -173,7 +204,21 @@ export function pasangGrafik() {
 
             if (!titikBaru) return;
 
-            if (!data.some((p) => p.t === titikBaru.t)) {
+            const terakhir = data[data.length - 1];
+            if (!terakhir) {
+                data.push(titikBaru);
+                gambar(kotak, data);
+                return;
+            }
+
+            if (bucketMenit(titikBaru.t) === bucketMenit(terakhir.t)) {
+                terakhir.air = titikBaru.air ?? terakhir.air;
+                terakhir.adc = titikBaru.adc ?? terakhir.adc;
+                gambar(kotak, data);
+                return;
+            }
+
+            if (bucketMenit(titikBaru.t) > bucketMenit(terakhir.t)) {
                 data.push(titikBaru);
                 gambar(kotak, data);
             }

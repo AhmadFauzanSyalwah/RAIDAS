@@ -291,6 +291,30 @@ class PencatatPembacaan
                 );
             }
 
+            // Ambil status terakhir dari pemantauan sebelumnya
+            // untuk perangkat yang sama.
+            // Pemantauan yang sedang dibuat dikecualikan.
+            $statusSebelumnya = DB::table('status_kondisi as sk')
+                ->join(
+                    'pemantauan as p',
+                    'p.id_pemantauan',
+                    '=',
+                    'sk.id_pemantauan'
+                )
+                ->where(
+                    'p.id_perangkat',
+                    $perangkat->id_perangkat
+                )
+                ->where(
+                    'p.id_pemantauan',
+                    '!=',
+                    $pemantauan->id_pemantauan
+                )
+                ->orderByDesc('p.waktu_pemantauan')
+                ->orderByDesc('p.id_pemantauan')
+                ->value('sk.status_kondisi');
+
+            // Simpan status kondisi terbaru.
             StatusKondisi::create([
                 'waktu_status' => $waktu,
                 'status_kondisi' => $status,
@@ -298,6 +322,31 @@ class PencatatPembacaan
                 'id_pemantauan' => $pemantauan->id_pemantauan,
                 'id_penumpukan' => $penumpukan?->id_penumpukan,
             ]);
+
+            // Notifikasi hanya untuk tiga status utama.
+            $statusNotifikasi = [
+                'Aman',
+                'Siaga',
+                'Bahaya',
+            ];
+
+            // Kirim hanya jika status berubah.
+            // Pengiriman dilakukan setelah transaksi berhasil commit.
+            if (
+                in_array($status, $statusNotifikasi, true) &&
+                $status !== $statusSebelumnya
+            ) {
+                DB::afterCommit(function () use (
+                    $status,
+                    $keterangan
+                ) {
+                    app(NotifikasiFcmService::class)
+                        ->kirimPerubahanStatus(
+                            $status,
+                            $keterangan
+                        );
+                });
+            }
 
             // Firmware menggunakan ON/OFF.
             // Tetap mendukung format MENYALA/MATI.
