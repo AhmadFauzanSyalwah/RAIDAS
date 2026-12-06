@@ -97,13 +97,13 @@
                 <a class="btn d" href="{{ route('pengaturan.pengguna') }}">Lihat Pengguna</a>
             </div>
 
-            <div class="s">Seberapa sering perangkat mengambil data otomatis. Perangkat membaca nilai ini dari Firebase.</div>
+            <div class="s">Seberapa sering perangkat mengambil data otomatis. Perubahan dikirim ke Camera Backend IoT dan disinkronkan ke Firebase.</div>
 
             <div class="sw interval-opts" role="group" aria-label="Interval pemantauan">
                 <button type="button" data-interval-detik="5" data-label="5 detik" aria-pressed="false" disabled>5 detik</button>
                 <button type="button" data-interval-detik="1800" data-label="30 menit" aria-pressed="false" disabled>30 menit</button>
                 <button type="button" data-interval-detik="3600" data-label="1 jam" aria-pressed="false" disabled>1 jam</button>
-                <button type="button" data-interval-detik="10800" data-label="3 jam" aria-pressed="false" disabled>3 jam</button>
+                <button type="button" data-interval-detik="7200" data-label="2 jam" aria-pressed="false" disabled>2 jam</button>
             </div>
 
             <p class="s interval-status-box" data-interval-status role="status">
@@ -117,7 +117,6 @@
             const buttons = Array.from(document.querySelectorAll('[data-interval-detik]'));
             const statusEl = document.querySelector('[data-interval-status]');
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-            const urlInterval = window.RAIDAS?.url?.interval || '';
             const deviceKey = window.RAIDAS?.deviceKey || 'raidas-01';
 
             let dbRefRaidas = null;
@@ -130,7 +129,7 @@
                 if (d < 60) return `${d} detik`;
                 if (d === 1800) return '30 menit';
                 if (d === 3600) return '1 jam (60 menit)';
-                if (d === 10800) return '3 jam (180 menit)';
+                if (d === 7200) return '2 jam (120 menit)';
                 if (d % 3600 === 0) {
                     const jam = d / 3600;
                     return `${jam} jam (${d / 60} menit)`;
@@ -167,7 +166,9 @@
             const ekstrakDetik = (payload) => {
                 if (!payload || typeof payload !== 'object') return null;
 
-                const kandidatDetik = payload.interval_detik
+                const kandidatDetik = payload.interval_seconds
+                    ?? payload.data?.interval_seconds
+                    ?? payload.interval_detik
                     ?? payload.intervalDetik
                     ?? payload.pengaturan?.interval_detik
                     ?? payload.kontrol?.interval_detik
@@ -194,18 +195,67 @@
                 return null;
             };
 
+            const muatStatusBackend = async () => {
+                try {
+                    const res = await fetch('/kamera/interval', {
+                        method: 'GET',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json().catch(() => ({}));
+                    const detik = ekstrakDetik(data);
+                    if (detik) {
+                        terapkanPilihan(detik);
+                    }
+                } catch (_) {
+                    // Biarkan status awal tetap tampil jika backend belum merespons saat load
+                }
+            };
+
             const simpanInterval = async (detik) => {
                 const d = Number(detik);
                 if (!Number.isFinite(d) || d <= 0) return;
 
                 const detikBulat = Math.round(d);
-                const menitNilai = detikBulat % 60 === 0
-                    ? detikBulat / 60
-                    : Number((detikBulat / 60).toFixed(6));
+                const menitNilai = detikBulat === 5
+                    ? 0.083333
+                    : (detikBulat % 60 === 0
+                        ? detikBulat / 60
+                        : Number((detikBulat / 60).toFixed(6)));
 
                 buttons.forEach((b) => { b.disabled = true; });
                 if (statusEl) {
                     statusEl.textContent = `Menyimpan interval ${formatLabelDetik(detikBulat)}…`;
+                }
+
+                let apiOk = false;
+                let apiErr = '';
+                let dataBackend = null;
+
+                try {
+                    const res = await fetch('/kamera/interval', {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                        body: JSON.stringify({
+                            interval_seconds: detikBulat,
+                        }),
+                    });
+
+                    dataBackend = await res.json().catch(() => ({}));
+                    apiOk = res.ok && (dataBackend.ok !== false);
+                    if (!apiOk) {
+                        apiErr = dataBackend.message || `HTTP ${res.status}`;
+                    }
+                } catch (err) {
+                    apiOk = false;
+                    apiErr = err?.message || 'gagal terhubung ke Laravel';
                 }
 
                 let fbOk = false;
@@ -231,36 +281,16 @@
                     }
                 }
 
-                let apiOk = false;
-                if (urlInterval) {
-                    try {
-                        const res = await fetch(urlInterval, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': csrfToken,
-                            },
-                            body: JSON.stringify({
-                                interval_detik: detikBulat,
-                                interval_menit: menitNilai,
-                                menit: menitNilai,
-                                device_key: deviceKey,
-                                updated_at: ts,
-                            }),
-                        });
-                        apiOk = res.ok;
-                    } catch (_) {
-                        apiOk = false;
-                    }
-                }
-
-                if (fbOk || apiOk) {
-                    terapkanPilihan(detikBulat, `Interval tersimpan: ${formatLabelDetik(detikBulat)}. Menunggu pembacaan perangkat.`);
+                if (apiOk) {
+                    const detikResmi = ekstrakDetik(dataBackend) || detikBulat;
+                    terapkanPilihan(
+                        detikResmi,
+                        `Interval tersimpan (${formatLabelDetik(detikResmi)}) ke Camera Backend.${fbOk ? ' Firebase juga diperbarui.' : ''}`
+                    );
                 } else {
                     terapkanPilihan(
                         aktifDetik,
-                        `Gagal memperbarui interval${fbErr ? ` (${fbErr})` : ''}. Coba lagi.`
+                        `Gagal memperbarui interval ke Camera Backend (${apiErr || fbErr || 'cek koneksi & IP'}).`
                     );
                 }
             };
@@ -322,8 +352,10 @@
                     terapkanPilihan(aktifDetik);
                 }
             } else {
-                terapkanPilihan(aktifDetik, aktifDetik ? `Interval aktif: ${formatLabelDetik(aktifDetik)}.` : 'Firebase belum terkonfigurasi.');
+                terapkanPilihan(aktifDetik);
             }
+
+            muatStatusBackend();
         });
     </script>
 @endsection

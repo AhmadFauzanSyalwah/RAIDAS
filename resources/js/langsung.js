@@ -1,4 +1,3 @@
-
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithCustomToken } from 'firebase/auth';
 import { getDatabase, onValue, ref } from 'firebase/database';
@@ -44,6 +43,35 @@ const ambilAngka = (nilai) =>
 
 const ambilField = (...nilai) =>
     nilai.find((item) => item !== null && item !== undefined);
+
+function konversiKeMenit(nilai, { isDetik = false } = {}) {
+    const n = Number(nilai);
+    if (!Number.isFinite(n) || n <= 0) return null;
+
+    if (isDetik) {
+        return n === 5 ? 0.083333 : n / 60;
+    }
+
+    if (Number.isInteger(n) && [5, 1800, 3600, 7200].includes(n)) {
+        return n === 5 ? 0.083333 : n / 60;
+    }
+
+    return n;
+}
+
+function terapkanIntervalBaru(nilai, { isDetik = false, resetLastAt = false } = {}) {
+    const menitBaru = konversiKeMenit(nilai, { isDetik });
+    if (menitBaru === null) return;
+
+    const berubah = Math.abs(menitBaru - interval) >= 0.0001;
+    interval = menitBaru;
+
+    if (resetLastAt || (berubah && (!lastAt || Date.now() / 1000 - lastAt > menitBaru * 60))) {
+        lastAt = Date.now() / 1000;
+    }
+
+    hitungMundur();
+}
 
 // Normalisasi status LED.
 function normalisasiLed(nilai) {
@@ -465,17 +493,33 @@ function tambahBaris(r, k) {
     }
 }
 
-const labelInterval = (menit) =>
-    menit % 60 === 0
-        ? `${menit / 60} jam`
-        : `${menit} menit`;
+const labelInterval = (menit) => {
+    const nilaiMenit = Number(menit);
+    if (!Number.isFinite(nilaiMenit) || nilaiMenit <= 0) {
+        return '5 detik';
+    }
+    if (nilaiMenit < 1) {
+        return `${Math.max(1, Math.round(nilaiMenit * 60))} detik`;
+    }
+    return nilaiMenit % 60 === 0
+        ? `${nilaiMenit / 60} jam`
+        : `${nilaiMenit} menit`;
+};
+
+const formatDurasiSisa = (detik) => {
+    const d = Math.max(0, Math.ceil(detik));
+    if (d < 60) {
+        return `${d} detik`;
+    }
+    return `${Math.ceil(d / 60)} menit`;
+};
 
 function hitungMundur() {
     const el = $('[data-bind="hitung"]');
 
     if (!el || !lastAt) return;
 
-    const total = interval * 60;
+    const total = Math.max(1, interval * 60);
     const lewat = Date.now() / 1000 - lastAt;
     const sisa = total - lewat;
 
@@ -489,12 +533,16 @@ function hitungMundur() {
 
     if (sisa > 0) {
         el.textContent =
-            `Pembaruan otomatis berikutnya dalam ${Math.ceil(sisa / 60)} menit (tiap ${labelInterval(interval)})`;
+            `Pembaruan otomatis berikutnya dalam ${formatDurasiSisa(sisa)} (tiap ${labelInterval(interval)})`;
     } else if (-sisa < 120) {
         el.textContent = 'Menunggu data berikutnya dari perangkat.';
     } else {
+        const terlambatDetik = -sisa;
+        const ketTerlambat = terlambatDetik < 60
+            ? `${Math.floor(terlambatDetik)} detik`
+            : `${Math.floor(terlambatDetik / 60)} menit`;
         el.textContent =
-            `Data berikutnya terlambat ${Math.floor(-sisa / 60)} menit. Periksa koneksi perangkat bila terus terlambat.`;
+            `Data berikutnya terlambat ${ketTerlambat}. Periksa koneksi perangkat bila terus terlambat.`;
     }
 }
 
@@ -568,6 +616,25 @@ async function sambung() {
                 return;
             }
 
+            const pengaturan = v.pengaturan ?? {};
+            const kontrol = v.kontrol ?? {};
+            const detikInterval =
+                pengaturan.interval_detik ??
+                kontrol.interval_detik ??
+                kontrol.interval?.interval_detik ??
+                null;
+            const menitInterval =
+                pengaturan.interval_menit ??
+                kontrol.interval_menit ??
+                kontrol.interval?.interval_menit ??
+                null;
+
+            if (detikInterval !== null && detikInterval !== undefined) {
+                terapkanIntervalBaru(detikInterval, { isDetik: true });
+            } else if (menitInterval !== null && menitInterval !== undefined) {
+                terapkanIntervalBaru(menitInterval, { isDetik: false });
+            }
+
             // Normalisasi pembacaan sensor.
             state.reading = normalisasi(v);
 
@@ -625,6 +692,27 @@ async function sambung() {
         }
     );
 
+    // Memantau perubahan interval dari node settings perangkat.
+    if (cfg.deviceKey) {
+        onValue(
+            ref(db, `devices/${cfg.deviceKey}/settings`),
+            (snap) => {
+                const set = snap.val();
+                if (!set || typeof set !== 'object') return;
+
+                state.settings = set;
+                emit('settings', set);
+
+                if (set.interval_seconds !== undefined && set.interval_seconds !== null) {
+                    terapkanIntervalBaru(set.interval_seconds, { isDetik: true });
+                } else if (set.interval_minutes !== undefined && set.interval_minutes !== null) {
+                    terapkanIntervalBaru(set.interval_minutes, { isDetik: false });
+                }
+            },
+            () => {}
+        );
+    }
+
     // Memantau penyelesaian perintah capture.
     if (cfg.deviceKey) {
         onValue(
@@ -654,7 +742,7 @@ async function sambung() {
 export function mulai() {
     hitungMundur();
 
-    setInterval(hitungMundur, 30000);
+    setInterval(hitungMundur, 1000);
 
     if (!cfg.firebase) {
         teks('koneksi', 'Belum dikonfigurasi');

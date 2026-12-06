@@ -227,13 +227,29 @@ function pasangInterval() {
         return;
     }
 
-    bus.addEventListener('settings', () => {
+    const cocokDenganState = (b) => {
+        const detikState = Number(state.settings?.interval_seconds);
+        const detikTombol = Number(b.dataset.intervalDetik);
+        if (detikState > 0 && detikTombol > 0) {
+            return Math.abs(detikState - detikTombol) < 0.5;
+        }
+
         const sekarang = Number(state.settings?.interval_minutes);
+        if (!Number.isFinite(sekarang) || sekarang <= 0) return false;
+
+        const targetMenit = Number(b.dataset.interval);
+        return Math.abs(targetMenit - sekarang) < 0.001;
+    };
+
+    bus.addEventListener('settings', () => {
+        let adaAktif = false;
         tombol.forEach((b) => {
             b.disabled = false;
-            b.setAttribute('aria-pressed', String(Number(b.dataset.interval) === sekarang));
+            const aktif = cocokDenganState(b);
+            if (aktif) adaAktif = true;
+            b.setAttribute('aria-pressed', String(aktif));
         });
-        status.textContent = sekarang ? '' : 'Perangkat belum menetapkan interval. Pilih salah satu untuk menyimpannya.';
+        status.textContent = adaAktif ? '' : 'Perangkat belum menetapkan interval. Pilih salah satu untuk menyimpannya.';
     });
 
     bus.addEventListener('tanpa-firebase', () => {
@@ -244,7 +260,12 @@ function pasangInterval() {
         b.addEventListener('click', async () => {
             status.textContent = 'Menyimpan…';
             try {
-                await kirim(cfg.url.interval, { minutes: Number(b.dataset.interval) });
+                const detikTombol = Number(b.dataset.intervalDetik);
+                const payload = detikTombol > 0
+                    ? { seconds: detikTombol, minutes: Number(b.dataset.interval) }
+                    : { minutes: Number(b.dataset.interval) };
+
+                await kirim(cfg.url.interval, payload);
                 status.textContent = 'Tersimpan. Perangkat memakai interval baru pada siklus berikutnya.';
             } catch (e) {
                 status.textContent = e.message;

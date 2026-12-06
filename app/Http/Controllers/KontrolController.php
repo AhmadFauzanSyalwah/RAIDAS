@@ -166,12 +166,34 @@ class KontrolController extends Controller
     public function interval(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'minutes' => ['required', 'integer', 'in:30,60,120'],
+            'minutes' => ['required_without:seconds', 'nullable', 'numeric'],
+            'seconds' => ['required_without:minutes', 'nullable', 'integer', 'in:5,1800,3600,7200'],
         ]);
+
+        if (! empty($data['seconds'])) {
+            $detik = (int) $data['seconds'];
+            $menit = $detik === 5 ? 0.083333 : (int) round($detik / 60);
+        } else {
+            $menitRaw = (float) $data['minutes'];
+            $menitDiizinkan = [0.083333, 30.0, 60.0, 120.0];
+            $cocok = collect($menitDiizinkan)->first(
+                fn (float $n): bool => abs($menitRaw - $n) < 0.001
+            );
+
+            if ($cocok === null) {
+                return $this->gagal('Pilihan interval tidak valid.', 422);
+            }
+
+            $detik = (int) round($cocok * 60);
+            $menit = $detik === 5 ? 0.083333 : (int) $cocok;
+        }
 
         return $this->tulis(
             'settings',
-            ['interval_minutes' => (int) $data['minutes']],
+            [
+                'interval_minutes' => $menit,
+                'interval_seconds' => $detik,
+            ],
             'Interval gagal disimpan ke Firebase.'
         );
     }

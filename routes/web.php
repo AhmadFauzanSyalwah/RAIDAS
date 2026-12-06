@@ -41,4 +41,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/kontrol/ambil', [KontrolController::class, 'ambil'])->name('kontrol.ambil');
     Route::post('/kontrol/led', [KontrolController::class, 'led'])->name('kontrol.led');
     Route::post('/kontrol/interval', [KontrolController::class, 'interval'])->name('kontrol.interval');
+
+    Route::post('/kamera/ambil', [AmbilDataController::class, 'ambil'])->name('kamera.ambil.proses');
+    Route::put('/kamera/interval', [AmbilDataController::class, 'ubahInterval'])->name('kamera.interval.update');
+    Route::get('/kamera/interval', [AmbilDataController::class, 'statusInterval'])->name('kamera.interval.status');
 });
