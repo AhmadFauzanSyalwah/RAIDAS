@@ -21,23 +21,10 @@ class _CahayaPageState extends State<CahayaPage> {
 
   bool _sedangMengaturLed = false;
 
-  late Future<List<Map<String, dynamic>>> _riwayatFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _riwayatFuture = _ledService.getAktivitasLed();
-  }
-
   Future<void> _muatUlang() async {
-    setState(() {
-      _riwayatFuture = _ledService.getAktivitasLed();
-    });
-
     await Future.wait([
       _refPencahayaan.get(),
       _refKontrol.get(),
-      _riwayatFuture,
     ]);
   }
 
@@ -104,10 +91,6 @@ class _CahayaPageState extends State<CahayaPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(pesan)),
       );
-
-      setState(() {
-        _riwayatFuture = _ledService.getAktivitasLed();
-      });
     } catch (e) {
       if (!mounted) return;
 
@@ -132,16 +115,18 @@ class _CahayaPageState extends State<CahayaPage> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.45),
+        ),
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: Colors.black.withValues(alpha: 0.035),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -151,200 +136,253 @@ class _CahayaPageState extends State<CahayaPage> {
           Row(
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(15),
+                  color: warna.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(ikon, color: warna, size: 27),
+                child: Icon(
+                  ikon,
+                  color: warna,
+                  size: 21,
+                ),
               ),
-              const SizedBox(width: 15),
+              const SizedBox(width: 11),
               Expanded(
                 child: Text(
                   judul,
                   style: TextStyle(
                     color: colors.onSurface,
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
           isi,
         ],
       ),
     );
   }
 
-  Widget _nilaiUtama({
+  Widget _kartuSensor({
     required BuildContext context,
+    required String judul,
     required String nilai,
     required String satuan,
+    required IconData ikon,
     required Color warna,
+    required String keterangan,
   }) {
     final colors = Theme.of(context).colorScheme;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Flexible(
-          child: Text(
-            nilai,
+    return _kartu(
+      context: context,
+      judul: judul,
+      ikon: ikon,
+      warna: warna,
+      isi: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                nilai,
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Text(
+                  satuan,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            keterangan,
             style: TextStyle(
-              color: colors.onSurface,
-              fontSize: 34,
-              fontWeight: FontWeight.w800,
+              color: colors.onSurfaceVariant,
+              fontSize: 12,
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          satuan,
-          style: TextStyle(
-            color: warna,
-            fontSize: 17,
-            fontWeight: FontWeight.w500,
+        ],
+      ),
+    );
+  }
+
+  Widget _kartuStatus({
+    required BuildContext context,
+    required String judul,
+    required String status,
+    required IconData ikon,
+    required Color warna,
+  }) {
+    return _kartu(
+      context: context,
+      judul: judul,
+      ikon: ikon,
+      warna: warna,
+      isi: Row(
+        children: [
+          Expanded(
+            child: Text(
+              status,
+              style: TextStyle(
+                color: warna,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _kartuIntensitas(BuildContext context, String intensitas) {
-    return _kartu(
-      context: context,
-      judul: 'Intensitas Cahaya',
-      ikon: Icons.light_mode_rounded,
-      warna: const Color(0xFFE6A23C),
-      isi: _nilaiUtama(
-        context: context,
-        nilai: intensitas,
-        satuan: 'Lux',
-        warna: const Color(0xFFE6A23C),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 7,
+            ),
+            decoration: BoxDecoration(
+              color: warna.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              'STATUS',
+              style: TextStyle(
+                color: warna,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _kartuKondisi(BuildContext context, String status) {
-    final warna = _warnaKondisi(status);
-
-    final nilai = status.toUpperCase() == 'TERANG'
-        ? 'Terang'
-        : status.toUpperCase() == 'GELAP'
-            ? 'Gelap'
-            : status;
-
-    return _kartu(
-      context: context,
-      judul: 'Kondisi Pencahayaan',
-      ikon: Icons.wb_twilight_rounded,
-      warna: warna,
-      isi: _nilaiUtama(
-        context: context,
-        nilai: nilai,
-        satuan: '',
-        warna: warna,
-      ),
-    );
-  }
-
-  Widget _kartuStatusLampu(BuildContext context, String status) {
-    final warna = _warnaLampu(status);
-
-    final nilai =
-        status.toUpperCase() == 'ON' || status.toUpperCase() == 'MENYALA'
-            ? 'Menyala'
-            : status.toUpperCase() == 'OFF' || status.toUpperCase() == 'MATI'
-                ? 'Mati'
-                : status;
-
-    return _kartu(
-      context: context,
-      judul: 'Status Lampu LED',
-      ikon: Icons.lightbulb_rounded,
-      warna: warna,
-      isi: _nilaiUtama(
-        context: context,
-        nilai: nilai,
-        satuan: '',
-        warna: warna,
-      ),
-    );
-  }
-
-  Widget _kartuKontrolLed(
-    BuildContext context, {
+  Widget _kartuKontrolLed({
+    required BuildContext context,
     required String modeLed,
     required String perintahLed,
   }) {
     final colors = Theme.of(context).colorScheme;
 
-    final mode = modeLed.toLowerCase();
-    final modeOtomatis = mode == 'otomatis';
-    final modeManual = mode == 'manual';
-    final modeDiketahui = modeOtomatis || modeManual;
+    final modeNormal = modeLed.toLowerCase();
+    final statusNormal = perintahLed.toUpperCase();
 
-    final ledNyala = perintahLed.toUpperCase() == 'ON';
+    final modeOtomatis = modeNormal == 'otomatis';
+    final modeManual = modeNormal == 'manual';
+
+    final ledMenyala = statusNormal == 'MENYALA' || statusNormal == 'ON';
+
+    final statusWarna = _warnaLampu(perintahLed);
 
     return _kartu(
       context: context,
       judul: 'Kontrol Lampu LED',
-      ikon: Icons.settings_remote_rounded,
+      ikon: Icons.lightbulb_outline_rounded,
       warna: colors.primary,
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Atur cara kerja lampu perangkat RAIDAS.',
+            'Mode Pengoperasian',
             style: TextStyle(
               color: colors.onSurfaceVariant,
-              fontSize: 13,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed:
-                      _sedangMengaturLed || !modeDiketahui || modeOtomatis
-                          ? null
-                          : _aturOtomatis,
-                  icon: const Icon(Icons.auto_mode_rounded),
+                      _sedangMengaturLed || modeOtomatis ? null : _aturOtomatis,
+                  icon: const Icon(
+                    Icons.auto_mode_rounded,
+                    size: 18,
+                  ),
                   label: const Text('Otomatis'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.primary,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _sedangMengaturLed || !modeDiketahui || modeManual
-                      ? null
-                      : _aturManual,
-                  icon: const Icon(Icons.tune_rounded),
+                  onPressed:
+                      _sedangMengaturLed || modeManual ? null : _aturManual,
+                  icon: const Icon(
+                    Icons.touch_app_rounded,
+                    size: 18,
+                  ),
                   label: const Text('Manual'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.primary,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Kondisi LED',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                modeLed.isEmpty ? 'Tidak diketahui' : modeLed,
+                style: TextStyle(
+                  color: colors.primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: colors.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(15),
+              color: statusWarna.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: statusWarna.withValues(alpha: 0.2),
+              ),
             ),
             child: Row(
               children: [
                 Icon(
-                  Icons.lightbulb_rounded,
-                  color: ledNyala
-                      ? const Color(0xFF20A477)
-                      : colors.onSurfaceVariant,
-                  size: 25,
+                  ledMenyala
+                      ? Icons.lightbulb_rounded
+                      : Icons.lightbulb_outline_rounded,
+                  color: statusWarna,
+                  size: 30,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -352,313 +390,86 @@ class _CahayaPageState extends State<CahayaPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Kontrol Manual',
+                        perintahLed.isEmpty
+                            ? 'Status tidak diketahui'
+                            : perintahLed,
                         style: TextStyle(
-                          color: colors.onSurface,
-                          fontWeight: FontWeight.w700,
+                          color: statusWarna,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
-                        !modeDiketahui
-                            ? 'Mode belum tersedia'
-                            : modeOtomatis
-                                ? 'Tidak aktif pada mode otomatis'
-                                : ledNyala
-                                    ? 'Perintah LED menyala'
-                                    : 'Perintah LED mati',
+                        modeManual
+                            ? 'Kontrol manual tersedia'
+                            : 'LED dikendalikan secara otomatis',
                         style: TextStyle(
                           color: colors.onSurfaceVariant,
-                          fontSize: 12,
+                          fontSize: 11,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Switch(
-                  value: ledNyala,
-                  onChanged:
-                      _sedangMengaturLed || !modeManual ? null : _aturStatusLed,
-                ),
+                if (_sedangMengaturLed)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                    ),
+                  ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Row(
             children: [
-              Icon(
-                Icons.info_outline_rounded,
-                color: colors.primary,
-                size: 18,
-              ),
-              const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'Mode aktif: ${modeOtomatis ? 'Otomatis' : modeManual ? 'Manual' : 'Tidak diketahui'}',
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                child: FilledButton.icon(
+                  onPressed: _sedangMengaturLed || !modeManual || ledMenyala
+                      ? null
+                      : () => _aturStatusLed(true),
+                  icon: const Icon(
+                    Icons.power_settings_new_rounded,
+                  ),
+                  label: const Text('Nyalakan'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF20A477),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
               ),
-              if (_sedangMengaturLed)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _sedangMengaturLed || !modeManual || !ledMenyala
+                      ? null
+                      : () => _aturStatusLed(false),
+                  icon: const Icon(
+                    Icons.power_settings_new_rounded,
+                  ),
+                  label: const Text('Matikan'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFE05252),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
                 ),
+              ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  String _formatTanggal(dynamic value) {
-    if (value == null) return 'Waktu tidak tersedia';
-
-    DateTime? tanggal;
-
-    if (value is int) {
-      tanggal = DateTime.fromMillisecondsSinceEpoch(value);
-    } else if (value is num) {
-      tanggal = DateTime.fromMillisecondsSinceEpoch(value.toInt());
-    } else {
-      tanggal = DateTime.tryParse(value.toString());
-    }
-
-    if (tanggal == null) return value.toString();
-
-    final lokal = tanggal.toLocal();
-
-    final hari = lokal.day.toString().padLeft(2, '0');
-    final bulan = lokal.month.toString().padLeft(2, '0');
-    final tahun = lokal.year.toString();
-    final jam = lokal.hour.toString().padLeft(2, '0');
-    final menit = lokal.minute.toString().padLeft(2, '0');
-
-    return '$hari/$bulan/$tahun • $jam:$menit';
-  }
-
-  Widget _itemRiwayat(
-    BuildContext context,
-    Map<String, dynamic> item,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-
-    final mode = (item['mode_led'] ?? 'Tidak diketahui').toString();
-    final status = (item['status_led'] ?? '-').toString();
-    final sumber = (item['sumber'] ?? '-').toString();
-    final aktor = (item['aktor'] ?? '-').toString();
-    final waktu = _formatTanggal(item['waktu_aktivitas']);
-
-    final statusWarna = _warnaLampu(status);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.history_rounded,
-                color: colors.primary,
-                size: 21,
+          if (!modeManual) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Aktifkan mode manual untuk mengendalikan LED secara langsung.',
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 11,
               ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  mode[0].toUpperCase() + mode.substring(1),
-                  style: TextStyle(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-              if (status != '-' && status.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusWarna.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    status.toUpperCase(),
-                    style: TextStyle(
-                      color: statusWarna,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _barisRiwayat(
-            context,
-            Icons.access_time_rounded,
-            waktu,
-          ),
-          const SizedBox(height: 7),
-          _barisRiwayat(
-            context,
-            Icons.devices_rounded,
-            'Sumber: $sumber',
-          ),
-          const SizedBox(height: 7),
-          _barisRiwayat(
-            context,
-            Icons.person_outline_rounded,
-            'Aktor: $aktor',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _barisRiwayat(
-    BuildContext context,
-    IconData ikon,
-    String teks,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Row(
-      children: [
-        Icon(
-          ikon,
-          size: 15,
-          color: colors.onSurfaceVariant,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            teks,
-            style: TextStyle(
-              color: colors.onSurfaceVariant,
-              fontSize: 12,
             ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _kartuRiwayatLed(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return _kartu(
-      context: context,
-      judul: 'Riwayat Aktivitas LED',
-      ikon: Icons.history_rounded,
-      warna: colors.primary,
-      isi: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _riwayatFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: CircularProgressIndicator(),
-              ),
-            );
-          }
-
-          if (snapshot.hasError) {
-            return Column(
-              children: [
-                Icon(
-                  Icons.cloud_off_outlined,
-                  color: colors.error,
-                  size: 32,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Riwayat aktivitas gagal dimuat.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  snapshot.error.toString(),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 11,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _riwayatFuture = _ledService.getAktivitasLed();
-                    });
-                  },
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Coba lagi'),
-                ),
-              ],
-            );
-          }
-
-          final riwayat = snapshot.data ?? [];
-
-          if (riwayat.isEmpty) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              child: Center(
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.history_toggle_off_rounded,
-                      color: colors.onSurfaceVariant,
-                      size: 36,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Belum ada aktivitas LED.',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${riwayat.length} aktivitas terbaru',
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 12,
-                ),
-              ),
-              const SizedBox(height: 14),
-              ...riwayat.map(
-                (item) => _itemRiwayat(context, item),
-              ),
-            ],
-          );
-        },
+          ],
+        ],
       ),
     );
   }
@@ -667,7 +478,9 @@ class _CahayaPageState extends State<CahayaPage> {
     final colors = Theme.of(context).colorScheme;
 
     return Center(
-      child: CircularProgressIndicator(color: colors.primary),
+      child: CircularProgressIndicator(
+        color: colors.primary,
+      ),
     );
   }
 
@@ -704,6 +517,14 @@ class _CahayaPageState extends State<CahayaPage> {
                 fontSize: 12,
               ),
             ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () {
+                setState(() {});
+              },
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Coba lagi'),
+            ),
           ],
         ),
       ),
@@ -723,9 +544,8 @@ class _CahayaPageState extends State<CahayaPage> {
         title: Text(
           'Pemantauan Cahaya',
           style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
             color: colors.onSurface,
+            fontWeight: FontWeight.w700,
           ),
         ),
         actions: [
@@ -753,39 +573,53 @@ class _CahayaPageState extends State<CahayaPage> {
 
           final rawData = snapshot.data?.snapshot.value;
 
-          if (rawData is! Map) {
+          if (rawData == null || rawData is! Map) {
             return _tampilanError(
               context,
-              'Data pencahayaan Firebase belum tersedia.',
+              'Data pencahayaan belum tersedia.',
             );
           }
 
           final data = Map<dynamic, dynamic>.from(rawData);
 
-          final intensitas = data['intensitas_cahaya'];
-          final statusCahaya =
-              (data['status_cahaya'] ?? 'TIDAK DIKETAHUI').toString();
-          final statusLampu =
-              (data['status_lampu'] ?? 'TIDAK DIKETAHUI').toString();
-
-          final nilaiIntensitas = intensitas is num
-              ? intensitas.toStringAsFixed(2).replaceAll('.', ',')
-              : double.tryParse('$intensitas')
-                      ?.toStringAsFixed(2)
-                      .replaceAll('.', ',') ??
-                  'Belum tersedia';
-
           return StreamBuilder<DatabaseEvent>(
             stream: _refKontrol.onValue,
             builder: (context, kontrolSnapshot) {
+              if (kontrolSnapshot.hasError) {
+                return _tampilanError(
+                  context,
+                  kontrolSnapshot.error.toString(),
+                );
+              }
+
               final rawKontrol = kontrolSnapshot.data?.snapshot.value;
 
               final kontrol = rawKontrol is Map
                   ? Map<dynamic, dynamic>.from(rawKontrol)
                   : <dynamic, dynamic>{};
 
-              final modeLed = (kontrol['mode_led'] ?? '').toString();
-              final perintahLed = (kontrol['led'] ?? '').toString();
+              final nilaiLux = data['intensitas_cahaya'] ??
+                  data['lux'] ??
+                  data['intensitas_lux'] ??
+                  data['nilai_lux'];
+
+              final kondisi = (data['kondisi'] ??
+                      data['status_cahaya'] ??
+                      'Tidak diketahui')
+                  .toString();
+
+              final statusLampu =
+                  (data['status_lampu'] ?? 'Tidak diketahui').toString();
+
+              final modeLed =
+                  (kontrol['mode_led'] ?? kontrol['mode'] ?? 'Tidak diketahui')
+                      .toString();
+
+              final perintahLed =
+                  (kontrol['led'] ?? 'Tidak diketahui').toString();
+
+              final nilaiLuxText =
+                  nilaiLux == null ? '--' : nilaiLux.toString();
 
               return RefreshIndicator(
                 color: colors.primary,
@@ -802,37 +636,46 @@ class _CahayaPageState extends State<CahayaPage> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 5),
                     Text(
-                      'Informasi intensitas dan kondisi pencahayaan perangkat secara langsung.',
+                      'Data pencahayaan dari perangkat RAIDAS.',
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
-                        fontSize: 13,
+                        fontSize: 12,
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _kartuIntensitas(context, nilaiIntensitas),
-                    const SizedBox(height: 16),
-                    _kartuKondisi(context, statusCahaya),
-                    const SizedBox(height: 16),
-                    _kartuStatusLampu(context, statusLampu),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Pengaturan Lampu',
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    _kartuSensor(
+                      context: context,
+                      judul: 'Intensitas Cahaya',
+                      nilai: nilaiLuxText,
+                      satuan: 'Lux',
+                      ikon: Icons.wb_sunny_outlined,
+                      warna: const Color(0xFFE6A23C),
+                      keterangan: 'Hasil pembacaan sensor BH1750',
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
+                    _kartuStatus(
+                      context: context,
+                      judul: 'Kondisi Lingkungan',
+                      status: kondisi,
+                      ikon: Icons.light_mode_outlined,
+                      warna: _warnaKondisi(kondisi),
+                    ),
+                    const SizedBox(height: 14),
+                    _kartuStatus(
+                      context: context,
+                      judul: 'Status Lampu',
+                      status: statusLampu,
+                      ikon: Icons.lightbulb_outline_rounded,
+                      warna: _warnaLampu(statusLampu),
+                    ),
+                    const SizedBox(height: 16),
                     _kartuKontrolLed(
-                      context,
+                      context: context,
                       modeLed: modeLed,
                       perintahLed: perintahLed,
                     ),
-                    const SizedBox(height: 16),
-                    _kartuRiwayatLed(context),
                     const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.all(15),
@@ -849,13 +692,15 @@ class _CahayaPageState extends State<CahayaPage> {
                           Icon(
                             Icons.info_outline_rounded,
                             color: colors.primary,
+                            size: 20,
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Status lampu menampilkan kondisi aktual dari sensor Firebase. Perintah ON/OFF ditampilkan pada panel kontrol.',
+                              'Data sensor diperbarui secara langsung melalui Firebase. '
+                              'Kontrol LED mengikuti mode pengoperasian yang dipilih.',
                               style: TextStyle(
-                                color: colors.onSurface,
+                                color: colors.onSurfaceVariant,
                                 fontSize: 12,
                                 height: 1.5,
                               ),

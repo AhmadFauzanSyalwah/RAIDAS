@@ -5,14 +5,13 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
+import 'package:raidas_mobile/config/api_server_config.dart';
 
 class MessagingService {
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
 
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
-
-  static const String _apiUrl = 'http://192.168.100.46:8000/api/device-tokens';
 
   // Channel notifikasi Android.
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
@@ -156,7 +155,9 @@ class MessagingService {
 
       final response = await http
           .post(
-            Uri.parse(_apiUrl),
+            Uri.parse(
+              ApiServerConfig.endpoint('device-tokens'),
+            ),
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',

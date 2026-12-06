@@ -2,10 +2,9 @@ import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
+import 'package:raidas_mobile/config/api_server_config.dart';
 
 class DashboardService {
-  static const String _apiUrl = 'http://192.168.100.46:8000/api/dashboard';
-
   Future<Map<String, dynamic>> getDashboard() async {
     final user = FirebaseAuth.instance.currentUser;
 
@@ -20,7 +19,7 @@ class DashboardService {
     }
 
     final response = await http.get(
-      Uri.parse(_apiUrl),
+      Uri.parse(ApiServerConfig.endpoint('dashboard')),
       headers: {
         'Accept': 'application/json',
         'Authorization': 'Bearer $idToken',

@@ -1,13 +1,10 @@
-
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
+import 'package:raidas_mobile/config/api_server_config.dart';
 
 class CameraCaptureService {
-  static const String _apiUrl =
-      'http://192.168.100.46:8000/api/kontrol/ambil';
-
   Future<int> requestCapture() async {
     final user = FirebaseAuth.instance.currentUser;
 
@@ -21,16 +18,16 @@ class CameraCaptureService {
       throw Exception('Firebase ID Token tidak tersedia.');
     }
 
-    final response = await http
-        .post(
-          Uri.parse(_apiUrl),
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $idToken',
-          },
-        )
-        .timeout(const Duration(seconds: 15));
+    final response = await http.post(
+      Uri.parse(
+        ApiServerConfig.endpoint('kontrol/ambil'),
+      ),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $idToken',
+      },
+    ).timeout(const Duration(seconds: 15));
 
     if (response.statusCode == 201) {
       final result = jsonDecode(response.body);
@@ -46,9 +43,7 @@ class CameraCaptureService {
     }
 
     final Map<String, dynamic> result =
-        response.body.isNotEmpty
-            ? jsonDecode(response.body)
-            : {};
+        response.body.isNotEmpty ? jsonDecode(response.body) : {};
 
     final message = result['message']?.toString();
 
@@ -83,4 +78,3 @@ class CameraCaptureService {
     );
   }
 }
-

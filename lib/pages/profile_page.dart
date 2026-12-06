@@ -282,6 +282,7 @@ class ProfilePage extends StatelessWidget {
 
           const SizedBox(height: 12),
 
+          // Pengaturan interval pemantauan
           const IntervalPemantauanCard(),
 
           const SizedBox(height: 22),

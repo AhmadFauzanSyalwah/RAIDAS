@@ -2,10 +2,9 @@ import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
+import 'package:raidas_mobile/config/api_server_config.dart';
 
 class ControlService {
-  static const String _apiUrl = 'http://192.168.100.46:8000/api/kontrol';
-
   Future<void> setInterval(int minutes) async {
     if (![30, 60, 120].contains(minutes)) {
       throw Exception('Pilihan interval tidak valid.');
@@ -25,7 +24,9 @@ class ControlService {
 
     final response = await http
         .post(
-          Uri.parse('$_apiUrl/interval'),
+          Uri.parse(
+            ApiServerConfig.endpoint('kontrol/interval'),
+          ),
           headers: {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
