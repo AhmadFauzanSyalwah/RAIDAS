@@ -1,4 +1,3 @@
-
 @extends('layouts.app', ['bagian' => 'cahaya', 'judul' => 'Kontrol LED', 'ket' => 'Terang atau gelap dan kontrol LED'])
 
 @section('content')
@@ -200,11 +199,37 @@
                     </thead>
 
                     <tbody data-led-log>
-                        <tr data-kosong-baris>
-                            <td colspan="3">
-                                Belum ada kejadian LED yang dilaporkan perangkat.
-                            </td>
-                        </tr>
+                        @forelse ($aktivitasLed as $aktivitas)
+                            <tr>
+                                <td>
+                                    {{ \Illuminate\Support\Carbon::parse($aktivitas->waktu_aktivitas)->format('d/m/Y H:i:s') }}
+                                </td>
+
+                                <td>
+                                    @if ($aktivitas->mode_led === 'otomatis')
+                                        Mode diubah ke Otomatis
+                                    @elseif ($aktivitas->mode_led === 'manual' && $aktivitas->status_led === 'ON')
+                                        LED 3W Menyala
+                                    @elseif ($aktivitas->mode_led === 'manual' && $aktivitas->status_led === 'OFF')
+                                        LED 3W Mati
+                                    @else
+                                        Mode diubah ke {{ ucfirst($aktivitas->mode_led) }}
+                                    @endif
+                                </td>
+
+                                <td>
+                                    {{ $aktivitas->aktor === 'firebase'
+                                        ? 'Perangkat / Firebase'
+                                        : ucfirst($aktivitas->aktor ?? $aktivitas->sumber ?? 'Sistem') }}
+                                </td>
+                            </tr>
+                        @empty
+                            <tr data-kosong-baris>
+                                <td colspan="3">
+                                    Belum ada aktivitas LED.
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
@@ -222,7 +247,6 @@
 
             const btnToggle = document.querySelector('[data-led-toggle]');
             const elLedStatus = document.querySelector('[data-led-status]');
-            const tbodyLog = document.querySelector('[data-led-log]');
 
             const csrfToken =
                 document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -233,14 +257,6 @@
             let ledNyala = false;
             let statusSudahDiterima = false;
             let sedangMengirim = false;
-            let logTerakhir = null;
-
-            const fmtJamSekarang = () => new Date().toLocaleTimeString('id-ID', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false,
-            });
 
             const normalisasiLed = (nilai) => {
                 if (typeof nilai === 'boolean') {
@@ -253,35 +269,6 @@
             };
 
             const kelasBadge = (nyala) => nyala ? 'sf' : 'nt';
-
-            const catatLog = (kejadian, pemicu) => {
-                if (!tbodyLog) return;
-
-                const tandaUnik = `${kejadian}|${pemicu}`;
-
-                if (logTerakhir === tandaUnik) return;
-
-                logTerakhir = tandaUnik;
-
-                tbodyLog.querySelector('[data-kosong-baris]')?.remove();
-
-                const tr = document.createElement('tr');
-
-                const tdWaktu = document.createElement('td');
-                const tdKejadian = document.createElement('td');
-                const tdPemicu = document.createElement('td');
-
-                tdWaktu.textContent = fmtJamSekarang();
-                tdKejadian.textContent = kejadian;
-                tdPemicu.textContent = pemicu;
-
-                tr.append(tdWaktu, tdKejadian, tdPemicu);
-                tbodyLog.prepend(tr);
-
-                while (tbodyLog.children.length > 30) {
-                    tbodyLog.removeChild(tbodyLog.lastElementChild);
-                }
-            };
 
             const sinkronModeUi = () => {
                 const otomatis = modeAktif === 'otomatis';
@@ -401,13 +388,6 @@
                     modeAktif = mode;
                     sinkronModeUi();
 
-                    catatLog(
-                        mode === 'otomatis'
-                            ? 'Mode diubah ke Otomatis'
-                            : 'Mode diubah ke Manual',
-                        'Operator'
-                    );
-
                     if (elLedStatus) {
                         elLedStatus.textContent =
                             `Perintah mode ${mode} berhasil dikirim. Menunggu konfirmasi perangkat.`;
@@ -445,11 +425,6 @@
 
                 try {
                     await kirimPerintah('manual', perintahNyala);
-
-                    catatLog(
-                        perintahNyala ? 'Perintah LED ON' : 'Perintah LED OFF',
-                        'Tombol Operator'
-                    );
 
                     if (elLedStatus) {
                         elLedStatus.textContent =
@@ -496,11 +471,6 @@
                     sinkronLedUi(
                         nyala,
                         `Status aktual LED diterima dari ESP32: ${nyala ? 'ON' : 'OFF'}.`
-                    );
-
-                    catatLog(
-                        nyala ? 'LED 3W Menyala' : 'LED 3W Mati',
-                        'Laporan perangkat'
                     );
                 } else {
                     sinkronModeUi();

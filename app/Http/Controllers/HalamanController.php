@@ -208,7 +208,15 @@ class HalamanController extends Controller
 
     public function led(): View
     {
-        return view('cahaya.led');
+    $aktivitasLed = DB::table('aktivitas_led')
+        ->orderByDesc('waktu_aktivitas')
+        ->orderByDesc('id')
+        ->limit(100)
+        ->get();
+
+    return view('cahaya.led', [
+        'aktivitasLed' => $aktivitasLed,
+    ]);
     }
 
     public function kamera(): View

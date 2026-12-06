@@ -28,18 +28,22 @@ Route::post('/hasil-klasifikasi', [HasilKlasifikasiController::class, 'store'])
     ->middleware('throttle:60,1')
     ->name('api.hasil-klasifikasi.store');
 
-    // API Riwayat Pemantauan Mobile
+// API Riwayat Pemantauan Mobile
 Route::get('/riwayat', [RiwayatController::class, 'index'])
     ->middleware(['firebase.auth', 'throttle:60,1'])
     ->name('api.riwayat');
 
-    // Kontrol sistem dari aplikasi RAIDAS Mobile
+// Kontrol sistem dari aplikasi RAIDAS Mobile
 Route::middleware(['firebase.auth', 'throttle:30,1'])->group(function () {
     Route::post('/kontrol/ambil', [KontrolController::class, 'ambil'])
         ->name('api.kontrol.ambil');
 
     Route::post('/kontrol/led', [KontrolController::class, 'led'])
         ->name('api.kontrol.led');
+
+    // Riwayat aktivitas kontrol LED
+    Route::get('/kontrol/led/aktivitas', [KontrolController::class, 'aktivitasLed'])
+        ->name('api.kontrol.led.aktivitas');
 
     Route::post('/kontrol/interval', [KontrolController::class, 'interval'])
         ->name('api.kontrol.interval');

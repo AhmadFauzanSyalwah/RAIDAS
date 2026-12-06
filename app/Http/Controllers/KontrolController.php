@@ -1,11 +1,14 @@
 <?php
+
 namespace App\Http\Controllers;
+
 use App\Models\PerangkatIot;
 use App\Models\PermintaanGambar;
 use App\Services\FirebaseClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class KontrolController extends Controller
@@ -90,14 +93,14 @@ class KontrolController extends Controller
             'led' => ['sometimes', 'in:ON,OFF'],
             'state' => ['sometimes', 'boolean'],
             'on' => ['sometimes', 'boolean'],
+            'sumber' => ['sometimes', 'string', 'max:30'],
         ]);
 
         $kontrol = [
             'mode_led' => $data['mode'],
         ];
 
-        // Pada mode otomatis, ESP32 menentukan LED berdasarkan sensor cahaya.
-        // Jangan memaksakan status ON/OFF dari website.
+        // Pada mode otomatis, ESP32 menentukan LED berdasarkan sensor.
         if ($data['mode'] === 'manual') {
             if (array_key_exists('led', $data)) {
                 $kontrol['led'] = $data['led'];
@@ -108,6 +111,7 @@ class KontrolController extends Controller
             }
         }
 
+        // Kirim perintah ke Firebase.
         try {
             $this->firebase->update('RAIDAS/kontrol', $kontrol);
         } catch (Throwable $e) {
@@ -119,10 +123,43 @@ class KontrolController extends Controller
             );
         }
 
+        // Simpan aktivitas setelah Firebase berhasil.
+        try {
+            DB::table('aktivitas_led')->insert([
+                'mode_led' => $data['mode'],
+                'status_led' => $kontrol['led'] ?? null,
+                'sumber' => $data['sumber'] ?? 'website',
+                'aktor' => $request->attributes->has('firebase_user')
+                    ? 'firebase'
+                    : (string) (Auth::id() ?? 'operator'),
+                'waktu_aktivitas' => now(),
+            ]);
+        } catch (Throwable $e) {
+            // Jangan menggagalkan kontrol yang sudah dikirim ke Firebase.
+            report($e);
+        }
+
         return response()->json([
             'ok' => true,
             'mode' => $data['mode'],
             'led' => $kontrol['led'] ?? null,
+        ]);
+    }
+
+    /**
+     * Riwayat maksimal 100 aktivitas LED terbaru.
+     */
+    public function aktivitasLed(Request $request): JsonResponse
+    {
+        $data = DB::table('aktivitas_led')
+            ->orderByDesc('waktu_aktivitas')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
+
+        return response()->json([
+            'ok' => true,
+            'data' => $data,
         ]);
     }
 
