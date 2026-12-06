@@ -36,22 +36,87 @@ function pasangAmbil() {
 
     let menungguId = null;
     let timer = null;
+    let pollTimer = null;
+    let aktifController = null;
+    let sedangMenunggu = false;
+    let sudahMemuatUlang = false;
+    let penandaAcuan = '';
+
+    const ambilPenandaHalaman = (doc) => {
+        const waktu = doc.querySelector('[data-bind="waktu"]')?.textContent?.trim() ?? '';
+        const sampah = doc.querySelector('[data-bind="level-sampah-teks"]')?.textContent?.trim() ?? '';
+        const barisPertama = doc.querySelector('.beranda-table-card tbody tr')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+        return `${waktu}|${sampah}|${barisPertama}`;
+    };
 
     const bersihkanTimer = () => {
         if (timer) {
             clearTimeout(timer);
             timer = null;
         }
+        if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+        if (aktifController) {
+            aktifController.abort();
+            aktifController = null;
+        }
     };
 
     const selesaiMenunggu = (pesan, reload = false) => {
+        if (reload && sudahMemuatUlang) return;
+        if (reload) sudahMemuatUlang = true;
+
         bersihkanTimer();
         menungguId = null;
+        sedangMenunggu = false;
         kunci(false);
         tulis(pesan);
+
         if (reload) {
-            setTimeout(() => window.location.reload(), 600);
+            setTimeout(() => window.location.reload(), 250);
         }
+    };
+
+    const cekSekali = async () => {
+        if (!sedangMenunggu || sudahMemuatUlang) return;
+
+        if (aktifController) {
+            aktifController.abort();
+        }
+        aktifController = new AbortController();
+        const timeoutId = setTimeout(() => aktifController?.abort(), 4000);
+
+        try {
+            const urlCek = new URL(window.location.href);
+            urlCek.searchParams.set('_cb', String(Date.now()));
+
+            const res = await fetch(urlCek.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: aktifController.signal,
+            });
+            clearTimeout(timeoutId);
+            if (!res.ok || !sedangMenunggu || sudahMemuatUlang) return;
+
+            const html = await res.text();
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const penandaBaru = ambilPenandaHalaman(doc);
+
+            if (penandaBaru && penandaBaru !== penandaAcuan) {
+                selesaiMenunggu('Hasil prediksi & data terbaru masuk. Memperbarui tampilan…', true);
+            }
+        } catch (_) {
+            clearTimeout(timeoutId);
+        }
+    };
+
+    const mulaiCekPembaruan = () => {
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(cekSekali, 1500);
     };
 
     if (!cfg.firebase) {
@@ -62,8 +127,13 @@ function pasangAmbil() {
 
     tombol.forEach((b) =>
         b.addEventListener('click', async () => {
+            if (sedangMenunggu) return;
+
             kunci(true);
             bersihkanTimer();
+            sedangMenunggu = true;
+            sudahMemuatUlang = false;
+            penandaAcuan = ambilPenandaHalaman(document);
             tulis('Mengirim perintah ambil data ke perangkat…');
 
             try {
@@ -73,34 +143,29 @@ function pasangAmbil() {
                 if (state.connected === false) {
                     tulis('Perintah terkirim ke Firebase, namun koneksi browser sedang terputus. Menunggu perangkat…');
                 } else {
-                    tulis('Perintah terkirim. Jika perangkat menyala, pengambilan data akan segera diproses…');
+                    tulis('Perintah terkirim. Menunggu hasil foto & prediksi CNN…');
                 }
+
+                mulaiCekPembaruan();
 
                 const batasDetik = Number(cfg.tungguDetik) || 120;
                 timer = setTimeout(() => {
                     selesaiMenunggu(
                         `Perangkat belum menanggapi dalam ${batasDetik} detik. Pastikan perangkat menyala & terhubung Wi-Fi, lalu klik lagi untuk mencoba.`,
+                        false,
                     );
                 }, batasDetik * 1000);
             } catch (e) {
-                selesaiMenunggu(e.message);
+                selesaiMenunggu(e.message, false);
             }
         }),
     );
 
     bus.addEventListener('capture-done', (e) => {
-        if (menungguId === null) return;
+        if (!sedangMenunggu || sudahMemuatUlang) return;
         const reqId = e.detail?.requestId ? Number(e.detail.requestId) : null;
-        if (!reqId || reqId === menungguId) {
+        if (!menungguId || !reqId || reqId === menungguId) {
             selesaiMenunggu('Pengambilan data selesai. Memperbarui tampilan…', true);
-        }
-    });
-
-    bus.addEventListener('reading', (e) => {
-        if (menungguId === null) return;
-        const reqId = e.detail?.requestId ? Number(e.detail.requestId) : null;
-        if (!reqId || reqId === menungguId) {
-            selesaiMenunggu('Data baru diterima. Memperbarui tampilan…', true);
         }
     });
 }

@@ -1,4 +1,3 @@
-
 @php
     $firebase = app(\App\Services\FirebaseClient::class)->configured();
     $terbaruWaktu = \App\Models\Pemantauan::max('waktu_pemantauan');
@@ -119,7 +118,7 @@
     }
 
     $operator = auth()->user();
-    $inisial = strtoupper(mb_substr($operator->nama_operator, 0, 2));
+    $inisial = strtoupper(mb_substr($operator->nama_operator ?? 'OP', 0, 2));
 @endphp
 
 <!DOCTYPE html>
@@ -992,7 +991,7 @@
 
                     <i aria-hidden="true">{{ $inisial }}</i>
 
-                    {{ $operator->nama_operator }}
+                    {{ $operator?->nama_operator }}
 
                     <form method="post" action="{{ route('logout') }}">
                         @csrf
@@ -1029,9 +1028,9 @@
             var btnLoader = document.getElementById('raidasBtnLoader');
 
             /*
-             * =====================================================
-             * SIDEBAR HAMBURGER MOBILE
-             * =====================================================
+- =====================================================
+- SIDEBAR HAMBURGER MOBILE
+- =====================================================
              */
 
             var tombolMenu = document.getElementById('mobileMenuToggle');
@@ -1132,9 +1131,9 @@
             }
 
             /*
-             * =====================================================
-             * ANIMASI TEMA
-             * =====================================================
+- =====================================================
+- ANIMASI TEMA
+- =====================================================
              */
 
             function triggerTemaAnimation() {
@@ -1156,9 +1155,9 @@
             });
 
             /*
-             * =====================================================
-             * ANIMASI MASUK HALAMAN
-             * =====================================================
+- =====================================================
+- ANIMASI MASUK HALAMAN
+- =====================================================
              */
 
             function aktifkanMasuk() {
@@ -1181,9 +1180,9 @@
             });
 
             /*
-             * =====================================================
-             * ANIMASI PERPINDAHAN HALAMAN
-             * =====================================================
+- =====================================================
+- ANIMASI PERPINDAHAN HALAMAN
+- =====================================================
              */
 
             document.addEventListener('click', function (e) {
@@ -1216,9 +1215,9 @@
             });
 
             /*
-             * =====================================================
-             * ANIMASI TOMBOL KONTEN
-             * =====================================================
+- =====================================================
+- ANIMASI TOMBOL KONTEN
+- =====================================================
              */
 
             var selektorTombolKonten =

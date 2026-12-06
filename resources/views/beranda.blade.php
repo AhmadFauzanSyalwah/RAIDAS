@@ -930,50 +930,6 @@
                 }, 200);
             }
 
-            const btnAmbil = document.querySelector('[data-aksi="ambil"]');
-            const statusAmbil = document.querySelector('[data-ambil-status]');
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-
-            if (btnAmbil) {
-                btnAmbil.addEventListener('click', async () => {
-                    btnAmbil.disabled = true;
-                    if (statusAmbil) {
-                        statusAmbil.textContent = 'Mengirim perintah ambil foto...';
-                    }
-
-                    try {
-                        const resp = await fetch('{{ route("beranda.ambil") }}', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': csrfToken,
-                                'Accept': 'application/json',
-                            },
-                            body: JSON.stringify({ device_id: 'esp32-01' }),
-                        });
-
-                        const json = await resp.json();
-                        if (statusAmbil) {
-                            statusAmbil.textContent = json.pesan || (resp.ok ? 'Perintah terkirim.' : 'Gagal mengirim perintah.');
-                        }
-
-                        if (resp.ok) {
-                            setTimeout(() => {
-                                window.location.reload();
-                            }, 5000);
-                        }
-                    } catch (err) {
-                        if (statusAmbil) {
-                            statusAmbil.textContent = 'Terjadi kesalahan jaringan saat mengirim perintah.';
-                        }
-                    } finally {
-                        setTimeout(() => {
-                            btnAmbil.disabled = false;
-                        }, 2000);
-                    }
-                });
-            }
-
             const modal = document.getElementById('modalFotoKamera');
             const modalImg = document.getElementById('modalFotoImg');
             const modalJudul = document.getElementById('modalFotoJudul');
