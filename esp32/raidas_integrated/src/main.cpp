@@ -17,7 +17,7 @@
 #include <addons/TokenHelper.h>
 
 // ============================================================
-// 1. IDENTITAS PERANGKAT
+// 1. KONFIGURASI PERANGKAT RAIDAS
 // ============================================================
 
 #define DEVICE_ID "esp32-01"
@@ -64,8 +64,11 @@ FirebaseAuth auth;
 FirebaseConfig firebaseConfig;
 
 // ============================================================
-// 4. KONFIGURASI CNN
+// 4. KONFIGURASI KAMERA DAN CNN
 // ============================================================
+
+const char* CNN_BASE_URL =
+    "http://192.168.100.25:8000";
 
 const char* CNN_PREDICT_URL =
     "http://192.168.100.25:8000/predict";
@@ -73,10 +76,11 @@ const char* CNN_PREDICT_URL =
 const char* CNN_POLL_URL =
     "http://192.168.100.25:8000/poll-capture/esp32-01";
 
+// Interval polling permintaan capture
 const unsigned long INTERVAL_POLL_CAPTURE = 2500;
 
 // ============================================================
-// 5. INTERVAL SISTEM
+// 5. INTERVAL PEMBACAAN SENSOR
 // ============================================================
 
 const unsigned long INTERVAL_SENSOR = 5000;
@@ -101,7 +105,6 @@ String statusCahaya = "BELUM_TERBACA";
 String modeLampu = "manual";
 
 bool statusLampu = false;
-bool bh1750Siap = false;
 
 // ============================================================
 // 7. KONFIGURASI AJ-SR04M
@@ -128,6 +131,14 @@ const float JARAK_MAKSIMUM_SENSOR = 60.0;
 // ============================================================
 // 9. TABEL KALIBRASI TURBIDITY
 // ============================================================
+//
+// Format:
+// {nilai ADC, nilai NTU}
+//
+// Catatan:
+// Nilai berikut mengikuti kode kalibrasi terakhir yang diberikan.
+// Ganti dengan hasil kalibrasi aktual apabila sudah tersedia.
+//
 
 struct TitikKalibrasi {
     float adc;
@@ -145,12 +156,13 @@ const int JUMLAH_TITIK_KALIBRASI =
     sizeof(kalibrasi) / sizeof(kalibrasi[0]);
 
 // ============================================================
-// 10. OBJEK SISTEM
+// 10. OBJEK SENSOR DAN SERVER
 // ============================================================
 
 WebServer server(80);
 
 bool kameraSiap = false;
+bool bh1750Siap = false;
 
 // ============================================================
 // 11. STRUKTUR DATA TURBIDITY
@@ -164,7 +176,7 @@ struct DataTurbidity {
 };
 
 // ============================================================
-// 12. KONTROL LED
+// 12. FUNGSI KONTROL LED
 // ============================================================
 
 void aturLED(bool kondisi) {
@@ -187,6 +199,7 @@ bool bacaKontrolLED() {
         return statusLampu;
     }
 
+    // Membaca nilai LED sebagai String
     if (Firebase.RTDB.getString(
             &fbdo,
             PATH_KONTROL_LED
@@ -197,21 +210,16 @@ bool bacaKontrolLED() {
         nilai.trim();
         nilai.toUpperCase();
 
-        if (nilai == "ON" ||
-            nilai == "TRUE" ||
-            nilai == "1") {
-
+        if (nilai == "ON" || nilai == "TRUE" || nilai == "1") {
             return true;
         }
 
-        if (nilai == "OFF" ||
-            nilai == "FALSE" ||
-            nilai == "0") {
-
+        if (nilai == "OFF" || nilai == "FALSE" || nilai == "0") {
             return false;
         }
     }
 
+    // Jika nilai bukan String, coba membaca Boolean
     if (Firebase.RTDB.getBool(
             &fbdo,
             PATH_KONTROL_LED
@@ -224,7 +232,7 @@ bool bacaKontrolLED() {
 }
 
 // ============================================================
-// 14. MEMBACA MODE LED
+// 14. MEMBACA MODE LED DARI FIREBASE
 // ============================================================
 
 String bacaModeLED() {
@@ -252,7 +260,7 @@ String bacaModeLED() {
 }
 
 // ============================================================
-// 15. LOGIKA KONTROL LED
+// 15. LOGIKA OTOMATIS LED
 // ============================================================
 
 void kontrolLED() {
@@ -263,6 +271,7 @@ void kontrolLED() {
 
     modeLampu = bacaModeLED();
 
+    // MODE MANUAL
     if (modeLampu == "manual") {
 
         bool perintahLED = bacaKontrolLED();
@@ -272,17 +281,18 @@ void kontrolLED() {
         Serial.println("[LED] Mode MANUAL");
     }
 
+    // MODE OTOMATIS
     else if (modeLampu == "auto") {
 
-        if (bh1750Siap &&
-            statusCahaya != "ERROR_SENSOR" &&
-            statusCahaya != "SENSOR_TIDAK_TERSEDIA") {
+        if (bh1750Siap) {
 
             if (intensitasCahaya <= BATAS_CAHAYA_GELAP) {
+
                 aturLED(true);
             }
 
             else if (intensitasCahaya >= BATAS_CAHAYA_TERANG) {
+
                 aturLED(false);
             }
         }
@@ -292,15 +302,13 @@ void kontrolLED() {
 }
 
 // ============================================================
-// 16. MEMBACA SENSOR CAHAYA
+// 16. MEMBACA SENSOR BH1750
 // ============================================================
 
 void bacaSensorCahaya() {
 
     if (!bh1750Siap) {
-
         statusCahaya = "SENSOR_TIDAK_TERSEDIA";
-
         return;
     }
 
@@ -309,7 +317,6 @@ void bacaSensorCahaya() {
     if (isnan(hasil) || hasil < 0) {
 
         statusCahaya = "ERROR_SENSOR";
-
         return;
     }
 
@@ -332,7 +339,7 @@ void bacaSensorCahaya() {
 }
 
 // ============================================================
-// 17. MENGIRIM DATA CAHAYA KE FIREBASE
+// 17. MENGIRIM DATA BH1750 KE FIREBASE
 // ============================================================
 
 void kirimDataCahaya() {
@@ -364,7 +371,7 @@ void kirimDataCahaya() {
 }
 
 // ============================================================
-// 18. MEMBACA SENSOR KETINGGIAN AIR
+// 18. MEMBACA SENSOR AJ-SR04M
 // ============================================================
 
 void bacaSensorKetinggianAir() {
@@ -411,6 +418,7 @@ void bacaSensorKetinggianAir() {
     Serial.print(jarak, 2);
     Serial.println(" cm");
 
+    // Validasi jarak sensor
     if (jarak < JARAK_MINIMUM_SENSOR ||
         jarak > JARAK_MAKSIMUM_SENSOR) {
 
@@ -434,11 +442,13 @@ void bacaSensorKetinggianAir() {
     float tinggiAir =
         JARAK_SENSOR_KE_DASAR - jarak;
 
-    tinggiAir = constrain(
-        tinggiAir,
-        0.0,
-        TINGGI_MAKSIMUM_AIR
-    );
+    if (tinggiAir < 0) {
+        tinggiAir = 0;
+    }
+
+    if (tinggiAir > TINGGI_MAKSIMUM_AIR) {
+        tinggiAir = TINGGI_MAKSIMUM_AIR;
+    }
 
     float persentase =
         (tinggiAir / TINGGI_MAKSIMUM_AIR) * 100.0;
@@ -472,6 +482,7 @@ void bacaSensorKetinggianAir() {
     Serial.print("Status Air         : ");
     Serial.println(statusAir);
 
+    // Kirim ke Firebase
     if (!Firebase.ready()) {
         return;
     }
@@ -523,10 +534,12 @@ bool kalibrasiSiap() {
 
         if (i > 0) {
 
+            // ADC harus menurun saat NTU meningkat
             if (kalibrasi[i].adc >= kalibrasi[i - 1].adc) {
                 return false;
             }
 
+            // NTU harus meningkat
             if (kalibrasi[i].ntu <= kalibrasi[i - 1].ntu) {
                 return false;
             }
@@ -599,6 +612,7 @@ float hitungNTU(float adc) {
     float adcMaksimum =
         kalibrasi[0].adc;
 
+    // Tidak melakukan ekstrapolasi
     if (adc < adcMinimum || adc > adcMaksimum) {
         return -1;
     }
@@ -623,7 +637,7 @@ float hitungNTU(float adc) {
 }
 
 // ============================================================
-// 22. STATUS KEKERUHAN BERDASARKAN NTU
+// 22. MENENTUKAN STATUS KEKERUHAN BERDASARKAN NTU
 // ============================================================
 
 String tentukanStatusKekeruhan(float ntu) {
@@ -648,7 +662,7 @@ String tentukanStatusKekeruhan(float ntu) {
 }
 
 // ============================================================
-// 23. MEMPERBARUI STATUS SENSOR TURBIDITY
+// 23. MENGIRIM STATUS SENSOR TURBIDITY
 // ============================================================
 
 void kirimStatusTurbidity(String status) {
@@ -701,6 +715,7 @@ void kirimDataTurbidity() {
     Serial.print(data.tegangan, 3);
     Serial.println(" V");
 
+    // Validasi ADC
     if (data.adc <= 0 || data.adc >= ADC_MAX_VALUE) {
 
         Serial.println("Status Sensor  : PERIKSA_SENSOR");
@@ -766,6 +781,7 @@ void kirimDataTurbidity() {
     json.set("nilai_adc", data.adc);
     json.set("adc_minimum", data.adcMinimum);
     json.set("adc_maksimum", data.adcMaksimum);
+
     json.set("tegangan_adc", data.tegangan);
 
     json.set("nilai_ntu", nilaiNTU);
@@ -824,23 +840,22 @@ bool inisialisasiKamera() {
 
     config.pixel_format = PIXFORMAT_JPEG;
 
-    // Pengaturan kamera untuk mengurangi FB-OVF
     if (psramFound()) {
 
-        config.frame_size = FRAMESIZE_SVGA;
-        config.jpeg_quality = 15;
-        config.fb_count = 1;
+        config.frame_size = FRAMESIZE_UXGA;
+        config.jpeg_quality = 12;
+        config.fb_count = 2;
         config.fb_location = CAMERA_FB_IN_PSRAM;
 
     } else {
 
         config.frame_size = FRAMESIZE_VGA;
-        config.jpeg_quality = 18;
+        config.jpeg_quality = 15;
         config.fb_count = 1;
         config.fb_location = CAMERA_FB_IN_DRAM;
     }
 
-    config.grab_mode = CAMERA_GRAB_WHEN_EMPTY;
+    config.grab_mode = CAMERA_GRAB_LATEST;
 
     esp_err_t hasil = esp_camera_init(&config);
 
@@ -863,18 +878,16 @@ bool inisialisasiKamera() {
             sensor->set_vflip(sensor, 1);
             sensor->set_brightness(sensor, 1);
             sensor->set_saturation(sensor, -2);
-
-            Serial.println("[KAMERA] Sensor OV3660 terdeteksi.");
         }
     }
 
-    Serial.println("[KAMERA] Kamera berhasil diinisialisasi.");
+    Serial.println("[KAMERA] OV3660 berhasil diinisialisasi.");
 
     return true;
 }
 
 // ============================================================
-// 26. ENDPOINT KAMERA GET /capture
+// 26. ENDPOINT KAMERA ESP32: GET /capture
 // ============================================================
 
 void handleCapture() {
@@ -899,8 +912,6 @@ void handleCapture() {
             "application/json",
             "{\"status\":\"capture_failed\"}"
         );
-
-        Serial.println("[KAMERA] Gagal mengambil frame.");
 
         return;
     }
@@ -993,7 +1004,7 @@ bool kirimGambarKeCNN(
     const char* boundary =
         "----RAIDASBoundary7MA4YWxkTrZu0gW";
 
-    String bagianAwal;
+    String bagianAwal = "";
 
     bagianAwal += "--";
     bagianAwal += boundary;
@@ -1015,7 +1026,7 @@ bool kirimGambarKeCNN(
     bagianAwal +=
         "Content-Type: image/jpeg\r\n\r\n";
 
-    String bagianAkhir;
+    String bagianAkhir = "";
 
     bagianAkhir += "\r\n--";
     bagianAkhir += boundary;
@@ -1028,18 +1039,12 @@ bool kirimGambarKeCNN(
 
     uint8_t* payload = nullptr;
 
-    bool menggunakanPSRAM = false;
-
     if (psramFound()) {
 
         payload = (uint8_t*)heap_caps_malloc(
             panjangTotal,
             MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT
         );
-
-        if (payload != nullptr) {
-            menggunakanPSRAM = true;
-        }
     }
 
     if (payload == nullptr) {
@@ -1049,7 +1054,7 @@ bool kirimGambarKeCNN(
 
     if (payload == nullptr) {
 
-        Serial.println("[CNN] Gagal mengalokasikan memori payload.");
+        Serial.println("[CNN] Gagal mengalokasikan memori.");
 
         return false;
     }
@@ -1082,11 +1087,7 @@ bool kirimGambarKeCNN(
 
     if (!http.begin(client, CNN_PREDICT_URL)) {
 
-        if (menggunakanPSRAM) {
-            heap_caps_free(payload);
-        } else {
-            free(payload);
-        }
+        free(payload);
 
         Serial.println("[CNN] Gagal membuka koneksi.");
 
@@ -1105,11 +1106,7 @@ bool kirimGambarKeCNN(
         panjangTotal
     );
 
-    if (menggunakanPSRAM) {
-        heap_caps_free(payload);
-    } else {
-        free(payload);
-    }
+    free(payload);
 
     if (httpCode > 0) {
 
@@ -1136,7 +1133,7 @@ bool kirimGambarKeCNN(
 }
 
 // ============================================================
-// 29. CAPTURE DAN KIRIM KE CNN
+// 29. CAPTURE KAMERA DAN KIRIM KE CNN
 // ============================================================
 
 void captureDanKirimCNN() {
@@ -1152,9 +1149,6 @@ void captureDanKirimCNN() {
     Serial.println("========================================");
     Serial.println("       PROSES CAPTURE RAIDAS");
     Serial.println("========================================");
-
-    Serial.print("[MEMORI] PSRAM bebas sebelum capture: ");
-    Serial.println(ESP.getFreePsram());
 
     camera_fb_t* fb = esp_camera_fb_get();
 
@@ -1174,11 +1168,7 @@ void captureDanKirimCNN() {
         fb->len
     );
 
-    // Kembalikan frame buffer setelah pengiriman selesai
     esp_camera_fb_return(fb);
-
-    Serial.print("[MEMORI] PSRAM bebas setelah capture: ");
-    Serial.println(ESP.getFreePsram());
 
     if (berhasil) {
 
@@ -1210,6 +1200,7 @@ bool adaPermintaanCapture(
         return false;
     }
 
+    // Mendukung beberapa nama field respons
     if (doc["capture_requested"].is<bool>()) {
         return doc["capture_requested"].as<bool>();
     }
@@ -1389,34 +1380,7 @@ void inisialisasiSensor() {
 }
 
 // ============================================================
-// 35. INFORMASI MEMORI
-// ============================================================
-
-void tampilkanInformasiMemori() {
-
-    Serial.println();
-    Serial.println("========== INFORMASI MEMORI ==========");
-
-    Serial.print("PSRAM tersedia : ");
-    Serial.println(psramFound() ? "YA" : "TIDAK");
-
-    Serial.print("Total PSRAM    : ");
-    Serial.println(ESP.getPsramSize());
-
-    Serial.print("PSRAM bebas    : ");
-    Serial.println(ESP.getFreePsram());
-
-    Serial.print("Total Heap     : ");
-    Serial.println(ESP.getHeapSize());
-
-    Serial.print("Heap bebas     : ");
-    Serial.println(ESP.getFreeHeap());
-
-    Serial.println("======================================");
-}
-
-// ============================================================
-// 36. SETUP UTAMA
+// 35. SETUP UTAMA
 // ============================================================
 
 void setup() {
@@ -1429,8 +1393,6 @@ void setup() {
     Serial.println("================================================");
     Serial.println("          SISTEM RAIDAS - ESP32-S3-CAM");
     Serial.println("================================================");
-
-    tampilkanInformasiMemori();
 
     Serial.println("[SISTEM] Memulai inisialisasi perangkat...");
 
@@ -1469,8 +1431,6 @@ void setup() {
         Serial.println("[KAMERA] Kamera tidak tersedia.");
     }
 
-    tampilkanInformasiMemori();
-
     Serial.println();
     Serial.println("================================================");
     Serial.println("           RAIDAS SIAP BEROPERASI");
@@ -1481,7 +1441,7 @@ void setup() {
 }
 
 // ============================================================
-// 37. LOOP UTAMA
+// 36. LOOP UTAMA
 // ============================================================
 
 void loop() {
@@ -1489,7 +1449,7 @@ void loop() {
     // Melayani permintaan HTTP kamera
     server.handleClient();
 
-    // Pemeriksaan WiFi
+    // Memeriksa koneksi WiFi
     if (WiFi.status() != WL_CONNECTED) {
 
         Serial.println("[WIFI] Koneksi terputus!");
@@ -1541,15 +1501,12 @@ void loop() {
         // 1. BH1750
         bacaSensorCahaya();
 
-        // 2. Baca mode terbaru
-        modeLampu = bacaModeLED();
-
-        // 3. Kontrol LED otomatis
+        // 2. Perbarui LED otomatis setelah membaca cahaya
         if (modeLampu == "auto") {
             kontrolLED();
         }
 
-        // 4. Tampilkan data cahaya
+        // 3. Kirim data cahaya
         Serial.println();
         Serial.println("--- SENSOR CAHAYA ---");
 
@@ -1568,10 +1525,10 @@ void loop() {
 
         kirimDataCahaya();
 
-        // 5. AJ-SR04M
+        // 4. AJ-SR04M
         bacaSensorKetinggianAir();
 
-        // 6. Turbidity
+        // 5. Turbidity
         kirimDataTurbidity();
 
         Serial.println();
