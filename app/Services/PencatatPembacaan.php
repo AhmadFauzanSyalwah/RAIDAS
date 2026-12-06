@@ -99,8 +99,6 @@ class PencatatPembacaan
             return null;
         }
 
-        // Sensor ketinggian air.
-        // Mendukung nama field firmware dan nama field lama.
         $air = $this->angka(
             $airData['tinggi_air_cm']
                 ?? $airData['ketinggian_air_cm']
@@ -111,7 +109,6 @@ class PencatatPembacaan
             $airData['jarak_sensor_cm'] ?? null
         );
 
-        // Sensor turbidity.
         $adc = $this->angka(
             $keruhData['nilai_adc'] ?? null
         );
@@ -124,8 +121,6 @@ class PencatatPembacaan
             $keruhData['tegangan_sensor'] ?? null
         );
 
-        // Nilai NTU berasal dari objek kekeruhan_air.
-        // Mendukung juga payload versi sebelumnya.
         $ntu = $this->angka(
             $keruhData['nilai_ntu']
                 ?? $keruhData['ntu']
@@ -133,12 +128,10 @@ class PencatatPembacaan
                 ?? null
         );
 
-        // Sensor pencahayaan.
         $lux = $this->angka(
             $cahayaData['intensitas_cahaya'] ?? null
         );
 
-        // Jangan membuat pemantauan jika tidak ada data numerik.
         if (
             $air === null &&
             $jarak === null &&
@@ -177,6 +170,24 @@ class PencatatPembacaan
 
             $waktu = Carbon::now(config('app.timezone'));
 
+            /*
+             * Ambil status terakhir perangkat.
+             * Dipakai untuk deduplikasi notifikasi status.
+             */
+            $statusSebelumnya = StatusKondisi::query()
+                ->join(
+                    'pemantauan',
+                    'pemantauan.id_pemantauan',
+                    '=',
+                    'status_kondisi.id_pemantauan'
+                )
+                ->where(
+                    'pemantauan.id_perangkat',
+                    $perangkat->id_perangkat
+                )
+                ->orderByDesc('status_kondisi.id_status')
+                ->value('status_kondisi.status_kondisi');
+
             $permintaan = isset($data['request_id'])
                 ? PermintaanGambar::find((int) $data['request_id'])
                 : null;
@@ -195,7 +206,6 @@ class PencatatPembacaan
                 'status_permintaan' => 'selesai',
             ]);
 
-            // Menyimpan seluruh nilai sensor ke PostgreSQL.
             DataSensor::create([
                 'ketinggian_air' => $air,
                 'tingkat_kekeruhan' => $ntu,
@@ -224,9 +234,6 @@ class PencatatPembacaan
                 'status_lampu' =>
                     $cahayaData['status_lampu'] ?? null,
 
-                // Menyimpan payload asli agar status_kekeruhan,
-                // status_kalibrasi, dan seluruh field Firebase
-                // tetap dapat ditelusuri.
                 'data_firebase' => json_encode(
                     $data,
                     JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
@@ -235,7 +242,9 @@ class PencatatPembacaan
                 'id_pemantauan' => $pemantauan->id_pemantauan,
             ]);
 
-            // Penyimpanan gambar dan hasil CNN.
+            /*
+             * Penyimpanan gambar dan CNN.
+             */
             $penumpukan = null;
 
             $path = isset($data['image']) && is_string($data['image'])
@@ -277,7 +286,9 @@ class PencatatPembacaan
                 }
             }
 
-            // Klasifikasi kondisi menggunakan data air dan NTU.
+            /*
+             * Klasifikasi kondisi.
+             */
             if ($air !== null && $ntu !== null) {
                 $status = Klasifikasi::keseluruhan(
                     Klasifikasi::air($air),
@@ -343,6 +354,7 @@ class PencatatPembacaan
                 'id_penumpukan' => $penumpukan?->id_penumpukan,
             ]);
 
+<<<<<<< HEAD
             // Kirim notifikasi hanya ketika status valid berubah.
             if (
                 in_array($status, $statusNotifikasi, true) &&
@@ -362,6 +374,77 @@ class PencatatPembacaan
 
             // Firmware menggunakan ON/OFF.
             // Tetap mendukung format MENYALA/MATI.
+=======
+            /*
+             * Notifikasi status.
+             *
+             * Belum lengkap diberitahukan ketika pertama masuk
+             * kondisi tersebut.
+             *
+             * Status normal hanya diberitahukan saat berubah.
+             */
+            if (
+                $status === 'Belum lengkap' &&
+                $statusSebelumnya !== 'Belum lengkap'
+            ) {
+                $this->jadwalkanNotifikasi(
+                    'Data RAIDAS belum lengkap',
+                    $keterangan,
+                    [
+                        'type' => 'status_incomplete',
+                        'status' => $status,
+                        'pemantauan_id' =>
+                            (string) $pemantauan->id_pemantauan,
+                    ]
+                );
+            } elseif (
+                in_array(
+                    $status,
+                    ['Aman', 'Siaga', 'Bahaya'],
+                    true
+                ) &&
+                $status !== $statusSebelumnya
+            ) {
+                $this->jadwalkanNotifikasi(
+                    'Status RAIDAS berubah: ' . $status,
+                    $keterangan,
+                    [
+                        'type' => 'status_change',
+                        'previous_status' =>
+                            (string) ($statusSebelumnya ?? ''),
+                        'status' => $status,
+                        'pemantauan_id' =>
+                            (string) $pemantauan->id_pemantauan,
+                    ]
+                );
+            }
+
+            /*
+             * Notifikasi capture hanya jika gambar berhasil
+             * disimpan/direferensikan dan record gambar dibuat.
+             */
+            if ($path) {
+                $this->jadwalkanNotifikasi(
+                    $permintaan
+                        ? 'Pengambilan gambar manual berhasil'
+                        : 'Pengambilan gambar otomatis berhasil',
+                    'Gambar berhasil disimpan. Status: ' . $status,
+                    [
+                        'type' => 'capture',
+                        'capture_type' =>
+                            $permintaan ? 'manual' : 'automatic',
+                        'status' => $status,
+                        'pemantauan_id' =>
+                            (string) $pemantauan->id_pemantauan,
+                    ]
+                );
+            }
+
+            /*
+             * Status lampu dan perangkat tetap menggunakan
+             * mekanisme lama.
+             */
+>>>>>>> 4d9cfec (mengatur pencatatan pembacaan)
             $statusLampu = strtoupper(
                 trim((string) ($cahayaData['status_lampu'] ?? ''))
             );
@@ -378,6 +461,23 @@ class PencatatPembacaan
             );
 
             return $pemantauan;
+        });
+    }
+
+    /**
+     * Menjadwalkan FCM hanya setelah transaksi berhasil commit.
+     */
+    private function jadwalkanNotifikasi(
+        string $judul,
+        string $isi,
+        array $payload
+    ): void {
+        DB::afterCommit(function () use ($judul, $isi, $payload) {
+            app(NotifikasiFcm::class)->kirim(
+                $judul,
+                $isi,
+                $payload
+            );
         });
     }
 
