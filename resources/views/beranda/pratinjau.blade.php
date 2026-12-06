@@ -174,9 +174,11 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const KEY_GRAFIK = 'raidas_pratinjau_grafik_1m_v1';
+            const KEY_GRAFIK = 'raidas_pratinjau_grafik_1m_v2';
             const MAKS_TITIK = 60;
             const INTERVAL_DETIK = 60;
+            const ZONA_WAKTU = window.RAIDAS?.timezone || 'Asia/Makassar';
+
             const canvas = document.getElementById('canvasPratinjauGabungan');
             const btnReset = document.getElementById('btnResetGrafikPratinjau');
             const legAir = document.getElementById('teksLegendaAir');
@@ -184,17 +186,18 @@
 
             const bucketMenit = (detik) => Math.floor(Number(detik) / INTERVAL_DETIK);
 
-            const fmtJam = (detik) => new Date(Number(detik) * 1000).toLocaleTimeString('id-ID', {
+            const fmtJam = (detik) => new Intl.DateTimeFormat('id-ID', {
+                timeZone: ZONA_WAKTU,
                 hour: '2-digit',
                 minute: '2-digit',
                 hour12: false,
-            });
+            }).format(new Date(Number(detik) * 1000));
 
             const fmtAngka = (val) => new Intl.NumberFormat('id-ID', {
                 maximumFractionDigits: 2,
             }).format(val);
 
-            const ambilAngka = (val, izinkanNegatif = true) => {
+            const ambilAngka = (val, izinkanNegatif = false) => {
                 if (val === null || val === undefined || val === '') return null;
                 const num = Number(val);
                 if (!Number.isFinite(num)) return null;
@@ -208,7 +211,7 @@
                 return num > 1e11 ? Math.floor(num / 1000) : num;
             };
 
-            const parseDom = (sel, izinkanNegatif = true) => {
+            const parseDom = (sel, izinkanNegatif = false) => {
                 const txt = document.querySelector(sel)?.textContent?.trim();
                 if (!txt || txt === '–') return null;
                 const norm = txt.includes(',') && txt.includes('.')
@@ -222,22 +225,40 @@
                 return num;
             };
 
-            const muatLokal = () => {
+            const muatLokal = (nowSec) => {
                 try {
                     const raw = localStorage.getItem(KEY_GRAFIK);
                     const arr = raw ? JSON.parse(raw) : [];
                     if (!Array.isArray(arr)) return [];
+                    const batasBawah = bucketMenit(nowSec) - (MAKS_TITIK * 2);
                     return arr
                         .map((p) => {
                             const sec = normalisasiWaktu(p?.t);
                             if (!Number.isFinite(sec)) return null;
+                            const m = bucketMenit(sec);
                             return {
-                                t: bucketMenit(sec) * INTERVAL_DETIK,
+                                m,
+                                t: m * INTERVAL_DETIK,
                                 air: ambilAngka(p?.air, true),
                                 adc: ambilAngka(p?.adc, false),
                             };
                         })
-                        .filter(Boolean);
+                        .filter((p) => p && p.m >= batasBawah && p.m <= bucketMenit(nowSec) + 2)
+                        .sort((a, b) => a.t - b.t)
+                        .reduce((acc, item) => {
+                            const last = acc[acc.length - 1];
+                            if (last && last.t === item.t) {
+                                acc[acc.length - 1] = {
+                                    t: last.t,
+                                    air: item.air ?? last.air,
+                                    adc: item.adc ?? last.adc,
+                                };
+                            } else {
+                                acc.push({ t: item.t, air: item.air, adc: item.adc });
+                            }
+                            return acc;
+                        }, [])
+                        .slice(-MAKS_TITIK);
                 } catch (_) {
                     return [];
                 }
@@ -251,55 +272,18 @@
 
             try {
                 localStorage.removeItem('raidas_pratinjau_grafik_v2');
+                localStorage.removeItem('raidas_pratinjau_grafik_1m_v1');
                 localStorage.removeItem('raidas_grafik_deret_v1');
             } catch (_) {}
 
-            const serverRaw = @json($dataDeret);
-            const serverItems = Array.isArray(serverRaw)
-                ? serverRaw
-                    .map((p) => {
-                        const sec = normalisasiWaktu(p?.t ?? p?.at);
-                        if (!Number.isFinite(sec)) return null;
-                        return {
-                            t: bucketMenit(sec) * INTERVAL_DETIK,
-                            air: ambilAngka(p?.air ?? p?.water, true),
-                            adc: ambilAngka(p?.adc ?? p?.keruh ?? p?.turb, false),
-                        };
-                    })
-                    .filter(Boolean)
-                : [];
-
             const nowSec = Math.floor(Date.now() / 1000);
-            const airAwal = parseDom('[data-bind="air"]', true) ?? 0;
-            const adcAwal = parseDom('[data-bind="keruh"]', false) ?? 0;
+            const baseMenit = bucketMenit(nowSec) * INTERVAL_DETIK;
+            const airAwal = parseDom('[data-bind="air"]', true);
+            const adcAwal = parseDom('[data-bind="keruh"]', false);
 
-            const gabung = (listA, listB) => {
-                const semua = [...listA, ...listB].sort((a, b) => a.t - b.t);
-                const unik = [];
-                for (const item of semua) {
-                    const last = unik[unik.length - 1];
-                    if (last && bucketMenit(item.t) === bucketMenit(last.t)) {
-                        unik[unik.length - 1] = {
-                            t: last.t,
-                            air: item.air ?? last.air,
-                            adc: item.adc ?? last.adc,
-                        };
-                    } else {
-                        unik.push({
-                            t: bucketMenit(item.t) * INTERVAL_DETIK,
-                            air: item.air,
-                            adc: item.adc,
-                        });
-                    }
-                }
-                return unik.slice(-MAKS_TITIK);
-            };
-
-            let points = gabung(serverItems, muatLokal());
+            let points = muatLokal(nowSec);
             if (!points.length) {
-                const baseMenit = bucketMenit(nowSec) * INTERVAL_DETIK;
                 points = [
-                    { t: baseMenit - (10 * INTERVAL_DETIK), air: airAwal, adc: adcAwal },
                     { t: baseMenit, air: airAwal, adc: adcAwal },
                 ];
             }
@@ -390,8 +374,9 @@
                                 grid: { display: false },
                                 ticks: {
                                     autoSkip: true,
-                                    maxTicksLimit: 7,
+                                    maxTicksLimit: 6,
                                     maxRotation: 0,
+                                    minRotation: 0,
                                     color: '#64748b',
                                 },
                             },
@@ -440,22 +425,29 @@
                 const menitBaru = bucketMenit(sec);
                 const tsMenit = menitBaru * INTERVAL_DETIK;
 
-                const airVal = ambilAngka(r.air ?? r.water, true) ?? parseDom('[data-bind="air"]', true) ?? 0;
-                const adcVal = ambilAngka(r.adc ?? r.keruh ?? r.turb, false) ?? parseDom('[data-bind="keruh"]', false) ?? 0;
+                const airVal = ambilAngka(r.air ?? r.water, true) ?? parseDom('[data-bind="air"]', true);
+                const adcVal = ambilAngka(r.adc ?? r.keruh ?? r.turb, false) ?? parseDom('[data-bind="keruh"]', false);
 
                 const last = points[points.length - 1];
+                let berubah = false;
+
                 if (!last) {
                     points.push({ t: tsMenit, air: airVal, adc: adcVal });
                     if (points.length > MAKS_TITIK) points.shift();
+                    berubah = true;
                 } else if (menitBaru === bucketMenit(last.t)) {
-                    last.air = airVal;
-                    last.adc = adcVal;
+                    last.air = airVal ?? last.air;
+                    last.adc = adcVal ?? last.adc;
+                    berubah = true;
                 } else if (menitBaru > bucketMenit(last.t)) {
                     points.push({ t: tsMenit, air: airVal, adc: adcVal });
                     if (points.length > MAKS_TITIK) points.shift();
+                    berubah = true;
                 }
 
-                sinkronChart();
+                if (berubah) {
+                    sinkronChart();
+                }
             });
 
             if (btnReset) {
@@ -463,20 +455,18 @@
                     try {
                         localStorage.removeItem(KEY_GRAFIK);
                         localStorage.removeItem('raidas_pratinjau_grafik_v2');
+                        localStorage.removeItem('raidas_pratinjau_grafik_1m_v1');
                         localStorage.removeItem('raidas_grafik_deret_v1');
                     } catch (_) {}
 
                     const skrg = Math.floor(Date.now() / 1000);
-                    const airKini = parseDom('[data-bind="air"]', true) ?? 0;
-                    const adcKini = parseDom('[data-bind="keruh"]', false) ?? 0;
-                    const baseMenit = bucketMenit(skrg) * INTERVAL_DETIK;
+                    const menitReset = bucketMenit(skrg) * INTERVAL_DETIK;
+                    const airKini = parseDom('[data-bind="air"]', true);
+                    const adcKini = parseDom('[data-bind="keruh"]', false);
 
-                    points = serverItems.length
-                        ? gabung(serverItems, [])
-                        : [
-                            { t: baseMenit - (10 * INTERVAL_DETIK), air: airKini, adc: adcKini },
-                            { t: baseMenit, air: airKini, adc: adcKini },
-                        ];
+                    points = [
+                        { t: menitReset, air: airKini, adc: adcKini },
+                    ];
                     sinkronChart();
                 });
             }

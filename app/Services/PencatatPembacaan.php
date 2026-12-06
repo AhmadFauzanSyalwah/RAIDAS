@@ -165,6 +165,16 @@ class PencatatPembacaan
             $ntu,
             $lux
         ) {
+            // Kunci perangkat agar pembacaan dari perangkat
+            // yang sama tidak memproses status secara bersamaan.
+            PerangkatIot::query()
+                ->where(
+                    'id_perangkat',
+                    $perangkat->id_perangkat
+                )
+                ->lockForUpdate()
+                ->first();
+
             $waktu = Carbon::now(config('app.timezone'));
 
             $permintaan = isset($data['request_id'])
@@ -291,9 +301,15 @@ class PencatatPembacaan
                 );
             }
 
-            // Ambil status terakhir dari pemantauan sebelumnya
-            // untuk perangkat yang sama.
-            // Pemantauan yang sedang dibuat dikecualikan.
+            // Status yang boleh menghasilkan notifikasi.
+            $statusNotifikasi = [
+                'Aman',
+                'Siaga',
+                'Bahaya',
+            ];
+
+            // Ambil status valid terakhir dari perangkat yang sama.
+            // Status Belum lengkap tidak dihitung sebagai perubahan.
             $statusSebelumnya = DB::table('status_kondisi as sk')
                 ->join(
                     'pemantauan as p',
@@ -310,6 +326,10 @@ class PencatatPembacaan
                     '!=',
                     $pemantauan->id_pemantauan
                 )
+                ->whereIn(
+                    'sk.status_kondisi',
+                    $statusNotifikasi
+                )
                 ->orderByDesc('p.waktu_pemantauan')
                 ->orderByDesc('p.id_pemantauan')
                 ->value('sk.status_kondisi');
@@ -323,15 +343,7 @@ class PencatatPembacaan
                 'id_penumpukan' => $penumpukan?->id_penumpukan,
             ]);
 
-            // Notifikasi hanya untuk tiga status utama.
-            $statusNotifikasi = [
-                'Aman',
-                'Siaga',
-                'Bahaya',
-            ];
-
-            // Kirim hanya jika status berubah.
-            // Pengiriman dilakukan setelah transaksi berhasil commit.
+            // Kirim notifikasi hanya ketika status valid berubah.
             if (
                 in_array($status, $statusNotifikasi, true) &&
                 $status !== $statusSebelumnya
