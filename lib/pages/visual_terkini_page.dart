@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../services/dashboard_service.dart';
 import '../services/camera_capture_service.dart';
 
@@ -363,8 +364,6 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
             ),
           ),
           const SizedBox(height: 18),
-
-          // Card gambar kamera
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -401,9 +400,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               ],
             ),
           ),
-
           const SizedBox(height: 20),
-
           Text(
             'Hasil Analisis CNN',
             style: TextStyle(
@@ -413,8 +410,6 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
             ),
           ),
           const SizedBox(height: 12),
-
-          // Empat card informasi dalam dua kolom
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -449,20 +444,14 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               ),
             ],
           ),
-
           const SizedBox(height: 11),
-
-          // Card sumber kamera selebar layar
           _kartuInformasi(
             context,
             judul: 'Sumber Kamera',
             nilai: sumberKamera,
             ikon: Icons.camera_alt_outlined,
           ),
-
           const SizedBox(height: 11),
-
-          // Card catatan kondisi selebar layar
           _kartuInformasi(
             context,
             judul: 'Catatan Kondisi',
