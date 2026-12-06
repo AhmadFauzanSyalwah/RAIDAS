@@ -2,97 +2,386 @@ import os
 import uuid
 from datetime import datetime
 from pathlib import Path
+from contextlib import asynccontextmanager
 
 import httpx
 import numpy as np
 import psycopg
-import tensorflow as tf
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from PIL import Image
+from io import BytesIO
+
+from dotenv import load_dotenv
+
+from fastapi import (
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    UploadFile,
+)
+
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from tensorflow.keras.models import load_model
+from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
+
+from starlette.concurrency import run_in_threadpool
 
 
-# =========================================================
-# KONFIGURASI RAIDAS CNN
-# =========================================================
+# ============================================================
+# 1. KONFIGURASI PROYEK
+# ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
 
-MODEL_PATH = Path(
-    os.getenv(
-        "MODEL_PATH",
-        str(BASE_DIR / "notebook" / "models" / "raidas_mobilenetv2_3class.keras")
-    )
-).expanduser()
+load_dotenv(BASE_DIR / ".env")
 
-if not MODEL_PATH.is_absolute():
-    MODEL_PATH = (BASE_DIR / MODEL_PATH).resolve()
+# ------------------------------------------------------------
+# Model CNN
+# ------------------------------------------------------------
+
+MODEL_PATH = os.getenv(
+    "MODEL_PATH",
+    str(
+        BASE_DIR
+        / "notebook"
+        / "models"
+        / "raidas_mobilenetv2_3class.keras"
+    )
+)
+
+MODEL_NAME = Path(MODEL_PATH).stem
 
 UKURAN = (224, 224)
 
-CLASS_NAMES = ["bersih", "kotor", "penuh"]
+CLASS_NAMES = [
+    "bersih",
+    "kotor",
+    "penuh",
+]
 
 THRESHOLD = 0.5
 
 PAKE_MOBILENET_PREPROCESS = True
 
-DATABASE_URL = os.getenv("DATABASE_URL", "")
+
+# ------------------------------------------------------------
+# Backend RAIDAS milik anggota IoT
+# ------------------------------------------------------------
+
+RAIDAS_BACKEND_URL = os.getenv(
+    "RAIDAS_BACKEND_URL",
+    "http://192.168.100.10:8001"
+)
+
+RAIDAS_REQUEST_TIMEOUT = 15.0
+
+
+# ------------------------------------------------------------
+# Database PostgreSQL
+# ------------------------------------------------------------
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+
+# ------------------------------------------------------------
+# Laravel
+# ------------------------------------------------------------
 
 LARAVEL_URL = os.getenv(
     "LARAVEL_URL",
-    "http://192.168.100.46:8000/api/hasil-klasifikasi",
+    "http://192.168.100.46:8080/api/hasil-klasifikasi"
 )
 
-RAIDAS_SC_API_KEY = os.getenv("RAIDAS_SC_API_KEY", "")
+RAIDAS_SC_API_KEY = os.getenv(
+    "RAIDAS_SC_API_KEY",
+    ""
+)
 
-UPLOAD_DIR = Path(
-    os.getenv(
-        "UPLOAD_DIR",
-        str(BASE_DIR / "uploads"),
+
+# ------------------------------------------------------------
+# Penyimpanan gambar
+# ------------------------------------------------------------
+
+UPLOAD_DIR = BASE_DIR / "uploads"
+
+UPLOAD_DIR.mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+
+# ============================================================
+# 2. MODEL REQUEST
+# ============================================================
+
+class TriggerRequest(BaseModel):
+
+    device_id: str = "esp32-01"
+
+
+# ============================================================
+# 3. FUNGSI DATABASE POSTGRESQL
+# ============================================================
+
+def simpan_ke_postgres(
+    data: dict,
+    isi_gambar: bytes,
+    nama_file: str
+):
+
+    if not DATABASE_URL:
+        raise RuntimeError(
+            "DATABASE_URL belum dikonfigurasi."
+        )
+
+    path_gambar = str(
+        UPLOAD_DIR / nama_file
     )
-)
 
-SC_BASE_URL = os.getenv(
-    "SC_BASE_URL",
-    "http://192.168.100.25:8000",
-)
+    with psycopg.connect(DATABASE_URL) as conn:
 
-NAMA_MODEL = MODEL_PATH.stem
+        with conn.cursor() as cur:
 
+            cur.execute(
+                """
+                INSERT INTO public.hasil_prediksi_cnn (
+                    device_id,
+                    kelas,
+                    prob_berisiko,
+                    confidence,
+                    threshold,
+                    nama_model,
+                    nama_file,
+                    path_gambar,
+                    waktu_prediksi
+                )
+                VALUES (
+                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s
+                )
+                """,
+                (
+                    data["device_id"],
+                    data["kelas"],
+                    data["prob_berisiko"],
+                    data["confidence"],
+                    THRESHOLD,
+                    MODEL_NAME,
+                    nama_file,
+                    path_gambar,
+                    data["waktu_prediksi"],
+                )
+            )
 
-# =========================================================
-# VALIDASI DAN LOAD MODEL
-# =========================================================
-
-if not MODEL_PATH.is_file():
-    raise FileNotFoundError(
-        f"Model tidak ditemukan: {MODEL_PATH}"
+    print(
+        "[DATABASE] Hasil prediksi berhasil disimpan."
     )
 
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-model = tf.keras.models.load_model(str(MODEL_PATH))
+# ============================================================
+# 4. FUNGSI PENGIRIMAN HASIL KE LARAVEL
+# ============================================================
 
-print("========================================")
-print("MODEL RAIDAS BERHASIL DIMUAT")
-print("Nama model:", NAMA_MODEL)
-print("Lokasi model:", MODEL_PATH)
-print("Input shape:", model.input_shape)
-print("Output shape:", model.output_shape)
-print("Kelas:", CLASS_NAMES)
-print("Preprocessing MobileNetV2:", PAKE_MOBILENET_PREPROCESS)
-print("========================================")
+async def kirim_ke_laravel(data: dict):
+
+    # Pemetaan kelas CNN ke status Laravel
+    status = (
+        "aman"
+        if data["kelas"] == "bersih"
+        else "berisiko"
+    )
+
+    payload = {
+        "device_id": data["device_id"],
+        "kelas": data["kelas"],
+        "status": status,
+        "prob_berisiko": data["prob_berisiko"],
+        "confidence": data["confidence"],
+        "nama_model": MODEL_NAME,
+        "waktu_prediksi": data["waktu_prediksi"],
+    }
+
+    headers = {}
+
+    if RAIDAS_SC_API_KEY:
+        headers["X-RAIDAS-KEY"] = RAIDAS_SC_API_KEY
+
+    try:
+
+        response = await app.state.http.post(
+            LARAVEL_URL,
+            json=payload,
+            headers=headers,
+            timeout=30.0,
+        )
+
+        response.raise_for_status()
+
+        print(
+            "[LARAVEL] Hasil klasifikasi berhasil dikirim."
+        )
+
+        return {
+            "status": "success",
+            "response": response.text,
+        }
+
+    except httpx.HTTPError as error:
+
+        print(
+            "[LARAVEL] Gagal mengirim hasil:",
+            str(error),
+        )
+
+        return {
+            "status": "failed",
+            "error": str(error),
+        }
 
 
-# =========================================================
-# INISIALISASI FASTAPI
-# =========================================================
+# ============================================================
+# 5. FUNGSI PREPROCESSING DAN PREDIKSI CNN
+# ============================================================
+
+def jalankan_prediksi(
+    isi_gambar: bytes,
+    model
+):
+
+    try:
+
+        gambar = Image.open(
+            BytesIO(isi_gambar)
+        ).convert("RGB")
+
+        gambar = gambar.resize(
+            UKURAN
+        )
+
+        gambar_array = np.array(
+            gambar,
+            dtype=np.float32
+        )
+
+        gambar_array = np.expand_dims(
+            gambar_array,
+            axis=0
+        )
+
+        if PAKE_MOBILENET_PREPROCESS:
+
+            gambar_array = preprocess_input(
+                gambar_array
+            )
+
+        else:
+
+            gambar_array = gambar_array / 255.0
+
+        hasil = model.predict(
+            gambar_array,
+            verbose=0
+        )
+
+        probabilitas = hasil[0]
+
+        indeks = int(
+            np.argmax(probabilitas)
+        )
+
+        kelas = CLASS_NAMES[indeks]
+
+        # Probabilitas kelas berisiko:
+        # kotor + penuh
+        prob_berisiko = float(
+            probabilitas[1] + probabilitas[2]
+        )
+
+        confidence = float(
+            probabilitas[indeks]
+        )
+
+        waktu_prediksi = datetime.now().astimezone().isoformat(
+            timespec="seconds"
+        )
+
+        return {
+            "kelas": kelas,
+            "prob_berisiko": prob_berisiko,
+            "confidence": confidence,
+            "threshold": THRESHOLD,
+            "waktu_prediksi": waktu_prediksi,
+        }
+
+    except Exception as error:
+
+        raise RuntimeError(
+            f"Gagal menjalankan prediksi: {str(error)}"
+        )
+
+
+# ============================================================
+# 6. LIFESPAN FASTAPI
+# ============================================================
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    print("======================================")
+    print(" RAIDAS CNN SERVICE")
+    print("======================================")
+
+    # HTTP client
+    app.state.http = httpx.AsyncClient(
+        timeout=30.0
+    )
+
+    # Memuat model CNN
+    if not Path(MODEL_PATH).is_file():
+
+        raise RuntimeError(
+            f"Model CNN tidak ditemukan: {MODEL_PATH}"
+        )
+
+    app.state.model = load_model(
+        MODEL_PATH
+    )
+
+    print("[CNN] Model berhasil dimuat.")
+    print("[CNN] Model:", MODEL_NAME)
+
+    print(
+        "[RAIDAS] Backend:",
+        RAIDAS_BACKEND_URL
+    )
+
+    print("[DATABASE] PostgreSQL dikonfigurasi.")
+
+    print("======================================")
+
+    yield
+
+    await app.state.http.aclose()
+
+
+# ============================================================
+# 7. INISIALISASI FASTAPI
+# ============================================================
 
 app = FastAPI(
     title="RAIDAS CNN Service",
-    description="API klasifikasi kondisi drainase menggunakan MobileNetV2",
-    version="1.0.0",
+    description="Layanan klasifikasi gambar RAIDAS",
+    version="2.0.0",
+    lifespan=lifespan,
 )
+
+
+# ============================================================
+# 8. STATIC FILES UPLOAD
+# ============================================================
 
 app.mount(
     "/uploads",
@@ -101,271 +390,130 @@ app.mount(
 )
 
 
-# =========================================================
-# SIMPAN HASIL KE POSTGRESQL LOKAL SC
-# =========================================================
-
-def simpan_ke_postgres(
-    data: dict,
-    isi_gambar: bytes,
-    nama_file: str,
-) -> tuple[str, str]:
-
-    if not DATABASE_URL:
-        raise ValueError("DATABASE_URL belum dikonfigurasi.")
-
-    waktu_dt = datetime.fromisoformat(data["waktu"])
-
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-
-    nama_asli = Path(
-        nama_file or "upload.jpg"
-    ).name.replace(" ", "_")
-
-    nama_simpan = (
-        f"{waktu_dt.strftime('%Y%m%d_%H%M%S')}_"
-        f"{uuid.uuid4().hex[:8]}_"
-        f"{nama_asli}"
-    )
-
-    path_file = UPLOAD_DIR / nama_simpan
-
-    path_file.write_bytes(isi_gambar)
-
-    path_gambar_str = str(path_file).replace("\\", "/")
-
-    query = """
-        INSERT INTO public.hasil_prediksi_cnn (
-            device_id,
-            kelas,
-            prob_berisiko,
-            confidence,
-            threshold,
-            nama_model,
-            nama_file,
-            path_gambar,
-            waktu_prediksi
-        )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-    """
-
-    nilai = (
-        data["device_id"],
-        data["kelas"],
-        float(data["prob_berisiko"]),
-        float(data["confidence"]),
-        float(THRESHOLD),
-        NAMA_MODEL,
-        nama_simpan,
-        path_gambar_str,
-        waktu_dt,
-    )
-
-    try:
-        with psycopg.connect(DATABASE_URL) as conn:
-            with conn.cursor() as cur:
-                cur.execute(query, nilai)
-
-            conn.commit()
-
-    except Exception:
-        if path_file.exists():
-            path_file.unlink()
-
-        raise
-
-    return nama_simpan, path_gambar_str
-
-
-# =========================================================
-# KIRIM HASIL CNN KE LARAVEL WEBSITE
-# =========================================================
-
-async def kirim_ke_laravel(data: dict) -> None:
-
-    if not LARAVEL_URL:
-        print("LARAVEL_URL belum dikonfigurasi.")
-        return
-
-    if not RAIDAS_SC_API_KEY:
-        print("RAIDAS_SC_API_KEY belum dikonfigurasi.")
-        return
-
-    headers = {
-        "X-RAIDAS-KEY": RAIDAS_SC_API_KEY,
-    }
-
-    try:
-        async with httpx.AsyncClient(timeout=15) as client:
-
-            response = await client.post(
-                LARAVEL_URL,
-                json=data,
-                headers=headers,
-            )
-
-            if response.is_success:
-                print(
-                    "Hasil CNN berhasil dikirim ke Laravel:",
-                    response.status_code,
-                )
-            else:
-                print(
-                    "Laravel menolak hasil CNN:",
-                    response.status_code,
-                    response.text,
-                )
-
-    except Exception as e:
-        print(
-            "Gagal mengirim hasil CNN ke Laravel:",
-            str(e),
-        )
-
-
-# =========================================================
-# PROSES PREDIKSI CNN
-# =========================================================
-
-def jalankan_prediksi(
-    isi_gambar: bytes,
-    device_id: str,
-) -> dict:
-
-    if not isi_gambar:
-        raise HTTPException(
-            status_code=400,
-            detail="File gambar kosong.",
-        )
-
-    try:
-        img = tf.io.decode_image(
-            isi_gambar,
-            channels=3,
-            expand_animations=False,
-        )
-
-        if int(tf.size(img).numpy()) == 0:
-            raise ValueError("Gambar kosong.")
-
-    except Exception:
-        raise HTTPException(
-            status_code=400,
-            detail="File bukan gambar yang valid atau tidak dapat dibaca.",
-        )
-
-    # Resize gambar menjadi 224 x 224.
-    img = tf.image.resize(
-        img,
-        UKURAN,
-    )
-
-    img_float = tf.cast(
-        img,
-        tf.float32,
-    )
-
-    # Preprocessing MobileNetV2.
-    if PAKE_MOBILENET_PREPROCESS:
-        img_float = tf.keras.applications.mobilenet_v2.preprocess_input(
-            img_float
-        )
-
-    # Tambahkan dimensi batch.
-    batch = tf.expand_dims(
-        img_float,
-        axis=0,
-    )
-
-    # Prediksi model.
-    probs = model.predict(
-        batch,
-        verbose=0,
-    )[0]
-
-    if len(probs) != len(CLASS_NAMES):
-        raise HTTPException(
-            status_code=500,
-            detail=(
-                f"Jumlah output model ({len(probs)}) "
-                f"tidak sesuai dengan jumlah kelas "
-                f"({len(CLASS_NAMES)})."
-            ),
-        )
-
-    # Ambil kelas dengan probabilitas tertinggi.
-    idx = int(np.argmax(probs))
-
-    kelas_prediksi = CLASS_NAMES[idx]
-
-    keyakinan = float(probs[idx])
-
-    # Probabilitas masing-masing kelas.
-    prob_per_kelas = {
-        nama: round(float(p), 4)
-        for nama, p in zip(CLASS_NAMES, probs)
-    }
-
-    # Probabilitas risiko: Kotor + Penuh.
-    prob_berisiko = float(
-        probs[CLASS_NAMES.index("kotor")]
-        + probs[CLASS_NAMES.index("penuh")]
-    )
-
-    print("\n========== RAIDAS PREDICTION ==========")
-    print("Device ID:", device_id)
-    print("Probabilitas Bersih:", float(probs[0]))
-    print("Probabilitas Kotor :", float(probs[1]))
-    print("Probabilitas Penuh :", float(probs[2]))
-    print("Hasil klasifikasi  :", kelas_prediksi)
-    print("Confidence         :", keyakinan)
-    print("=======================================")
-
-    return {
-        "device_id": device_id,
-        "kelas": kelas_prediksi,
-        "prob_berisiko": round(prob_berisiko, 4),
-        "probabilitas": prob_per_kelas,
-        "confidence": round(keyakinan, 4),
-        "waktu": datetime.now().isoformat(timespec="seconds"),
-    }
-
-
-# =========================================================
-# ENDPOINT UTAMA
-# =========================================================
+# ============================================================
+# 9. ROOT
+# ============================================================
 
 @app.get("/")
-def halo():
+async def root():
 
     return {
-        "pesan": "API RAIDAS berjalan.",
-        "status": "aktif",
-        "classes": CLASS_NAMES,
-        "model": NAMA_MODEL,
+        "status": "healthy",
+        "pesan": "API RAIDAS CNN berjalan",
+        "model": MODEL_NAME,
     }
 
 
-# =========================================================
-# ENDPOINT STATUS MODEL
-# =========================================================
+# ============================================================
+# 10. INFORMASI MODEL
+# ============================================================
 
 @app.get("/model-info")
-def model_info():
+async def model_info():
 
     return {
-        "nama_model": NAMA_MODEL,
-        "lokasi_model": str(MODEL_PATH),
-        "kelas": CLASS_NAMES,
+        "status": "success",
+        "nama_model": MODEL_NAME,
+        "classes": CLASS_NAMES,
         "ukuran_input": UKURAN,
         "threshold": THRESHOLD,
-        "status": "model siap digunakan",
     }
 
 
-# =========================================================
-# ENDPOINT PREDIKSI GAMBAR
-# =========================================================
+# ============================================================
+# 11. MENERUSKAN PERMINTAAN KE RAIDAS BACKEND
+# ============================================================
+
+@app.post("/trigger-capture")
+async def trigger_capture(
+    req: TriggerRequest
+):
+
+    device_id = req.device_id.strip()
+
+    if not device_id:
+
+        raise HTTPException(
+            status_code=400,
+            detail="Device ID tidak boleh kosong."
+        )
+
+    print("======================================")
+    print("[REQUEST] Mengirim permintaan capture")
+    print("[REQUEST] Device ID:", device_id)
+    print("[REQUEST] Backend:", RAIDAS_BACKEND_URL)
+    print("======================================")
+
+    try:
+
+        response = await app.state.http.post(
+            f"{RAIDAS_BACKEND_URL}/camera/request",
+
+            json={
+                "device_id": device_id
+            },
+
+            timeout=RAIDAS_REQUEST_TIMEOUT,
+        )
+
+        response.raise_for_status()
+
+        backend_result = response.json()
+
+        print(
+            "[REQUEST] Permintaan berhasil diteruskan."
+        )
+
+        print(
+            "[REQUEST] Respons:",
+            backend_result
+        )
+
+        return {
+            "status": "success",
+            "message": (
+                "Permintaan berhasil diteruskan "
+                "ke RAIDAS Backend."
+            ),
+            "device_id": device_id,
+            "backend_response": backend_result,
+        }
+
+    except httpx.ConnectError:
+
+        raise HTTPException(
+            status_code=503,
+            detail="RAIDAS Backend tidak dapat dihubungi."
+        )
+
+    except httpx.TimeoutException:
+
+        raise HTTPException(
+            status_code=504,
+            detail="RAIDAS Backend mengalami timeout."
+        )
+
+    except httpx.HTTPStatusError as error:
+
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "RAIDAS Backend memberikan HTTP error: "
+                f"{error.response.status_code}"
+            )
+        )
+
+    except ValueError:
+
+        raise HTTPException(
+            status_code=502,
+            detail="Respons RAIDAS Backend bukan JSON valid."
+        )
+
+
+# ============================================================
+# 12. ENDPOINT PREDIKSI GAMBAR CNN
+# ============================================================
 
 @app.post("/predict")
 async def predict(
@@ -373,55 +521,150 @@ async def predict(
     device_id: str = Form("esp32-01"),
 ):
 
-    isi = await file.read()
+    device_id = device_id.strip()
 
-    if not isi:
+    if not device_id:
+
         raise HTTPException(
             status_code=400,
-            detail="File gambar kosong.",
+            detail="Device ID tidak boleh kosong."
         )
 
-    # Jalankan klasifikasi CNN.
-    hasil = jalankan_prediksi(
-        isi,
-        device_id,
+    if file.content_type not in (
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+    ):
+
+        raise HTTPException(
+            status_code=400,
+            detail="Format file harus JPEG atau PNG."
+        )
+
+    isi_gambar = await file.read()
+
+    if not isi_gambar:
+
+        raise HTTPException(
+            status_code=400,
+            detail="File gambar kosong."
+        )
+
+    # Validasi ukuran file maksimal 10 MB
+    if len(isi_gambar) > 10 * 1024 * 1024:
+
+        raise HTTPException(
+            status_code=413,
+            detail="Ukuran gambar melebihi 10 MB."
+        )
+
+    # Nama file unik untuk setiap gambar
+    nama_file = (
+        f"raidas_{datetime.now().strftime('%Y%m%d_%H%M%S')}_"
+        f"{uuid.uuid4().hex[:8]}.jpg"
     )
 
-    nama_simpan = ""
-    path_gambar = ""
+    path_gambar = UPLOAD_DIR / nama_file
 
-    # Simpan gambar dan hasil prediksi ke PostgreSQL.
     try:
-        nama_simpan, path_gambar = simpan_ke_postgres(
-            hasil,
-            isi,
-            file.filename or "gambar.jpg",
+
+        # Simpan gambar
+        path_gambar.write_bytes(
+            isi_gambar
         )
 
-    except Exception as e:
         print(
-            "Gagal menyimpan ke PostgreSQL lokal SC:",
-            str(e),
+            "[UPLOAD] Gambar diterima:",
+            nama_file
         )
 
-    # URL gambar dari laptop SC.
-    url_gambar = (
-        f"{SC_BASE_URL.rstrip('/')}/uploads/{nama_simpan}"
-        if nama_simpan
-        else ""
-    )
+        # Prediksi CNN
+        hasil = await run_in_threadpool(
+            jalankan_prediksi,
+            isi_gambar,
+            app.state.model,
+        )
 
-    # Gabungkan data hasil prediksi.
-    hasil_lengkap = {
-        **hasil,
-        "nama_file": nama_simpan,
-        "path_gambar": path_gambar,
-        "url_gambar": url_gambar,
-        "threshold": THRESHOLD,
-        "nama_model": NAMA_MODEL,
-    }
+        data = {
+            "device_id": device_id,
+            "kelas": hasil["kelas"],
+            "prob_berisiko": hasil["prob_berisiko"],
+            "confidence": hasil["confidence"],
+            "waktu_prediksi": hasil["waktu_prediksi"],
+        }
 
-    # Kirim hasil CNN ke Laravel.
-    await kirim_ke_laravel(hasil_lengkap)
+        # Simpan ke PostgreSQL
+        database_status = "success"
+        database_error = None
 
-    return hasil_lengkap
+        try:
+
+            await run_in_threadpool(
+                simpan_ke_postgres,
+                data,
+                isi_gambar,
+                nama_file,
+            )
+
+        except Exception as error:
+
+            database_status = "failed"
+            database_error = str(error)
+
+            print(
+                "[DATABASE] Gagal menyimpan:",
+                database_error,
+            )
+
+        # Kirim hasil ke Laravel
+        laravel_result = await kirim_ke_laravel(
+            data
+        )
+
+        print("======================================")
+        print("[CNN] Device:", device_id)
+        print("[CNN] Kelas:", hasil["kelas"])
+        print(
+            "[CNN] Probabilitas berisiko:",
+            hasil["prob_berisiko"]
+        )
+        print("[CNN] Confidence:", hasil["confidence"])
+        print("======================================")
+
+        return {
+            "status": "success",
+            "message": "Prediksi gambar berhasil diproses.",
+
+            "device_id": device_id,
+
+            "kelas": hasil["kelas"],
+            "prob_berisiko": hasil["prob_berisiko"],
+            "confidence": hasil["confidence"],
+            "threshold": THRESHOLD,
+
+            "nama_model": MODEL_NAME,
+            "nama_file": nama_file,
+
+            "path_gambar": f"/uploads/{nama_file}",
+
+            "waktu_prediksi": hasil["waktu_prediksi"],
+
+            "database_status": database_status,
+            "database_error": database_error,
+
+            "laravel_result": laravel_result,
+        }
+
+    except RuntimeError as error:
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
+
+    except OSError as error:
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Gagal menyimpan gambar: {str(error)}"
+        )
