@@ -127,3 +127,5 @@ Recordings/
 *.opendb
 *.VC.db
 sysinfo.txt
+# RAIDAS generated camera images
+backend/storage/images/
