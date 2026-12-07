@@ -127,5 +127,7 @@ Recordings/
 *.opendb
 *.VC.db
 sysinfo.txt
-# RAIDAS generated camera images
-backend/storage/images/
+# RAIDAS generated camera images and test captures
+iot/backend/storage/images/
+iot/backend/hasil_tes.jpg
+iot/backend/test_capture.jpg
