@@ -122,3 +122,8 @@ sysinfo.txt
 
 # gambar hasil upload dan pengujian FastAPI
 uploads/
+
+
+.venv/
+__pycache__/
+lokasi-proyek/
