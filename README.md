@@ -1,6 +1,6 @@
 ## Bagian Web (`se-website`) — Dashboard & Pemantauan Saluran Drainase
 
-Branch `se-website` berisi aplikasi web utama **RAIDAS** (Laravel + Vite + PostgreSQL) untuk memantau kondisi saluran drainase cerdas di **Jl. Bau Massepe, Kota Parepare**, berkolaborasi dengan Ahmad Fauzan Syalwah di repositori `RAIDAS`, lengkap dengan integrasi data sensor, hasil klasifikasi CNN (Sistem Cerdas), sinkronisasi _real-time_ Firebase, dan kontrol perangkat.
+Branch se-website berisi aplikasi web utama RAIDAS (Laravel, Vite, dan PostgreSQL) untuk memantau kondisi saluran drainase cerdas di Jl. Bau Massepe, Kota Parepare, hasil kolaborasi dengan Ahmad Fauzan Syalwah pada repositori RAIDAS. Aplikasi ini mengintegrasikan data sensor lapangan, hasil klasifikasi CNN (Sistem Cerdas), sinkronisasi real-time Firebase, serta fitur kontrol perangkat.
 
 ### 1. Struktur Antarmuka, Halaman Web, dan Konfigurasi _Boot_
 
@@ -64,4 +64,4 @@ Jalankan server pengembangan dan build aset:
 - php artisan serve
 
 6. Kesimpulan
-Di sisi se-website RAIDAS, sudah dirapikan tampilan & boot konfigurasi web (Laravel, Vite, PostgreSQL, Firebase), ditambahkan animasi transisi ~500 ms (logo RAIDAS di menu utama dan tetesan air jatuh di submenu), disembunyikan banner error Firebase, serta disiapkan pemindahan tombol ganti tema ke pojok kanan bawah Beranda berdampingan dengan tombol air—tinggal jalankan npm run build, Ctrl + F5, dan git commit -m "..." untuk menyimpannya.
+Pengembangan bagian web (se-website) pada proyek RAIDAS menghasilkan aplikasi pemantauan saluran drainase cerdas berbasis Laravel, Vite, PostgreSQL, dan Firebase yang terintegrasi penuh dengan data sensor lapangan di Jl. Bau Massepe, Kota Parepare serta hasil klasifikasi CNN (Sistem Cerdas). Peningkatan pada struktur layout utama, konfigurasi boot (window.RAIDAS), animasi transisi navigasi 500 ms, serta penyederhanaan elemen antarmuka—seperti penyembunyian banner peringatan Firebase dan pemindahan kontrol tema ke pojok kanan bawah—menjadikan tampilan dashboard lebih bersih, responsif, dan nyaman digunakan. Seluruh fitur tersebut telah melalui proses build aset dan pengujian langsung menggunakan jaringan nyata untuk memastikan keandalan pemantauan maupun kendali perangkat secara real-time.
