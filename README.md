@@ -1,4 +1,4 @@
-![LabelCnn](images/label.png)
+![LabelCnn](images/label (2).png)
 
 # RAIDAS: Bagian SC (Klasifikasi Kondisi Saluran Drainase dengan CNN)
 
