@@ -1,3 +1,5 @@
+![LabelCnn](images/label.png)
+
 # RAIDAS: Bagian SC (Klasifikasi Kondisi Saluran Drainase dengan CNN)
 
 **RAIDAS** adalah sistem pemantauan saluran drainase cerdas berbasis website dengan penerapan IoT di Jl. Bau Massepe, Kota Parepare. Branch `sc` berisi bagian **SC**: model CNN (MobileNetV2) yang mengklasifikasikan foto saluran menjadi tiga kelas, beserta REST API-nya (FastAPI).
