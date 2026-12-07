@@ -1,0 +1,17 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "devices": {
+      "$device": {
+        ".read": "auth != null && auth.token.role === 'operator'",
+        "latest": { ".write": "auth != null && auth.token.email === 'esp32@raidas.local'" },
+        "status": { ".write": "auth != null && auth.token.email === 'esp32@raidas.local'" },
+        "led_log": { ".write": "auth != null && auth.token.email === 'esp32@raidas.local'" },
+        "control": { ".read": "auth != null && auth.token.email === 'esp32@raidas.local'" },
+        "commands": { ".read": "auth != null && auth.token.email === 'esp32@raidas.local'" },
+        "settings": { ".read": "auth != null && auth.token.email === 'esp32@raidas.local'" }
+      }
+    }
+  }
+}
