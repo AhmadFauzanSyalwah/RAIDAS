@@ -133,3 +133,16 @@ iot/backend/storage/images/
 iot/backend/hasil_tes.jpg
 iot/backend/test_capture.jpg
 website/raidas-key.txt
+*.zip
+
+sysinfo.txt
+
+# RAIDAS generated camera images and test captures
+iot/backend/storage/images/
+iot/backend/hasil_tes.jpg
+iot/backend/test_capture.jpg
+website/raidas-key.txt
+
+*.zip
+
+.flutter-plugins-dependencies

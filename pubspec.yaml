@@ -1,0 +1,45 @@
+﻿
+name: raidas_mobile
+description: "Aplikasi RAIDAS"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  firebase_core: ^3.15.2
+  firebase_database: ^11.1.4
+  firebase_auth: ^5.7.0
+  google_fonts: ^6.2.1
+  firebase_messaging: ^15.2.10
+  http: ^1.6.0
+  flutter_local_notifications: 19.5.0
+  fl_chart: ^1.3.2
+  shared_preferences: ^2.5.6
+  ar_flutter_plugin_plus:
+    path: packages/ar_flutter_plugin_plus
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo.png
+    - assets/app_icon.png
+    - assets/LOGO_AR.jpeg
+    - assets/ar/raidas_sensor_panel.glb
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/app_icon.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/app_icon.png"
