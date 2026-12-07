@@ -1,3 +1,4 @@
+
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
@@ -5,3 +6,4 @@ analyzer:
     - build/**
     - web/**
     - android/**
+    - packages/ar_flutter_plugin_plus/**

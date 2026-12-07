@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/riwayat_service.dart';
+import '../widgets/navigation/raidas_drawer_key.dart';
 
 class RiwayatPemantauanPage extends StatefulWidget {
   const RiwayatPemantauanPage({super.key});
@@ -493,6 +494,13 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
         elevation: 0,
+        leading: IconButton(
+          onPressed: () {
+            raidasDrawerKey.currentState?.openDrawer();
+          },
+          icon: const Icon(Icons.menu_rounded),
+          tooltip: 'Buka menu',
+        ),
         title: Text(
           'Riwayat Pemantauan',
           style: TextStyle(
@@ -526,10 +534,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
                 height: 1.5,
               ),
             ),
-
             const SizedBox(height: 20),
-
-            // Pencarian
             TextField(
               controller: _searchController,
               textInputAction: TextInputAction.search,
@@ -575,10 +580,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
                 ),
               ),
             ),
-
             const SizedBox(height: 12),
-
-            // Filter sumber
             DropdownButtonFormField<String>(
               initialValue: _sumber,
               dropdownColor: colors.surface,
@@ -633,9 +635,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
               ],
               onChanged: _ubahSumber,
             ),
-
             const SizedBox(height: 12),
-
             Row(
               children: [
                 Expanded(
@@ -655,9 +655,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
                 ),
               ],
             ),
-
             const SizedBox(height: 4),
-
             _kontenRiwayat(context),
           ],
         ),

@@ -13,6 +13,7 @@ import '../widgets/dashboard/kartu_cnn.dart';
 import '../widgets/dashboard/kartu_pemantauan_sensor.dart';
 import '../widgets/dashboard/kartu_cahaya.dart';
 import '../widgets/dashboard/grafik_pemantauan.dart';
+import '../widgets/navigation/raidas_drawer_key.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -96,11 +97,9 @@ class _DashboardPageState extends State<DashboardPage> {
 
     debugPrint('=======================================');
 
-    // Periksa perubahan data CNN.
     _periksaPerubahanCNN(data);
 
     try {
-      // Gunakan sumber data yang sama dengan halaman Riwayat Pemantauan.
       final hasilRiwayat = await RiwayatService().getRiwayat(
         page: 1,
       );
@@ -108,7 +107,6 @@ class _DashboardPageState extends State<DashboardPage> {
       final rawRiwayat = hasilRiwayat['data'];
       final rawPagination = hasilRiwayat['pagination'];
 
-      // Ambil jumlah seluruh riwayat, bukan hanya halaman pertama.
       if (rawPagination is Map) {
         data['riwayat_total'] =
             int.tryParse(rawPagination['total']?.toString() ?? '') ?? 0;
@@ -122,7 +120,6 @@ class _DashboardPageState extends State<DashboardPage> {
               ? Map<String, dynamic>.from(item)
               : <String, dynamic>{};
 
-          // Samakan pemetaan status dengan halaman Riwayat Pemantauan.
           final status = baris['status_air'] ??
               baris['status_sensor_air'] ??
               baris['level_air'] ??
@@ -130,7 +127,6 @@ class _DashboardPageState extends State<DashboardPage> {
               baris['deteksi'] ??
               'Data pemantauan';
 
-          // Samakan pemetaan waktu dengan halaman Riwayat Pemantauan.
           final waktu = baris['at'] ?? baris['diterima'];
 
           return <String, dynamic>{
@@ -145,7 +141,6 @@ class _DashboardPageState extends State<DashboardPage> {
     } catch (e) {
       debugPrint('GAGAL MEMUAT RIWAYAT DASHBOARD: $e');
 
-      // Kegagalan riwayat tidak mengganggu data Dashboard lainnya.
       data['riwayat'] = <dynamic>[];
       data['riwayat_total'] = 0;
     }
@@ -224,7 +219,6 @@ class _DashboardPageState extends State<DashboardPage> {
       return 0;
     }
 
-    // Mendukung timestamp Unix dalam detik maupun milidetik.
     if (requestedAt > 1000000000000) {
       requestedAt = requestedAt ~/ 1000;
     }
@@ -286,7 +280,6 @@ class _DashboardPageState extends State<DashboardPage> {
     if (value is num) {
       var timestamp = value.toInt();
 
-      // Mendukung Unix timestamp detik dan milidetik.
       if (timestamp.abs() < 1000000000000) {
         timestamp *= 1000;
       }
@@ -382,7 +375,6 @@ class _DashboardPageState extends State<DashboardPage> {
         ) ??
         riwayat.length;
 
-    // Data grafik historis dari API Dashboard website.
     final grafikRaw = data['grafik_24_jam'];
     final dataGrafik = grafikRaw is List ? grafikRaw : <dynamic>[];
 
@@ -578,6 +570,13 @@ class _DashboardPageState extends State<DashboardPage> {
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
         elevation: 0,
+        leading: IconButton(
+          onPressed: () {
+            raidasDrawerKey.currentState?.openDrawer();
+          },
+          icon: const Icon(Icons.menu_rounded),
+          tooltip: 'Buka menu',
+        ),
         title: Text(
           'Dashboard RAIDAS',
           style: TextStyle(
@@ -617,7 +616,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
           final sensor = Map<dynamic, dynamic>.from(rawSensor);
 
-          // Stream interval tetap terpasang saat Dashboard di-refresh.
           return StreamBuilder<DatabaseEvent>(
             stream: _intervalStream,
             builder: (context, intervalSnapshot) {
@@ -625,7 +623,6 @@ class _DashboardPageState extends State<DashboardPage> {
                 stream: _captureStream,
                 builder: (context, captureSnapshot) {
                   final intervalValue = intervalSnapshot.data?.snapshot.value;
-
                   final requestedAtValue = captureSnapshot.data?.snapshot.value;
 
                   final progress = _hitungProgress(
@@ -660,8 +657,6 @@ class _DashboardPageState extends State<DashboardPage> {
                     '${(progress * 100).toStringAsFixed(2)}%',
                   );
 
-                  // FutureBuilder tetap berada di dalam StreamBuilder.
-                  // Refresh Dashboard tidak melepas stream Firebase.
                   return FutureBuilder<Map<String, dynamic>>(
                     future: _dashboardFuture,
                     builder: (context, dashboardSnapshot) {

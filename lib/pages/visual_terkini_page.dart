@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/dashboard_service.dart';
 import '../services/camera_capture_service.dart';
+import '../widgets/navigation/raidas_drawer_key.dart';
 
 class VisualTerkiniPage extends StatefulWidget {
   const VisualTerkiniPage({super.key});
@@ -528,6 +529,13 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
         elevation: 0,
+        leading: IconButton(
+          onPressed: () {
+            raidasDrawerKey.currentState?.openDrawer();
+          },
+          icon: const Icon(Icons.menu_rounded),
+          tooltip: 'Buka menu',
+        ),
         title: Text(
           'Kamera',
           style: TextStyle(

@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:raidas_mobile/widgets/profile/interval_pemantauan_card.dart';
 
+import '../widgets/navigation/raidas_drawer_key.dart';
+
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
@@ -174,6 +176,13 @@ class ProfilePage extends StatelessWidget {
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
         elevation: 0,
+        leading: IconButton(
+          onPressed: () {
+            raidasDrawerKey.currentState?.openDrawer();
+          },
+          icon: const Icon(Icons.menu_rounded),
+          tooltip: 'Buka menu',
+        ),
         title: Text(
           'Profil',
           style: TextStyle(
@@ -282,7 +291,6 @@ class ProfilePage extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          // Pengaturan interval pemantauan
           const IntervalPemantauanCard(),
 
           const SizedBox(height: 22),

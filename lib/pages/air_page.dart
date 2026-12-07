@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/dashboard_service.dart';
 import '../widgets/dashboard/kartu_pemantauan_sensor.dart';
+import '../widgets/navigation/raidas_drawer_key.dart';
 
 class AirPage extends StatefulWidget {
   const AirPage({super.key});
@@ -794,6 +795,13 @@ class _AirPageState extends State<AirPage> {
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
         elevation: 0,
+        leading: IconButton(
+          onPressed: () {
+            raidasDrawerKey.currentState?.openDrawer();
+          },
+          icon: const Icon(Icons.menu_rounded),
+          tooltip: 'Buka menu',
+        ),
         title: Text(
           'Pemantauan Air',
           style: TextStyle(
