@@ -70,6 +70,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+website/storage/app/firebase-credentials.json
 
 # ==========================================
 # 5. SE - MOBILE (Flutter / React Native / Android)
@@ -131,3 +132,4 @@ sysinfo.txt
 iot/backend/storage/images/
 iot/backend/hasil_tes.jpg
 iot/backend/test_capture.jpg
+website/raidas-key.txt
