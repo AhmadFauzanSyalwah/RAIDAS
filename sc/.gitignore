@@ -127,3 +127,4 @@ uploads/
 .venv/
 __pycache__/
 lokasi-proyek/
+lokasi-proyek/video/*.pdf
