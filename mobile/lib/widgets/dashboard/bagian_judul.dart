@@ -14,8 +14,8 @@ class BagianJudul extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(
-        top: 20,
-        bottom: 11,
+        top: 18,
+        bottom: 12,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -33,10 +33,11 @@ class BagianJudul extends StatelessWidget {
             child: Text(
               judul,
               style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
                 color: colors.onSurface,
                 letterSpacing: 0.1,
+                height: 1.35,
               ),
             ),
           ),

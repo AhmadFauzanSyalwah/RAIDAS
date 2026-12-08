@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class KartuCahaya extends StatelessWidget {
@@ -20,7 +19,7 @@ class KartuCahaya extends StatelessWidget {
       case 'GELAP':
         return const Color(0xFFE6A23C);
       default:
-        return Colors.grey;
+        return const Color(0xFF8292A8);
     }
   }
 
@@ -33,7 +32,7 @@ class KartuCahaya extends StatelessWidget {
       case 'OFF':
         return const Color(0xFFE6A23C);
       default:
-        return Colors.grey;
+        return const Color(0xFF8292A8);
     }
   }
 
@@ -44,38 +43,55 @@ class KartuCahaya extends StatelessWidget {
     required String nilai,
     required Color warna,
     String? satuan,
+    bool nilaiUtama = false,
   }) {
     final colors = Theme.of(context).colorScheme;
 
     return Row(
       children: [
-        Icon(ikon, color: warna, size: 21),
-        const SizedBox(width: 10),
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: warna.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(
+            ikon,
+            color: warna,
+            size: 19,
+          ),
+        ),
+        const SizedBox(width: 11),
         Expanded(
           child: Text(
             judul,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 12,
               color: colors.onSurfaceVariant,
               fontWeight: FontWeight.w500,
             ),
           ),
         ),
-        Text(
-          nilai,
-          style: TextStyle(
-            fontSize: 14,
-            color: warna,
-            fontWeight: FontWeight.w700,
+        Flexible(
+          child: Text(
+            nilai,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: nilaiUtama ? 17 : 13,
+              color: nilaiUtama ? colors.onSurface : warna,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
         if (satuan != null) ...[
-          const SizedBox(width: 4),
+          const SizedBox(width: 5),
           Text(
             satuan,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -85,99 +101,100 @@ class KartuCahaya extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    const warnaCahaya = Color(0xFFE6A23C);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: colors.surface,
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: colors.outlineVariant,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colors.primary.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+        side: BorderSide(
+          color: colors.outlineVariant.withValues(
+            alpha: theme.brightness == Brightness.dark ? 0.65 : 0.8,
           ),
-        ],
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE6A23C).withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.light_mode_rounded,
-                  color: Color(0xFFE6A23C),
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Pemantauan Cahaya',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: colors.onSurface,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: warnaCahaya.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.light_mode_rounded,
+                    color: warnaCahaya,
+                    size: 23,
                   ),
                 ),
-              ),
-              const Icon(
-                Icons.sensors_rounded,
-                color: Color(0xFF20A477),
-                size: 19,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _barisInformasi(
-            context: context,
-            ikon: Icons.wb_sunny_outlined,
-            judul: 'Intensitas Cahaya',
-            nilai: intensitas,
-            satuan: 'Lux',
-            warna: const Color(0xFFE6A23C),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Divider(
-              height: 1,
-              color: colors.outlineVariant,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Pemantauan Cahaya',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.sensors_rounded,
+                  color: colors.primary,
+                  size: 19,
+                ),
+              ],
             ),
-          ),
-          _barisInformasi(
-            context: context,
-            ikon: Icons.wb_twilight_rounded,
-            judul: 'Kondisi Cahaya',
-            nilai: statusCahaya,
-            warna: _warnaStatusCahaya(),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Divider(
-              height: 1,
-              color: colors.outlineVariant,
+            const SizedBox(height: 22),
+            _barisInformasi(
+              context: context,
+              ikon: Icons.wb_sunny_outlined,
+              judul: 'Intensitas Cahaya',
+              nilai: intensitas,
+              satuan: 'Lux',
+              warna: warnaCahaya,
+              nilaiUtama: true,
             ),
-          ),
-          _barisInformasi(
-            context: context,
-            ikon: Icons.lightbulb_rounded,
-            judul: 'Status Lampu LED',
-            nilai: statusLampu,
-            warna: _warnaStatusLampu(),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Divider(
+                height: 1,
+                color: colors.outlineVariant,
+              ),
+            ),
+            _barisInformasi(
+              context: context,
+              ikon: Icons.wb_twilight_rounded,
+              judul: 'Kondisi Cahaya',
+              nilai: statusCahaya,
+              warna: _warnaStatusCahaya(),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Divider(
+                height: 1,
+                color: colors.outlineVariant,
+              ),
+            ),
+            _barisInformasi(
+              context: context,
+              ikon: Icons.lightbulb_rounded,
+              judul: 'Status Lampu LED',
+              nilai: statusLampu,
+              warna: _warnaStatusLampu(),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -14,8 +14,24 @@ class C {
   static const Color detect = Color(0xFF00E060);
 }
 
-TextStyle mont(double size, {FontWeight w = FontWeight.w700, Color c = C.tx}) =>
-    GoogleFonts.montserrat(fontSize: size, fontWeight: w, color: c);
+TextStyle mont(
+  double size, {
+  FontWeight w = FontWeight.w700,
+  Color c = C.tx,
+}) =>
+    GoogleFonts.montserrat(
+      fontSize: size,
+      fontWeight: w,
+      color: c,
+    );
 
-TextStyle inter(double size, {FontWeight w = FontWeight.w400, Color c = C.tx}) =>
-    GoogleFonts.inter(fontSize: size, fontWeight: w, color: c);
+TextStyle inter(
+  double size, {
+  FontWeight w = FontWeight.w600,
+  Color c = C.tx,
+}) =>
+    GoogleFonts.inter(
+      fontSize: size,
+      fontWeight: w,
+      color: c,
+    );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_database/firebase_database.dart';
 
 import '../services/led_control_service.dart';
@@ -539,9 +540,14 @@ class _CahayaPageState extends State<CahayaPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: colors.surface,
-        foregroundColor: colors.onSurface,
+        backgroundColor: const Color(0xFF00007A),
+        foregroundColor: Colors.white,
         elevation: 0,
+        systemOverlayStyle: const SystemUiOverlayStyle(
+          statusBarColor: Color(0xFF00007A),
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
         leading: IconButton(
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
@@ -549,11 +555,12 @@ class _CahayaPageState extends State<CahayaPage> {
           icon: const Icon(Icons.menu_rounded),
           tooltip: 'Buka menu',
         ),
-        title: Text(
+        title: const Text(
           'Pemantauan Cahaya',
           style: TextStyle(
-            color: colors.onSurface,
-            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
           ),
         ),
         actions: [

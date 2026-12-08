@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'baris_rincian.dart';
 import 'kartu_sensor.dart';
 
@@ -24,6 +25,8 @@ class KartuCNN extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     final warnaStatus =
         dataBaru ? const Color(0xFF20A477) : const Color(0xFFE6A23C);
 
@@ -39,38 +42,66 @@ class KartuCNN extends StatelessWidget {
         AnimatedContainer(
           duration: const Duration(milliseconds: 350),
           curve: Curves.easeInOut,
+          width: double.infinity,
           padding: const EdgeInsets.symmetric(
-            horizontal: 11,
-            vertical: 9,
+            horizontal: 13,
+            vertical: 12,
           ),
           decoration: BoxDecoration(
             color: warnaStatus.withValues(alpha: 0.09),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: warnaStatus.withValues(alpha: 0.22),
+              width: 1,
+            ),
           ),
           child: Row(
             children: [
-              Icon(
-                ikonStatus,
-                size: 18,
-                color: warnaStatus,
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: warnaStatus.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  ikonStatus,
+                  size: 19,
+                  color: warnaStatus,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 11),
               Expanded(
-                child: Text(
-                  dataBaru
-                      ? 'Hasil CNN baru terdeteksi'
-                      : 'Menggunakan hasil CNN terakhir',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: warnaStatus,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      dataBaru ? 'Data terbaru' : 'Data sebelumnya',
+                      style: TextStyle(
+                        color: warnaStatus,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      dataBaru
+                          ? 'Hasil CNN baru terdeteksi'
+                          : 'Menggunakan hasil CNN terakhir',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 15),
         if (confidence != null)
           BarisRincian(
             label: 'Confidence CNN',

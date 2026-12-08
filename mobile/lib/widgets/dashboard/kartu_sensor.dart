@@ -22,28 +22,33 @@ class KartuSensor extends StatelessWidget {
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
+    final warnaAksen = colors.primary;
+    final warnaBorder = colors.outlineVariant.withValues(
+      alpha: isDark ? 0.65 : 0.8,
+    );
+
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
       builder: (context, animation, child) {
         return Opacity(
           opacity: animation,
           child: Transform.translate(
-            offset: Offset(0, 12 * (1 - animation)),
+            offset: Offset(0, 8 * (1 - animation)),
             child: child,
           ),
         );
       },
       child: Card(
         margin: EdgeInsets.zero,
-        elevation: isDark ? 0 : 1,
-        shadowColor: colors.primary.withValues(alpha: 0.08),
+        elevation: 0,
         color: colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: colors.outlineVariant,
+            color: warnaBorder,
+            width: 1,
           ),
         ),
         child: Padding(
@@ -57,13 +62,13 @@ class KartuSensor extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(14),
+                      color: warnaAksen.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(13),
                     ),
                     child: Icon(
                       ikon,
-                      color: colors.primary,
-                      size: 24,
+                      color: warnaAksen,
+                      size: 23,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -71,41 +76,45 @@ class KartuSensor extends StatelessWidget {
                     child: Text(
                       judul,
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        height: 1.4,
                         color: colors.onSurface,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
               RichText(
                 text: TextSpan(
                   style: TextStyle(
                     color: colors.onSurface,
-                    fontSize: 29,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
                   ),
                   children: [
                     TextSpan(text: nilai),
                     TextSpan(
                       text: satuan,
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.normal,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0,
                         color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Divider(
                 height: 1,
-                color: colors.outlineVariant,
+                thickness: 1,
+                color: warnaBorder,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               ...rincian,
             ],
           ),

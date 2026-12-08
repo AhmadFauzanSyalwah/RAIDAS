@@ -25,13 +25,14 @@ class KartuPembaruan extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      elevation: isDark ? 0 : 1,
-      shadowColor: colors.primary.withValues(alpha: 0.07),
+      elevation: 0,
       color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: colors.outlineVariant,
+          color: colors.outlineVariant.withValues(
+            alpha: isDark ? 0.65 : 0.8,
+          ),
         ),
       ),
       child: Padding(
@@ -45,13 +46,13 @@ class KartuPembaruan extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.10),
+                    color: colors.primary.withValues(alpha: 0.09),
                     borderRadius: BorderRadius.circular(13),
                   ),
                   child: Icon(
                     Icons.update_rounded,
                     color: colors.primary,
-                    size: 23,
+                    size: 22,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -60,19 +61,25 @@ class KartuPembaruan extends StatelessWidget {
                     'Waktu pembaruan',
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
+                Icon(
+                  Icons.sensors_rounded,
+                  color: colors.primary,
+                  size: 19,
+                ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
             Text(
               waktu,
               style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
                 color: colors.onSurface,
               ),
             ),
@@ -81,34 +88,51 @@ class KartuPembaruan extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               child: LinearProgressIndicator(
                 value: nilaiProgress,
-                minHeight: 7,
+                minHeight: 6,
                 backgroundColor: colors.surfaceContainerHighest,
                 color: colors.primary,
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  adaData ? Icons.check_circle_rounded : Icons.schedule_rounded,
-                  size: 17,
-                  color: warnaStatus,
+            const SizedBox(height: 15),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 11,
+              ),
+              decoration: BoxDecoration(
+                color: warnaStatus.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: warnaStatus.withValues(alpha: 0.20),
                 ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
                     adaData
-                        ? 'Data pemantauan berhasil diterima dari perangkat.'
-                        : 'Menunggu data pertama dari perangkat.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: warnaStatus,
-                      fontWeight: FontWeight.w500,
+                        ? Icons.check_circle_rounded
+                        : Icons.schedule_rounded,
+                    size: 18,
+                    color: warnaStatus,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      adaData
+                          ? 'Data pemantauan berhasil diterima dari perangkat.'
+                          : 'Menunggu data pertama dari perangkat.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: warnaStatus,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

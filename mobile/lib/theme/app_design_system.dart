@@ -27,6 +27,84 @@ class RaidasDesignSystem {
   static const Color darkMuted = Color(0xFF9AAABD);
   static const Color darkBorder = Color(0xFF304253);
 
+  // Tipografi global
+  static TextTheme _buildTextTheme({
+    required Brightness brightness,
+    required Color textColor,
+  }) {
+    final baseTheme = brightness == Brightness.light
+        ? ThemeData.light().textTheme
+        : ThemeData.dark().textTheme;
+
+    return GoogleFonts.interTextTheme(baseTheme)
+        .apply(
+          bodyColor: textColor,
+          displayColor: textColor,
+        )
+        .copyWith(
+          displayLarge: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).displayLarge,
+            fontWeight: FontWeight.w700,
+          ),
+          displayMedium: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).displayMedium,
+            fontWeight: FontWeight.w700,
+          ),
+          displaySmall: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).displaySmall,
+            fontWeight: FontWeight.w700,
+          ),
+          headlineLarge: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).headlineLarge,
+            fontWeight: FontWeight.w700,
+          ),
+          headlineMedium: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).headlineMedium,
+            fontWeight: FontWeight.w700,
+          ),
+          headlineSmall: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).headlineSmall,
+            fontWeight: FontWeight.w700,
+          ),
+          titleLarge: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).titleLarge,
+            fontWeight: FontWeight.w700,
+          ),
+          titleMedium: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).titleMedium,
+            fontWeight: FontWeight.w700,
+          ),
+          titleSmall: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).titleSmall,
+            fontWeight: FontWeight.w600,
+          ),
+          bodyLarge: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).bodyLarge,
+            fontWeight: FontWeight.w600,
+          ),
+          bodyMedium: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).bodyMedium,
+            fontWeight: FontWeight.w600,
+          ),
+          bodySmall: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).bodySmall,
+            fontWeight: FontWeight.w500,
+          ),
+          labelLarge: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).labelLarge,
+            fontWeight: FontWeight.w700,
+          ),
+          labelMedium: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).labelMedium,
+            fontWeight: FontWeight.w600,
+          ),
+          labelSmall: GoogleFonts.inter(
+            textStyle: GoogleFonts.interTextTheme(baseTheme).labelSmall,
+            fontWeight: FontWeight.w600,
+          ),
+        );
+  }
+
   static ThemeData get lightTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: blue,
@@ -42,11 +120,9 @@ class RaidasDesignSystem {
       brightness: Brightness.light,
       colorScheme: scheme,
       scaffoldBackgroundColor: lightBackground,
-      textTheme: GoogleFonts.interTextTheme(
-        ThemeData.light().textTheme,
-      ).apply(
-        bodyColor: lightText,
-        displayColor: lightText,
+      textTheme: _buildTextTheme(
+        brightness: Brightness.light,
+        textColor: lightText,
       ),
     );
   }
@@ -66,11 +142,9 @@ class RaidasDesignSystem {
       brightness: Brightness.dark,
       colorScheme: scheme,
       scaffoldBackgroundColor: darkBackground,
-      textTheme: GoogleFonts.interTextTheme(
-        ThemeData.dark().textTheme,
-      ).apply(
-        bodyColor: darkText,
-        displayColor: darkText,
+      textTheme: _buildTextTheme(
+        brightness: Brightness.dark,
+        textColor: darkText,
       ),
     );
   }

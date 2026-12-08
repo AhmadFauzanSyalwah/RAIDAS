@@ -79,24 +79,6 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<Map<String, dynamic>> _ambilDataDashboard() async {
     final data = await DashboardService().getDashboard();
 
-    // DIAGNOSTIK DATA GRAFIK
-    final grafik = data['grafik_24_jam'];
-
-    debugPrint('========== DIAGNOSTIK GRAFIK ==========');
-    debugPrint('KEY DASHBOARD: ${data.keys.toList()}');
-    debugPrint('TIPE GRAFIK: ${grafik.runtimeType}');
-
-    if (grafik is List) {
-      debugPrint('JUMLAH DATA GRAFIK: ${grafik.length}');
-      debugPrint(
-        'CONTOH DATA GRAFIK: ${grafik.take(3).toList()}',
-      );
-    } else {
-      debugPrint('DATA GRAFIK TIDAK BERUPA LIST');
-    }
-
-    debugPrint('=======================================');
-
     _periksaPerubahanCNN(data);
 
     try {
@@ -422,12 +404,23 @@ class _DashboardPageState extends State<DashboardPage> {
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          KartuStatusSaluran(status: status),
+          KartuStatusSaluran(
+            status: status,
+            deskripsi: status == 'AMAN'
+                ? 'Kondisi saluran terpantau aman.'
+                : status == 'SIAGA'
+                    ? 'Kondisi saluran perlu diperhatikan.'
+                    : status == 'BAHAYA'
+                        ? 'Kondisi saluran berpotensi berbahaya.'
+                        : 'Data sensor belum valid untuk menentukan kondisi saluran.',
+          ),
+          const SizedBox(height: 12),
           BagianPembaruanDashboard(
             waktu: _jamBerjalan(),
             adaData: sensor.isNotEmpty,
             progress: progress,
           ),
+          const SizedBox(height: 12),
           const BagianJudul(judul: 'Pemantauan sensor'),
           KartuPemantauanSensor(
             ketinggianAir: _formatAngka(nilaiTinggi),
@@ -564,12 +557,15 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
+    const warnaAppBar = Color(0xFF00007A);
+
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(
-        backgroundColor: colors.surface,
-        foregroundColor: colors.onSurface,
+        backgroundColor: warnaAppBar,
+        foregroundColor: Colors.white,
         elevation: 0,
+        surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
@@ -577,12 +573,12 @@ class _DashboardPageState extends State<DashboardPage> {
           icon: const Icon(Icons.menu_rounded),
           tooltip: 'Buka menu',
         ),
-        title: Text(
+        title: const Text(
           'Dashboard RAIDAS',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: colors.onSurface,
+            color: Colors.white,
           ),
         ),
         actions: [
@@ -641,21 +637,6 @@ class _DashboardPageState extends State<DashboardPage> {
                       'ERROR REQUESTED_AT: ${captureSnapshot.error}',
                     );
                   }
-
-                  debugPrint(
-                    'INTERVAL: $intervalValue | '
-                    'STATE: ${intervalSnapshot.connectionState}',
-                  );
-
-                  debugPrint(
-                    'REQUESTED_AT: $requestedAtValue | '
-                    'STATE: ${captureSnapshot.connectionState}',
-                  );
-
-                  debugPrint(
-                    'PROGRESS: '
-                    '${(progress * 100).toStringAsFixed(2)}%',
-                  );
 
                   return FutureBuilder<Map<String, dynamic>>(
                     future: _dashboardFuture,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '../services/riwayat_service.dart';
 import '../widgets/navigation/raidas_drawer_key.dart';
 
@@ -13,6 +15,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
   static const Color success = Color(0xFF20A477);
   static const Color warning = Color(0xFFE6A23C);
   static const Color danger = Color(0xFFE05252);
+  static const Color _warnaAppBar = Color(0xFF00007A);
 
   final RiwayatService _service = RiwayatService();
   final TextEditingController _searchController = TextEditingController();
@@ -491,22 +494,31 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: colors.surface,
-        foregroundColor: colors.onSurface,
+        backgroundColor: _warnaAppBar,
+        foregroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: const SystemUiOverlayStyle(
+          statusBarColor: _warnaAppBar,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
         leading: IconButton(
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
           },
-          icon: const Icon(Icons.menu_rounded),
+          icon: const Icon(
+            Icons.menu_rounded,
+            color: Colors.white,
+          ),
           tooltip: 'Buka menu',
         ),
-        title: Text(
+        title: const Text(
           'Riwayat Pemantauan',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: colors.onSurface,
+            color: Colors.white,
           ),
         ),
       ),

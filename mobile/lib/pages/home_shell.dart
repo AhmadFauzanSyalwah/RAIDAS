@@ -101,78 +101,148 @@ class _HomeShellState extends State<HomeShell> {
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
+    // Warna menu aktif.
+    final activeBackground =
+        isDark ? const Color(0xFF263F5B) : const Color(0xFFE3F0FF);
+
+    final activeColor =
+        isDark ? const Color(0xFF69B8F0) : const Color(0xFF00007A);
+
+    final activeTextColor =
+        isDark ? const Color(0xFFB9DEFF) : const Color(0xFF00007A);
+
     return Scaffold(
       key: raidasDrawerKey,
       backgroundColor: theme.scaffoldBackgroundColor,
       drawer: Drawer(
-        width: 300,
+        width: 310,
         backgroundColor: colors.surface,
+        elevation: 0,
         child: SafeArea(
           child: Column(
             children: [
+              // HEADER SIDEBAR
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF182633)
-                      : const Color(0xFF123B63),
+                padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF00007A),
+                  borderRadius: BorderRadius.only(
+                    bottomRight: Radius.circular(22),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 54,
+                          height: 54,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.20),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.water_damage_outlined,
+                            color: Colors.white,
+                            size: 30,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'RAIDAS',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.3,
+                                ),
+                              ),
+                              SizedBox(height: 3),
+                              Text(
+                                'Drainase Cerdas',
+                                style: TextStyle(
+                                  color: Color(0xFFDCE7FF),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
                     Container(
-                      width: 54,
-                      height: 54,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 7,
+                      ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(16),
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Icon(
-                        Icons.water_damage_outlined,
-                        color: Colors.white,
-                        size: 30,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'RAIDAS',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Drainase Cerdas',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.78),
-                        fontSize: 13,
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.sensors_rounded,
+                            size: 14,
+                            color: Color(0xFF8DE7C0),
+                          ),
+                          SizedBox(width: 7),
+                          Text(
+                            'Sistem Pemantauan',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
+
+              // JUDUL MENU
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'MENU UTAMA',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1,
-                      color: colors.onSurfaceVariant,
+                padding: const EdgeInsets.fromLTRB(22, 23, 20, 12),
+                child: Row(
+                  children: [
+                    Text(
+                      'MENU UTAMA',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.3,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Divider(
+                        color: colors.outlineVariant.withValues(alpha: 0.7),
+                        height: 1,
+                      ),
+                    ),
+                  ],
                 ),
               ),
+
+              // DAFTAR MENU
               Expanded(
                 child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
                   itemCount: _menuItems.length,
                   itemBuilder: (context, index) {
                     final item = _menuItems[index];
@@ -180,70 +250,173 @@ class _HomeShellState extends State<HomeShell> {
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 5),
-                      child: ListTile(
-                        selected: selected,
-                        selectedTileColor: colors.primary.withValues(
-                          alpha: 0.10,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        leading: Icon(
-                          selected ? item.selectedIcon : item.icon,
-                          color: selected
-                              ? colors.primary
-                              : colors.onSurfaceVariant,
-                        ),
-                        title: Text(
-                          item.title,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w500,
-                            color: selected ? colors.primary : colors.onSurface,
+                      child: Material(
+                        color: selected ? activeBackground : Colors.transparent,
+                        borderRadius: BorderRadius.circular(13),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(13),
+                          onTap: () => _onItemTapped(index),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 11,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(13),
+                              border: selected
+                                  ? Border.all(
+                                      color: activeColor.withValues(
+                                        alpha: 0.25,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            child: Row(
+                              children: [
+                                // IKON MENU
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? activeColor
+                                        : colors.onSurface.withValues(
+                                            alpha: 0.045,
+                                          ),
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                  child: Icon(
+                                    selected ? item.selectedIcon : item.icon,
+                                    size: 21,
+                                    color: selected
+                                        ? (isDark
+                                            ? const Color(0xFF102033)
+                                            : Colors.white)
+                                        : colors.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+
+                                // JUDUL DAN SUBJUDUL
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.title,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: selected
+                                              ? FontWeight.w700
+                                              : FontWeight.w600,
+                                          color: selected
+                                              ? activeTextColor
+                                              : colors.onSurface,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        item.subtitle,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: selected
+                                              ? (isDark
+                                                  ? const Color(0xFFA6B9CC)
+                                                  : const Color(0xFF496887))
+                                              : colors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                // PENANDA MENU AKTIF
+                                if (selected)
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: activeColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                        subtitle: Text(
-                          item.subtitle,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        onTap: () => _onItemTapped(index),
                       ),
                     );
                   },
                 ),
               ),
-              Divider(
-                height: 1,
-                color: colors.outlineVariant,
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
+
+              // FOOTER SIDEBAR
+              Container(
+                padding: const EdgeInsets.fromLTRB(19, 13, 19, 15),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: colors.outlineVariant,
+                      width: 0.8,
+                    ),
+                  ),
+                ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.shield_outlined,
-                      size: 18,
-                      color: colors.onSurfaceVariant,
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.09),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.shield_outlined,
+                        size: 18,
+                        color: colors.primary,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        'RAIDAS – Drainase Cerdas',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: colors.onSurfaceVariant,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'RAIDAS',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Drainase Cerdas',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      'v1.0.0',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: colors.onSurfaceVariant,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.onSurface.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'v1.0.0',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ],

@@ -1,4 +1,6 @@
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/dashboard_service.dart';
 import '../services/camera_capture_service.dart';
@@ -18,6 +20,9 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
   late Future<Map<String, dynamic>> _futureData;
 
   bool _sedangMemintaGambar = false;
+
+  static const Color _warnaAppBar = Color(0xFF00007A);
+  static const Color _warnaTombol = Color(0xFF00007A);
 
   @override
   void initState() {
@@ -526,29 +531,41 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: colors.surface,
-        foregroundColor: colors.onSurface,
+        backgroundColor: _warnaAppBar,
+        foregroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: const SystemUiOverlayStyle(
+          statusBarColor: _warnaAppBar,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
         leading: IconButton(
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
           },
-          icon: const Icon(Icons.menu_rounded),
+          icon: const Icon(
+            Icons.menu_rounded,
+            color: Colors.white,
+          ),
           tooltip: 'Buka menu',
         ),
-        title: Text(
+        title: const Text(
           'Kamera',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: colors.onSurface,
+            color: Colors.white,
           ),
         ),
         actions: [
           IconButton(
             onPressed: _muatUlang,
             tooltip: 'Muat ulang',
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(width: 6),
         ],
@@ -561,13 +578,32 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               width: double.infinity,
               height: 48,
               child: FilledButton.icon(
-                onPressed: _sedangMemintaGambar ? null : _ambilGambar,
+                style: FilledButton.styleFrom(
+                  backgroundColor: _warnaTombol,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: _warnaTombol.withValues(
+                    alpha: 0.65,
+                  ),
+                  disabledForegroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onPressed: _sedangMemintaGambar
+                    ? null
+                    : _ambilGambar,
                 icon: _sedangMemintaGambar
                     ? const SizedBox(
                         width: 19,
                         height: 19,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
+                          color: Colors.white,
                         ),
                       )
                     : const Icon(Icons.camera_alt_rounded),

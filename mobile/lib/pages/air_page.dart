@@ -787,14 +787,15 @@ class _AirPageState extends State<AirPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    const warnaAppBar = Color(0xFF00007A);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: colors.surface,
-        foregroundColor: colors.onSurface,
+        backgroundColor: warnaAppBar,
+        foregroundColor: Colors.white,
         elevation: 0,
+        surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
@@ -802,12 +803,12 @@ class _AirPageState extends State<AirPage> {
           icon: const Icon(Icons.menu_rounded),
           tooltip: 'Buka menu',
         ),
-        title: Text(
+        title: const Text(
           'Pemantauan Air',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: colors.onSurface,
+            color: Colors.white,
           ),
         ),
         actions: [

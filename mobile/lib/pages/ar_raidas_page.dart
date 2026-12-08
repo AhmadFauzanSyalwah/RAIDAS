@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:ar_flutter_plugin_plus/datatypes/config_planedetection.dart';
@@ -8,6 +9,7 @@ import 'package:ar_flutter_plugin_plus/managers/ar_session_manager.dart';
 import 'package:ar_flutter_plugin_plus/widgets/ar_view.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../widgets/navigation/raidas_drawer_key.dart';
 
@@ -23,6 +25,10 @@ class _ArRaidasPageState extends State<ArRaidasPage>
   static const double _cardWidth = 320;
   static const double _cardHeight = 320;
 
+  static const Color _warnaAppBar = Color(0xFF00007A);
+  static const Color _warnaBiru = Color(0xFF2584C7);
+  static const Color _warnaHijau = Color(0xFF20A477);
+
   ARSessionManager? _sessionManager;
 
   bool _initializing = true;
@@ -34,7 +40,8 @@ class _ArRaidasPageState extends State<ArRaidasPage>
 
   List<Offset> _markerCorners = [];
 
-  final DatabaseReference _sensorRef = FirebaseDatabase.instance.ref('RAIDAS');
+  final DatabaseReference _sensorRef =
+      FirebaseDatabase.instance.ref('RAIDAS');
 
   @override
   void initState() {
@@ -229,7 +236,8 @@ class _ArRaidasPageState extends State<ArRaidasPage>
       var pivot = column;
 
       for (var row = column + 1; row < 8; row++) {
-        if (matrix[row][column].abs() > matrix[pivot][column].abs()) {
+        if (matrix[row][column].abs() >
+            matrix[pivot][column].abs()) {
           pivot = row;
         }
       }
@@ -302,13 +310,15 @@ class _ArRaidasPageState extends State<ArRaidasPage>
     final turbidity = _asMap(data['kekeruhan_air']);
     final light = _asMap(data['pencahayaan']);
 
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: const Color(0xFF2584C7).withValues(alpha: 0.25),
+          color: _warnaBiru.withValues(alpha: 0.25),
         ),
         boxShadow: [
           BoxShadow(
@@ -328,12 +338,12 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2584C7).withValues(alpha: 0.12),
+                  color: _warnaBiru.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
                   Icons.sensors_rounded,
-                  color: Color(0xFF2584C7),
+                  color: _warnaBiru,
                 ),
               ),
               const SizedBox(width: 12),
@@ -344,17 +354,17 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                     Text(
                       'RAIDAS SENSOR',
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
+                        color: colors.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 3),
-                    const Text(
+                    Text(
                       'Pemantauan drainase real-time',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -362,7 +372,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
               ),
               const Icon(
                 Icons.circle,
-                color: Color(0xFF20A477),
+                color: _warnaHijau,
                 size: 10,
               ),
             ],
@@ -378,7 +388,8 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                     air['tinggi_air_cm'],
                     suffix: ' cm',
                   ),
-                  status: air['status_air']?.toString() ?? 'Belum diketahui',
+                  status: air['status_air']?.toString() ??
+                      'Belum diketahui',
                 ),
               ),
               const SizedBox(width: 10),
@@ -403,7 +414,10 @@ class _ArRaidasPageState extends State<ArRaidasPage>
             ),
             light['status_cahaya']?.toString() ?? 'Tidak diketahui',
           ),
-          const Divider(height: 20),
+          Divider(
+            height: 20,
+            color: colors.outlineVariant,
+          ),
           _sensorRow(
             Icons.lightbulb_rounded,
             'Lampu perangkat',
@@ -421,10 +435,12 @@ class _ArRaidasPageState extends State<ArRaidasPage>
     required String value,
     required String status,
   }) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF2584C7).withValues(alpha: 0.07),
+        color: _warnaBiru.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -432,15 +448,15 @@ class _ArRaidasPageState extends State<ArRaidasPage>
         children: [
           Icon(
             icon,
-            color: const Color(0xFF2584C7),
+            color: _warnaBiru,
             size: 20,
           ),
           const SizedBox(height: 8),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: Colors.grey,
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 4),
@@ -449,7 +465,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
+              color: colors.onSurface,
             ),
           ),
           const SizedBox(height: 4),
@@ -457,7 +473,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
             status,
             style: const TextStyle(
               fontSize: 11,
-              color: Color(0xFF20A477),
+              color: _warnaHijau,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -472,13 +488,16 @@ class _ArRaidasPageState extends State<ArRaidasPage>
     String value,
     String status,
   ) {
+    final colors = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
+          const SizedBox(width: 0),
           Icon(
             icon,
-            color: const Color(0xFF2584C7),
+            color: _warnaBiru,
             size: 20,
           ),
           const SizedBox(width: 10),
@@ -488,15 +507,15 @@ class _ArRaidasPageState extends State<ArRaidasPage>
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
                 Text(
                   status,
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
+                    color: colors.onSurface,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -507,7 +526,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
           Text(
             value,
             style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
+              color: colors.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -561,7 +580,8 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                 );
               }
 
-              if (!snapshot.hasData || snapshot.data!.snapshot.value == null) {
+              if (!snapshot.hasData ||
+                  snapshot.data!.snapshot.value == null) {
                 return const Center(
                   child: CircularProgressIndicator(),
                 );
@@ -597,14 +617,33 @@ class _ArRaidasPageState extends State<ArRaidasPage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: _warnaAppBar,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: const SystemUiOverlayStyle(
+          statusBarColor: _warnaAppBar,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
         leading: IconButton(
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
           },
-          icon: const Icon(Icons.menu_rounded),
+          icon: const Icon(
+            Icons.menu_rounded,
+            color: Colors.white,
+          ),
           tooltip: 'Buka menu',
         ),
-        title: const Text('RAIDAS Augmented Reality'),
+        title: const Text(
+          'RAIDAS Augmented Reality',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
       body: Stack(
         children: [
@@ -637,7 +676,9 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                     _markerDetected
                         ? Icons.check_circle
                         : Icons.center_focus_weak,
-                    color: _markerDetected ? Colors.greenAccent : Colors.white,
+                    color: _markerDetected
+                        ? Colors.greenAccent
+                        : Colors.white,
                   ),
                   const SizedBox(width: 10),
                   Expanded(

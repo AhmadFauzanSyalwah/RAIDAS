@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'baris_rincian.dart';
 import 'kartu_sensor.dart';
 
@@ -29,53 +30,85 @@ class KartuPemantauanSensor extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkWell(
-          onTap: onTapKetinggianAir,
+        Material(
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(18),
-          child: KartuSensor(
-            ikon: Icons.water,
-            judul: 'Ketinggian air',
-            nilai: ketinggianAir,
-            satuan: ' cm',
-            rincian: [
-              BarisRincian(
-                label: 'Status sensor',
-                nilai: statusSensorAir,
-              ),
-              BarisRincian(
-                label: 'Kategori',
-                nilai: kategoriAir,
-              ),
-            ],
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTapKetinggianAir,
+            child: KartuSensor(
+              ikon: Icons.water_drop_rounded,
+              judul: 'Ketinggian air',
+              nilai: ketinggianAir,
+              satuan: ' cm',
+              rincian: [
+                BarisRincian(
+                  label: 'Status sensor',
+                  nilai: statusSensorAir,
+                ),
+                BarisRincian(
+                  label: 'Kategori',
+                  nilai: kategoriAir,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),
-        InkWell(
-          onTap: onTapKekeruhanAir,
+        Material(
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(18),
-          child: KartuSensor(
-            ikon: Icons.opacity,
-            judul: 'Nilai sensor kekeruhan',
-            nilai: nilaiKekeruhan,
-            satuan: ' ADC',
-            rincian: [
-              BarisRincian(
-                label: 'Tegangan ADC',
-                nilai: '$teganganAdc V',
-              ),
-              BarisRincian(
-                label: 'Status sensor',
-                nilai: statusSensorKekeruhan,
-              ),
-              Text(
-                'Kategori NTU belum tersedia karena sensor belum dikalibrasi.',
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 12,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTapKekeruhanAir,
+            child: KartuSensor(
+              ikon: Icons.water_drop_outlined,
+              judul: 'Nilai sensor kekeruhan',
+              nilai: nilaiKekeruhan,
+              satuan: ' ADC',
+              rincian: [
+                BarisRincian(
+                  label: 'Tegangan ADC',
+                  nilai: '$teganganAdc V',
                 ),
-              ),
-            ],
+                BarisRincian(
+                  label: 'Status sensor',
+                  nilai: statusSensorKekeruhan,
+                ),
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(top: 5),
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        color: colors.primary,
+                        size: 17,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Kategori NTU belum tersedia karena sensor belum dikalibrasi.',
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 11,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
