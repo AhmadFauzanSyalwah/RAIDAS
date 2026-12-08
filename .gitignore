@@ -146,3 +146,7 @@ website/raidas-key.txt
 *.zip
 
 .flutter-plugins-dependencies
+# Firebase credentials/secrets/
+
+# Firebase credentials and local secrets
+/secrets/

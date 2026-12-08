@@ -18,13 +18,21 @@ class HalamanController extends Controller
     {
         if (is_array($sumber)) {
             foreach ($kandidatKey as $key) {
-                if (array_key_exists($key, $sumber) && $sumber[$key] !== null && is_numeric($sumber[$key])) {
+                if (
+                    array_key_exists($key, $sumber)
+                    && $sumber[$key] !== null
+                    && is_numeric($sumber[$key])
+                ) {
                     return (float) $sumber[$key];
                 }
             }
         } elseif (is_object($sumber)) {
             foreach ($kandidatKey as $key) {
-                if (isset($sumber->{$key}) && $sumber->{$key} !== null && is_numeric($sumber->{$key})) {
+                if (
+                    isset($sumber->{$key})
+                    && $sumber->{$key} !== null
+                    && is_numeric($sumber->{$key})
+                ) {
                     return (float) $sumber->{$key};
                 }
             }
@@ -38,11 +46,16 @@ class HalamanController extends Controller
         if ($waktu instanceof Carbon) {
             return $waktu->timestamp;
         }
+
         if (is_numeric($waktu) && (int) $waktu > 0) {
             $ts = (int) $waktu;
-            // Jika timestamp dalam milidetik (13 digit), ubah ke detik
-            return $ts > 9999999999 ? (int) floor($ts / 1000) : $ts;
+
+            // Jika timestamp dalam milidetik (13 digit), ubah ke detik.
+            return $ts > 9999999999
+                ? (int) floor($ts / 1000)
+                : $ts;
         }
+
         if (is_string($waktu) && trim($waktu) !== '') {
             try {
                 return Carbon::parse($waktu)->timestamp;
@@ -56,7 +69,12 @@ class HalamanController extends Controller
 
     public function beranda(): View
     {
-        $baseUrl = rtrim((string) config('services.fastapi.url', env('FASTAPI_URL', 'http://127.0.0.1:8000')), '/');
+        // Gunakan URL publik untuk gambar yang dibuka browser.
+        // Jangan gunakan nama container Docker di browser.
+        $baseUrl = rtrim(
+            (string) config('raidas.cnn_public_url', 'http://localhost:8001'),
+            '/'
+        );
 
         $riwayatKamera = DB::table('public.hasil_prediksi_cnn')
             ->orderByDesc('waktu_prediksi')
@@ -67,21 +85,43 @@ class HalamanController extends Controller
                 $waktu = ! empty($cnn->waktu_prediksi)
                     ? Carbon::parse($cnn->waktu_prediksi)
                     : now();
-                $namaFile = ltrim((string) ($cnn->nama_file ?? ''), '/');
-                $urlGambar = $namaFile !== '' ? $baseUrl . '/uploads/' . $namaFile : null;
+
+                $namaFile = ltrim(
+                    (string) ($cnn->nama_file ?? ''),
+                    '/'
+                );
+
+                $urlGambar = $namaFile !== ''
+                    ? $baseUrl . '/uploads/' . $namaFile
+                    : null;
+
                 $kelas = $cnn->kelas ?? null;
+
                 $conf = isset($cnn->confidence)
-                    ? number_format((float) $cnn->confidence * (abs((float) $cnn->confidence) <= 1 ? 100 : 1), 1, ',', '') . '%'
+                    ? number_format(
+                        (float) $cnn->confidence
+                            * (abs((float) $cnn->confidence) <= 1 ? 100 : 1),
+                        1,
+                        ',',
+                        ''
+                    ) . '%'
                     : null;
 
                 return [
                     'id_prediksi' => $cnn->id_prediksi ?? null,
                     'waktu' => $waktu,
                     'sumber' => $cnn->device_id ?? 'kamera_esp32-01',
-                    'kelas' => $kelas ? strtoupper((string) $kelas) : 'Belum dianalisis',
+                    'kelas' => $kelas
+                        ? strtoupper((string) $kelas)
+                        : 'Belum dianalisis',
                     'confidence' => $conf,
                     'prob_berisiko' => isset($cnn->prob_berisiko)
-                        ? number_format((float) $cnn->prob_berisiko * 100, 1, ',', '') . '%'
+                        ? number_format(
+                            (float) $cnn->prob_berisiko * 100,
+                            1,
+                            ',',
+                            ''
+                        ) . '%'
                         : null,
                     'nama_file' => $namaFile !== '' ? $namaFile : null,
                     'gambar' => $urlGambar,
@@ -92,17 +132,38 @@ class HalamanController extends Controller
         $rawDeret = $this->data->deret24Jam();
 
         $deret = [];
+
         if (is_array($rawDeret) && ! empty($rawDeret)) {
             foreach ($rawDeret as $idx => $item) {
                 $ts = $this->ekstrakTimestamp(
-                    is_array($item) ? ($item['t'] ?? ($item['waktu'] ?? ($item['at'] ?? null))) : ($item->t ?? ($item->waktu_pemantauan ?? null)),
-                    now()->subMinutes((count($rawDeret) - $idx) * 15)->timestamp
+                    is_array($item)
+                        ? ($item['t'] ?? ($item['waktu'] ?? ($item['at'] ?? null)))
+                        : ($item->t ?? ($item->waktu_pemantauan ?? null)),
+                    now()->subMinutes(
+                        (count($rawDeret) - $idx) * 15
+                    )->timestamp
                 );
 
                 $deret[] = [
                     't' => $ts,
-                    'air' => $this->ekstrakAngka($item, ['air', 'ketinggian_air', 'tinggi_air_cm', 'ketinggian_air_cm']),
-                    'keruh' => $this->ekstrakAngka($item, ['keruh', 'tingkat_kekeruhan', 'kekeruhan_ntu', 'ntu']),
+                    'air' => $this->ekstrakAngka(
+                        $item,
+                        [
+                            'air',
+                            'ketinggian_air',
+                            'tinggi_air_cm',
+                            'ketinggian_air_cm',
+                        ]
+                    ),
+                    'keruh' => $this->ekstrakAngka(
+                        $item,
+                        [
+                            'keruh',
+                            'tingkat_kekeruhan',
+                            'kekeruhan_ntu',
+                            'ntu',
+                        ]
+                    ),
                 ];
             }
         }
@@ -129,33 +190,72 @@ class HalamanController extends Controller
                 $deret[] = [
                     't' => $this->ekstrakTimestamp(
                         $r->waktu_pemantauan ?? null,
-                        now()->subMinutes(($rows->count() - $idx) * 15)->timestamp
+                        now()->subMinutes(
+                            ($rows->count() - $idx) * 15
+                        )->timestamp
                     ),
-                    'air' => $this->ekstrakAngka($r, ['ketinggian_air', 'air']),
-                    'keruh' => $this->ekstrakAngka($r, ['tingkat_kekeruhan', 'keruh']),
+                    'air' => $this->ekstrakAngka(
+                        $r,
+                        ['ketinggian_air', 'air']
+                    ),
+                    'keruh' => $this->ekstrakAngka(
+                        $r,
+                        ['tingkat_kekeruhan', 'keruh']
+                    ),
                 ];
             }
         }
 
-        $airTerbaru = $this->ekstrakAngka($terbaru, ['air', 'ketinggian_air', 'tinggi_air_cm', 'ketinggian_air_cm']);
-        $keruhTerbaru = $this->ekstrakAngka($terbaru, ['keruh', 'tingkat_kekeruhan', 'kekeruhan_ntu', 'ntu']);
+        $airTerbaru = $this->ekstrakAngka(
+            $terbaru,
+            [
+                'air',
+                'ketinggian_air',
+                'tinggi_air_cm',
+                'ketinggian_air_cm',
+            ]
+        );
 
-        if (empty($deret) && ($airTerbaru !== null || $keruhTerbaru !== null)) {
+        $keruhTerbaru = $this->ekstrakAngka(
+            $terbaru,
+            [
+                'keruh',
+                'tingkat_kekeruhan',
+                'kekeruhan_ntu',
+                'ntu',
+            ]
+        );
+
+        if (
+            empty($deret)
+            && ($airTerbaru !== null || $keruhTerbaru !== null)
+        ) {
             $waktuTerbaru = is_array($terbaru)
                 ? ($terbaru['at'] ?? ($terbaru['waktu_prediksi'] ?? now()))
                 : now();
 
             $deret[] = [
-                't' => $this->ekstrakTimestamp($waktuTerbaru, now()->timestamp),
+                't' => $this->ekstrakTimestamp(
+                    $waktuTerbaru,
+                    now()->timestamp
+                ),
                 'air' => $airTerbaru,
                 'keruh' => $keruhTerbaru,
             ];
         } elseif (! empty($deret)) {
             $idxTerakhir = count($deret) - 1;
-            if ($deret[$idxTerakhir]['air'] === null && $airTerbaru !== null) {
+
+            if (
+                $deret[$idxTerakhir]['air'] === null
+                && $airTerbaru !== null
+            ) {
                 $deret[$idxTerakhir]['air'] = $airTerbaru;
             }
-            if ($deret[$idxTerakhir]['keruh'] === null && $keruhTerbaru !== null) {
+
+            if (
+                $deret[$idxTerakhir]['keruh'] === null
+                && $keruhTerbaru !== null
+            ) {
                 $deret[$idxTerakhir]['keruh'] = $keruhTerbaru;
             }
         }
@@ -208,15 +308,15 @@ class HalamanController extends Controller
 
     public function led(): View
     {
-    $aktivitasLed = DB::table('aktivitas_led')
-        ->orderByDesc('waktu_aktivitas')
-        ->orderByDesc('id')
-        ->limit(100)
-        ->get();
+        $aktivitasLed = DB::table('aktivitas_led')
+            ->orderByDesc('waktu_aktivitas')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
 
-    return view('cahaya.led', [
-        'aktivitasLed' => $aktivitasLed,
-    ]);
+        return view('cahaya.led', [
+            'aktivitasLed' => $aktivitasLed,
+        ]);
     }
 
     public function kamera(): View
@@ -252,7 +352,11 @@ class HalamanController extends Controller
         $cari = trim((string) $request->query('q'));
 
         return view('riwayat.pemantauan', [
-            'riwayat' => $this->data->riwayatHalaman(15, $cari, $request->query('sumber')),
+            'riwayat' => $this->data->riwayatHalaman(
+                15,
+                $cari,
+                $request->query('sumber')
+            ),
             'cari' => $cari,
             'sumber' => $request->query('sumber'),
         ]);
@@ -263,7 +367,11 @@ class HalamanController extends Controller
         $cari = trim((string) $request->query('q'));
 
         return view('riwayat.waktu', [
-            'riwayat' => $this->data->riwayatHalaman(15, $cari, $request->query('sumber')),
+            'riwayat' => $this->data->riwayatHalaman(
+                15,
+                $cari,
+                $request->query('sumber')
+            ),
             'terbaru' => $this->data->terbaru(),
             'cari' => $cari,
             'sumber' => $request->query('sumber'),
