@@ -1,0 +1,108 @@
+
+services:
+  # ==================================
+  # PostgreSQL Database
+  # ==================================
+  database:
+    image: postgres:19-alpine
+    container_name: raidas-database
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-raidas}
+      POSTGRES_USER: ${POSTGRES_USER:-raidas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - raidas-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==================================
+  # Backend IoT - FastAPI
+  # ==================================
+  iot-backend:
+    build:
+      context: ./iot/backend
+      dockerfile: Dockerfile
+    container_name: raidas-iot-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - iot_images:/app/storage/images
+    networks:
+      - raidas-network
+
+  # ==================================
+  # Backend CNN - FastAPI
+  # ==================================
+  cnn-backend:
+    build:
+      context: ./sc
+      dockerfile: Dockerfile
+    container_name: raidas-cnn-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-raidas}:${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}@database:5432/${POSTGRES_DB:-raidas}
+      MODEL_PATH: /app/notebook/raidas_mobilenetv2_3class_model.keras
+    ports:
+      - "8001:8001"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - raidas-network
+
+  # ==================================
+  # Laravel Website
+  # ==================================
+  website:
+    build:
+      context: ./website
+      dockerfile: Dockerfile
+    container_name: raidas-website
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      FASTAPI_URL: http://cnn-backend:8001
+      APP_KEY: ${APP_KEY:?Isi APP_KEY di .env}
+
+      DB_CONNECTION: pgsql
+      DB_HOST: database
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-raidas}
+      DB_USERNAME: ${POSTGRES_USER:-raidas}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
+
+      FIREBASE_DATABASE_URL: ${FIREBASE_DATABASE_URL}
+      FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY}
+      FIREBASE_CREDENTIALS: /run/secrets/firebase-credentials.json
+    volumes:
+      - C:/raidas-secrets:/run/secrets:ro
+    ports:
+      - "8080:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - raidas-network
+
+# ==================================
+# Persistent Volumes
+# ==================================
+volumes:
+  postgres_data:
+  iot_images:
+
+# ==================================
+# Internal Network
+# ==================================
+networks:
+  raidas-network:
+    driver: bridge
