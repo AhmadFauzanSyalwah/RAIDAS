@@ -2,7 +2,7 @@
 
   <img src="docs/images/logo-raidas.svg" alt="RAIDAS Logo" width="150"/>
 
-  **Real-time Artificial Intelligence Drainage Alert System**
+  **Drainase Cerdas/Real-time Artificial Intelligence Drainage Alert Syste**
 
   Sistem Pemantauan Kondisi Saluran Drainase Berbasis Internet of Things dan Artificial Intelligence.
 
