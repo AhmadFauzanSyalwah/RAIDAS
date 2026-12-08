@@ -50,7 +50,16 @@ RUN composer install \
 
 COPY . .
 
-# Salin hasil build frontend
+# ==========================================
+# PERBAIKAN BARIS KOSONG SEBELUM TAG PHP
+# ==========================================
+RUN sed -i '1{/^[[:space:]]*$/d;}' \
+    app/Services/DataPemantauan.php \
+    app/Http/Controllers/HalamanController.php \
+    config/raidas.php
+# ==========================================
+# SALIN HASIL BUILD FRONTEND
+# ==========================================
 COPY --from=frontend /app/public/build ./public/build
 
 RUN composer dump-autoload --optimize \

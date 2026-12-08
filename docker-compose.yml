@@ -66,11 +66,22 @@ services:
       dockerfile: Dockerfile
     container_name: raidas-website
     restart: unless-stopped
+
     environment:
       APP_ENV: production
       APP_DEBUG: "false"
       APP_URL: ${APP_URL:-http://localhost:8080}
+
+      # Koneksi internal Laravel ke CNN Backend
       FASTAPI_URL: http://cnn-backend:8001
+
+      # URL publik CNN untuk menampilkan gambar di browser
+      RAIDAS_CNN_PUBLIC_URL: http://localhost:8001
+
+      # Koneksi ke IoT Backend untuk kamera
+      RAIDAS_CAMERA_BACKEND_URL: http://iot-backend:8000
+      RAIDAS_CAMERA_DEVICE_ID: esp32-01
+
       APP_KEY: ${APP_KEY:?Isi APP_KEY di .env}
 
       DB_CONNECTION: pgsql
@@ -83,6 +94,7 @@ services:
       FIREBASE_DATABASE_URL: ${FIREBASE_DATABASE_URL}
       FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY}
       FIREBASE_CREDENTIALS: /run/secrets/firebase-credentials.json
+
     volumes:
       - C:/raidas-secrets:/run/secrets:ro
     ports:

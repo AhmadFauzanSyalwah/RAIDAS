@@ -8,10 +8,13 @@ use Illuminate\Support\Facades\Http;
 
 class AmbilDataController extends Controller
 {
+    /**
+     * Mengirim permintaan capture manual ke IoT Backend.
+     */
     public function ambil(Request $request): JsonResponse
     {
         $defaultDevice = (string) config(
-            'raidas.device_key',
+            'raidas.camera_device_id',
             'esp32-01'
         );
 
@@ -23,16 +26,7 @@ class AmbilDataController extends Controller
             $deviceId = $defaultDevice;
         }
 
-        $fastapiUrl = rtrim(
-            (string) config(
-                'raidas.fastapi.base_url',
-                config(
-                    'services.fastapi.url',
-                    env('FASTAPI_URL', 'http://192.168.100.25:8000')
-                )
-            ),
-            '/'
-        );
+        $cameraBackendUrl = $this->cameraBackendUrl();
 
         $timeout = max(
             1,
@@ -41,25 +35,23 @@ class AmbilDataController extends Controller
 
         try {
             $response = Http::timeout($timeout)->post(
-                $fastapiUrl . '/trigger-capture',
+                $cameraBackendUrl . '/camera/request',
                 [
                     'device_id' => $deviceId,
                 ]
             );
 
             if (! $response->successful()) {
-                $pesan = 'Gagal mengirim perintah ke layanan CNN.';
-
                 return response()->json([
                     'ok' => false,
-                    'pesan' => $pesan,
-                    'message' => $pesan,
+                    'pesan' => 'Gagal mengirim permintaan capture ke IoT Backend.',
+                    'message' => 'Gagal mengirim permintaan capture ke IoT Backend.',
                     'detail' => $response->json(),
                 ], 502);
             }
 
             $pesanSukses = (
-                'Perintah ambil foto dikirim ke '
+                'Permintaan capture berhasil dikirim ke '
                 . $deviceId
                 . '. Menunggu hasil CNN...'
             );
@@ -72,19 +64,18 @@ class AmbilDataController extends Controller
             ]);
 
         } catch (\Throwable $e) {
-            $pesanError = (
-                'Tidak dapat terhubung ke layanan CNN: '
-                . $e->getMessage()
-            );
-
             return response()->json([
                 'ok' => false,
-                'pesan' => $pesanError,
-                'message' => $pesanError,
+                'pesan' => 'Tidak dapat terhubung ke IoT Backend: '
+                    . $e->getMessage(),
+                'message' => 'Tidak dapat terhubung ke IoT Backend.',
             ], 500);
         }
     }
 
+    /**
+     * Mengubah interval capture kamera melalui IoT Backend.
+     */
     public function ubahInterval(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -95,16 +86,7 @@ class AmbilDataController extends Controller
             ],
         ]);
 
-        $cameraBackendUrl = rtrim(
-            (string) config(
-                'raidas.camera_backend.base_url',
-                env(
-                    'RAIDAS_CAMERA_BACKEND_URL',
-                    'http://192.168.100.10:8001'
-                )
-            ),
-            '/'
-        );
+        $cameraBackendUrl = $this->cameraBackendUrl();
 
         try {
             $response = Http::timeout(15)->put(
@@ -131,24 +113,18 @@ class AmbilDataController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'ok' => false,
-                'message' => 'Tidak dapat terhubung ke Camera Backend.',
+                'message' => 'Tidak dapat terhubung ke IoT Backend.',
                 'detail' => $e->getMessage(),
             ], 500);
         }
     }
 
+    /**
+     * Mengambil status interval capture dari IoT Backend.
+     */
     public function statusInterval(): JsonResponse
     {
-        $cameraBackendUrl = rtrim(
-            (string) config(
-                'raidas.camera_backend.base_url',
-                env(
-                    'RAIDAS_CAMERA_BACKEND_URL',
-                    'http://192.168.100.10:8001'
-                )
-            ),
-            '/'
-        );
+        $cameraBackendUrl = $this->cameraBackendUrl();
 
         try {
             $response = Http::timeout(10)->get(
@@ -172,9 +148,23 @@ class AmbilDataController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'ok' => false,
-                'message' => 'Tidak dapat terhubung ke Camera Backend.',
+                'message' => 'Tidak dapat terhubung ke IoT Backend.',
                 'detail' => $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Mengambil alamat IoT Backend dari konfigurasi.
+     */
+    private function cameraBackendUrl(): string
+    {
+        return rtrim(
+            (string) config(
+                'raidas.camera_backend.base_url',
+                'http://iot-backend:8000'
+            ),
+            '/'
+        );
     }
 }
