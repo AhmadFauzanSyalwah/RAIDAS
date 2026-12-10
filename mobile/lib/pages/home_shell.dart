@@ -156,6 +156,9 @@ class _HomeShellState extends State<HomeShell> {
                           child: Image.asset(
                             'assets/LOGO_RAIDAS.png',
                             fit: BoxFit.contain,
+                            color: Colors.white,
+                            colorBlendMode: BlendMode.srcIn,
+                            filterQuality: FilterQuality.high,
                             errorBuilder: (context, error, stackTrace) {
                               return const Icon(
                                 Icons.water_damage_outlined,

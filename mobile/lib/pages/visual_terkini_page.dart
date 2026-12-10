@@ -151,6 +151,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     });
 
     try {
+      // Simpan token CNN sebelum permintaan gambar baru.
       try {
         final dataSebelum = await _dashboardService.getDashboard();
 
@@ -159,7 +160,26 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
         _tokenCNNsebelumPermintaan = null;
       }
 
-      final requestId = await _cameraCaptureService.requestCapture();
+      // Kirim permintaan dan terima seluruh respons dari Laravel.
+      final hasilPermintaan =
+          await _cameraCaptureService.requestCaptureResult();
+
+      final requestId = hasilPermintaan['request_id'];
+
+      if (requestId == null) {
+        throw Exception('ID permintaan gambar tidak ditemukan.');
+      }
+
+      // Periksa respons backend IoT.
+      final dataBackend = hasilPermintaan['data'];
+
+      if (dataBackend is Map &&
+          dataBackend['status']?.toString() != 'success') {
+        throw Exception(
+          dataBackend['message']?.toString() ??
+              'Backend gagal mengambil gambar atau menjalankan CNN.',
+        );
+      }
 
       if (!mounted) return;
 
@@ -167,13 +187,14 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
         _menungguHasilCNN = true;
       });
 
+      // Dashboard tetap menjadi sumber data utama hasil CNN.
       _mulaiPollingHasilCNN();
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Permintaan gambar dikirim (ID: $requestId). '
-            'Menunggu hasil CNN...',
+            'Gambar berhasil diproses (ID: $requestId). '
+            'Memperbarui hasil CNN...',
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -565,8 +586,6 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
             ),
           ),
           const SizedBox(height: 10),
-
-          // Status kondisi
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 13),
             child: Row(
@@ -604,13 +623,10 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               ],
             ),
           ),
-
           Divider(
             height: 1,
             color: colors.outlineVariant,
           ),
-
-          // Tingkat penumpukan dan progress
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 13),
             child: Column(
@@ -656,32 +672,25 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               ],
             ),
           ),
-
           Divider(
             height: 1,
             color: colors.outlineVariant,
           ),
-
           _barisHasilCNN(
             context,
             'Confidence rata-rata',
             confidence,
           ),
-
           Divider(
             height: 1,
             color: colors.outlineVariant,
           ),
-
           _barisHasilCNN(
             context,
             'Sumber kamera',
             sumberKamera,
           ),
-
           const SizedBox(height: 8),
-
-          // Catatan kondisi
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(13),
