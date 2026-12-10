@@ -13,14 +13,22 @@ class DetailKetinggianAirPage extends StatefulWidget {
 
 class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
   static const Color navy = Color(0xFF00007A);
-  static const Color background = Color(0xFFEEF0FA);
-  static const Color muted = Color(0xFF5B6192);
   static const Color airColor = Color(0xFF2563EB);
   static const Color adcColor = Color(0xFF16A6A1);
 
   final DashboardService _service = DashboardService();
 
   late Future<Map<String, dynamic>> _future;
+
+  Color get _warnaTeks => Theme.of(context).colorScheme.onSurface;
+
+  Color get _warnaSekunder => Theme.of(context).colorScheme.onSurfaceVariant;
+
+  Color get _warnaPermukaan => Theme.of(context).colorScheme.surface;
+
+  Color get _warnaGaris => Theme.of(context).colorScheme.outlineVariant;
+
+  bool get _modeGelap => Theme.of(context).brightness == Brightness.dark;
 
   @override
   void initState() {
@@ -99,16 +107,28 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _warnaPermukaan,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: _warnaGaris.withValues(alpha: 0.35),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: _modeGelap ? 0.12 : 0.04,
+            ),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             judul,
-            style: const TextStyle(
-              color: navy,
+            style: TextStyle(
+              color: _warnaTeks,
               fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
@@ -129,8 +149,8 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                color: muted,
+              style: TextStyle(
+                color: _warnaSekunder,
                 fontSize: 13,
               ),
             ),
@@ -140,8 +160,8 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
             child: Text(
               nilai,
               textAlign: TextAlign.end,
-              style: const TextStyle(
-                color: navy,
+              style: TextStyle(
+                color: _warnaTeks,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -170,18 +190,18 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
             children: [
               Text(
                 _formatAngka(terbaru['air']),
-                style: const TextStyle(
-                  color: navy,
+                style: TextStyle(
+                  color: _warnaTeks,
                   fontSize: 34,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 5, left: 5),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5, left: 5),
                 child: Text(
                   'cm',
                   style: TextStyle(
-                    color: muted,
+                    color: _warnaSekunder,
                     fontSize: 15,
                   ),
                 ),
@@ -189,9 +209,12 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Sensor ultrasonik AJ-SR04M',
-            style: TextStyle(color: muted, fontSize: 12),
+            style: TextStyle(
+              color: _warnaSekunder,
+              fontSize: 12,
+            ),
           ),
           const SizedBox(height: 18),
           _baris(
@@ -311,14 +334,17 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
     if (titikAir.isEmpty && titikAdc.isEmpty) {
       return _kartu(
         judul: 'Grafik ketinggian dan kekeruhan air, 24 jam terakhir',
-        isi: const Padding(
-          padding: EdgeInsets.symmetric(vertical: 22),
+        isi: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 22),
           child: Center(
             child: Text(
               'Belum ada pembacaan dalam 24 jam terakhir.\n'
               'Grafik akan terisi ketika tersedia data sensor numerik.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: muted, fontSize: 12),
+              style: TextStyle(
+                color: _warnaSekunder,
+                fontSize: 12,
+              ),
             ),
           ),
         ),
@@ -358,10 +384,13 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Skala tiap garis dihitung sendiri, jadi bandingkan '
             'pola perubahan, bukan tinggi garis.',
-            style: TextStyle(color: muted, fontSize: 11),
+            style: TextStyle(
+              color: _warnaSekunder,
+              fontSize: 11,
+            ),
           ),
           const SizedBox(height: 18),
           SizedBox(
@@ -372,10 +401,16 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                 maxX: 24,
                 minY: 0,
                 maxY: 100,
-                gridData: const FlGridData(
+                gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: 50,
+                  getDrawingHorizontalLine: (value) {
+                    return FlLine(
+                      color: _warnaGaris.withValues(alpha: 0.35),
+                      strokeWidth: 1,
+                    );
+                  },
                 ),
                 borderData: FlBorderData(show: false),
                 titlesData: FlTitlesData(
@@ -395,28 +430,28 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                       reservedSize: 28,
                       getTitlesWidget: (value, meta) {
                         if (value == 0) {
-                          return const Text(
+                          return Text(
                             '24 jam lalu',
                             style: TextStyle(
-                              color: muted,
+                              color: _warnaSekunder,
                               fontSize: 9,
                             ),
                           );
                         }
                         if (value == 12) {
-                          return const Text(
+                          return Text(
                             '12 jam',
                             style: TextStyle(
-                              color: muted,
+                              color: _warnaSekunder,
                               fontSize: 9,
                             ),
                           );
                         }
                         if (value == 24) {
-                          return const Text(
+                          return Text(
                             'Sekarang',
                             style: TextStyle(
-                              color: muted,
+                              color: _warnaSekunder,
                               fontSize: 9,
                             ),
                           );
@@ -444,7 +479,10 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
           const SizedBox(height: 8),
           Text(
             '${data.length} pembacaan tersedia dalam data grafik.',
-            style: const TextStyle(color: muted, fontSize: 10),
+            style: TextStyle(
+              color: _warnaSekunder,
+              fontSize: 10,
+            ),
           ),
         ],
       ),
@@ -468,8 +506,8 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
           Expanded(
             child: Text(
               teks,
-              style: const TextStyle(
-                color: muted,
+              style: TextStyle(
+                color: _warnaSekunder,
                 fontSize: 11,
               ),
             ),
@@ -496,8 +534,8 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
         children: [
           Text(
             tingkat,
-            style: const TextStyle(
-              color: navy,
+            style: TextStyle(
+              color: _warnaTeks,
               fontSize: 30,
               fontWeight: FontWeight.w800,
             ),
@@ -506,16 +544,16 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
           if (kelas != null && kelas.isNotEmpty) ...[
             Text.rich(
               TextSpan(
-                style: const TextStyle(
-                  color: muted,
+                style: TextStyle(
+                  color: _warnaSekunder,
                   fontSize: 12,
                 ),
                 children: [
                   const TextSpan(text: 'Klasifikasi CNN: '),
                   TextSpan(
                     text: kelas,
-                    style: const TextStyle(
-                      color: navy,
+                    style: TextStyle(
+                      color: _warnaTeks,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -523,8 +561,8 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                     const TextSpan(text: ' · Confidence: '),
                     TextSpan(
                       text: _formatPersentase(confidence),
-                      style: const TextStyle(
-                        color: navy,
+                      style: TextStyle(
+                        color: _warnaTeks,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -533,8 +571,8 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                     const TextSpan(text: ' · Waktu: '),
                     TextSpan(
                       text: _waktu(waktu),
-                      style: const TextStyle(
-                        color: navy,
+                      style: TextStyle(
+                        color: _warnaTeks,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -543,9 +581,12 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
               ),
             ),
           ] else
-            const Text(
+            Text(
               'Hasil analisis CNN belum tersedia untuk pembacaan terakhir.',
-              style: TextStyle(color: muted, fontSize: 12),
+              style: TextStyle(
+                color: _warnaSekunder,
+                fontSize: 12,
+              ),
             ),
         ],
       ),
@@ -556,8 +597,11 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
     final rawTerbaru = dashboard['terbaru'];
 
     if (rawTerbaru is! Map) {
-      return const Center(
-        child: Text('Data pemantauan terbaru belum tersedia.'),
+      return Center(
+        child: Text(
+          'Data pemantauan terbaru belum tersedia.',
+          style: TextStyle(color: _warnaSekunder),
+        ),
       );
     }
 
@@ -577,11 +621,13 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: colors.surfaceContainerLowest,
       appBar: AppBar(
-        backgroundColor: navy,
-        foregroundColor: Colors.white,
+        backgroundColor: _modeGelap ? colors.surface : navy,
+        foregroundColor: _modeGelap ? colors.onSurface : Colors.white,
         elevation: 0,
         title: const Text(
           'Ketinggian Air',
@@ -602,8 +648,8 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(color: navy),
+            return Center(
+              child: CircularProgressIndicator(color: colors.primary),
             );
           }
 
@@ -614,17 +660,17 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.cloud_off_outlined,
-                      color: navy,
+                      color: colors.onSurfaceVariant,
                       size: 42,
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Gagal mengambil data pemantauan.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: navy,
+                        color: colors.onSurface,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -632,8 +678,8 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                     Text(
                       snapshot.error.toString(),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: muted,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
@@ -649,8 +695,11 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
           }
 
           if (!snapshot.hasData) {
-            return const Center(
-              child: Text('Data pemantauan belum tersedia.'),
+            return Center(
+              child: Text(
+                'Data pemantauan belum tersedia.',
+                style: TextStyle(color: colors.onSurfaceVariant),
+              ),
             );
           }
 

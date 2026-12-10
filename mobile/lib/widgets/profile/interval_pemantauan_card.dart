@@ -21,8 +21,6 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
     120: '2 Jam',
   };
 
-  static const Color _primaryColor = Color(0xFF1976D2);
-
   bool _isSaving = false;
 
   final DatabaseReference _intervalRef = FirebaseDatabase.instance
@@ -90,15 +88,23 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDarkMode = theme.brightness == Brightness.dark;
+
+    final warnaAksen = colors.primary;
+    final warnaBorder = colors.outlineVariant.withValues(
+      alpha: isDarkMode ? 0.65 : 0.8,
+    );
 
     return Card(
-      elevation: 0,
-      color: isDarkMode ? const Color(0xFF1E293B) : Colors.white,
+      elevation: isDarkMode ? 1 : 0,
+      shadowColor: Colors.black.withValues(alpha: 0.12),
+      color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: isDarkMode ? Colors.white12 : Colors.grey.shade200,
+          color: warnaBorder,
         ),
       ),
       child: Padding(
@@ -111,12 +117,12 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: _primaryColor.withValues(alpha: 0.12),
+                    color: warnaAksen.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.timer_outlined,
-                    color: _primaryColor,
+                    color: warnaAksen,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -128,10 +134,8 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
                         'Interval Pemantauan',
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: isDarkMode
-                              ? Colors.white
-                              : const Color(0xFF1E293B),
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurface,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -139,35 +143,34 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
                         'Atur frekuensi pemantauan sensor',
                         style: TextStyle(
                           fontSize: 12,
-                          color: isDarkMode
-                              ? Colors.white60
-                              : Colors.grey.shade600,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
                 ),
                 if (_isSaving)
-                  const SizedBox(
+                  SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
+                      color: warnaAksen,
                     ),
                   ),
               ],
             ),
             const SizedBox(height: 16),
             Divider(
-              color: isDarkMode ? Colors.white12 : Colors.grey.shade200,
+              color: warnaBorder,
             ),
             const SizedBox(height: 8),
             Text(
               'Pilih interval:',
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
+                fontWeight: FontWeight.w600,
+                color: colors.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
@@ -175,17 +178,22 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
               stream: _intervalRef.onValue,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Text(
+                  return Text(
                     'Gagal memuat pengaturan interval.',
-                    style: TextStyle(color: Colors.red),
+                    style: TextStyle(
+                      color: colors.error,
+                      fontSize: 12,
+                    ),
                   );
                 }
 
                 if (!snapshot.hasData) {
-                  return const Padding(
-                    padding: EdgeInsets.all(16),
+                  return Padding(
+                    padding: const EdgeInsets.all(16),
                     child: Center(
-                      child: CircularProgressIndicator(),
+                      child: CircularProgressIndicator(
+                        color: warnaAksen,
+                      ),
                     ),
                   );
                 }
@@ -215,12 +223,11 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
                             _labels[interval]!,
                             style: TextStyle(
                               fontSize: 14,
-                              color: isDarkMode
-                                  ? Colors.white
-                                  : const Color(0xFF334155),
+                              fontWeight: FontWeight.w600,
+                              color: colors.onSurface,
                             ),
                           ),
-                          activeColor: _primaryColor,
+                          activeColor: warnaAksen,
                           contentPadding: EdgeInsets.zero,
                           dense: true,
                         ),
@@ -235,7 +242,8 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
               'Pengaturan ini juga berlaku pada sistem pemantauan RAIDAS.',
               style: TextStyle(
                 fontSize: 11,
-                color: isDarkMode ? Colors.white54 : Colors.grey.shade600,
+                height: 1.5,
+                color: colors.onSurfaceVariant,
               ),
             ),
           ],

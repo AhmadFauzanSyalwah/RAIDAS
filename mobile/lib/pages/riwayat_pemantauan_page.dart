@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -15,7 +16,6 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
   static const Color success = Color(0xFF20A477);
   static const Color warning = Color(0xFFE6A23C);
   static const Color danger = Color(0xFFE05252);
-  static const Color _warnaAppBar = Color(0xFF00007A);
 
   final RiwayatService _service = RiwayatService();
   final TextEditingController _searchController = TextEditingController();
@@ -240,6 +240,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
     Map<String, dynamic> item,
   ) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final sumber = _nilai(item['sumber']);
     final waktu = _tanggal(item['at'] ?? item['diterima']);
@@ -264,7 +265,9 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
         ),
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.withValues(alpha: 0.035),
+            color: Colors.black.withValues(
+              alpha: isDark ? 0.16 : 0.035,
+            ),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -491,15 +494,21 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    const raidasBlue = Color(0xFF2962DF);
+
+    final appBarColor = isDark ? colors.surface : raidasBlue;
+    final appBarForeground = isDark ? colors.onSurface : Colors.white;
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: _warnaAppBar,
-        foregroundColor: Colors.white,
+        backgroundColor: appBarColor,
+        foregroundColor: appBarForeground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: _warnaAppBar,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: appBarColor,
           statusBarIconBrightness: Brightness.light,
           statusBarBrightness: Brightness.dark,
         ),
@@ -507,18 +516,18 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
           },
-          icon: const Icon(
+          icon: Icon(
             Icons.menu_rounded,
-            color: Colors.white,
+            color: appBarForeground,
           ),
           tooltip: 'Buka menu',
         ),
-        title: const Text(
+        title: Text(
           'Riwayat Pemantauan',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: appBarForeground,
           ),
         ),
       ),

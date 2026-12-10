@@ -19,7 +19,7 @@ class KartuStatusSaluran extends StatelessWidget {
       case 'BAHAYA':
         return const Color(0xFFE05252);
       default:
-        return const Color(0xFF8292A8);
+        return const Color(0xFFB8C5D9);
     }
   }
 
@@ -38,24 +38,34 @@ class KartuStatusSaluran extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final warna = _warnaStatus;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFF2962DF),
+            Color(0xFF477FF0),
+            Color(0xFF6595F5),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.65),
+          color: Colors.white.withValues(alpha: 0.14),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: const Color(0xFF2962DF).withValues(
+              alpha: isDark ? 0.14 : 0.20,
+            ),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
           ),
         ],
       ),
@@ -64,34 +74,71 @@ class KartuStatusSaluran extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.sensors_rounded,
-                color: colors.primary,
-                size: 18,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.sensors_rounded,
+                  color: Colors.white,
+                  size: 19,
+                ),
               ),
-              const SizedBox(width: 9),
-              Expanded(
+              const SizedBox(width: 10),
+              const Expanded(
                 child: Text(
                   'STATUS KONDISI SALURAN',
                   style: TextStyle(
-                    color: colors.onSurfaceVariant,
+                    color: Colors.white,
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     letterSpacing: 0.7,
                   ),
                 ),
               ),
               Container(
-                width: 8,
-                height: 8,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
-                  color: warna,
-                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: warna,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white,
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text(
+                      'LIVE',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -101,20 +148,21 @@ class KartuStatusSaluran extends StatelessWidget {
                   children: [
                     Text(
                       status.toUpperCase(),
-                      style: TextStyle(
-                        color: warna,
-                        fontSize: 27,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.3,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 29,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 7),
                     Text(
                       deskripsi,
                       style: TextStyle(
-                        color: colors.onSurfaceVariant,
+                        color: Colors.white.withValues(alpha: 0.94),
                         fontSize: 12,
                         height: 1.5,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -122,49 +170,54 @@ class KartuStatusSaluran extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Container(
-                width: 54,
-                height: 54,
+                width: 62,
+                height: 62,
                 decoration: BoxDecoration(
-                  color: warna.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(15),
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(17),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.24),
+                  ),
                 ),
                 child: Icon(
                   _ikonStatus,
-                  color: warna,
-                  size: 28,
+                  color: Colors.white,
+                  size: 32,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 8,
-            ),
-            decoration: BoxDecoration(
-              color: warna.withValues(alpha: 0.09),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  _ikonStatus,
-                  color: warna,
-                  size: 15,
-                ),
-                const SizedBox(width: 7),
-                Text(
+            width: double.infinity,
+            height: 1,
+            color: Colors.white.withValues(alpha: 0.20),
+          ),
+          const SizedBox(height: 13),
+          Row(
+            children: [
+              Icon(
+                _ikonStatus,
+                color: warna,
+                size: 17,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
                   'Kondisi $status',
-                  style: TextStyle(
-                    color: warna,
+                  style: const TextStyle(
+                    color: Colors.white,
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              ],
-            ),
+              ),
+              const Icon(
+                Icons.verified_rounded,
+                color: Colors.white70,
+                size: 16,
+              ),
+            ],
           ),
         ],
       ),

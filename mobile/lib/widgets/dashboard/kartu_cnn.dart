@@ -89,7 +89,7 @@ class KartuCNN extends StatelessWidget {
                           ? 'Hasil CNN baru terdeteksi'
                           : 'Menggunakan hasil CNN terakhir',
                       style: TextStyle(
-                        color: colors.onSurface,
+                        color: colors.onSurfaceVariant,
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                         height: 1.4,

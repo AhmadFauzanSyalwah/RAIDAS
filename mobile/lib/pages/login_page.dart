@@ -16,6 +16,12 @@ class _LoginPageState extends State<LoginPage> {
   bool _isLoading = false;
   bool _isPasswordVisible = false;
 
+  static const Color _navy = Color(0xFF2962DF);
+  static const Color _blue = Color(0xFF2962DF);
+  static const Color _fieldColor = Color(0xFFE7EEFF);
+  static const Color _textColor = Color(0xFF171A35);
+  static const Color _mutedColor = Color(0xFF778099);
+
   @override
   void dispose() {
     _email.dispose();
@@ -43,7 +49,7 @@ class _LoginPageState extends State<LoginPage> {
 
       await MessagingService().registerCurrentDevice();
 
-      // AuthGate akan otomatis menampilkan HomeShell.
+      // AuthGate akan otomatis menampilkan halaman utama.
     } on FirebaseAuthException catch (e) {
       String pesanError = 'Gagal masuk. Periksa koneksi Anda.';
 
@@ -89,324 +95,361 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  InputDecoration _dec(
-    BuildContext context,
-    String hint,
-    IconData icon,
-  ) {
-    final colors = Theme.of(context).colorScheme;
+  // BRANDING RAIDAS
+  Widget _buildBranding() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset(
+          'assets/LOGO_RAIDAS.png',
+          width: 48,
+          height: 48,
+          fit: BoxFit.contain,
+          color: Colors.white,
+          colorBlendMode: BlendMode.srcIn,
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Selamat datang!',
+          textAlign: TextAlign.left,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 25,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: 58,
+          height: 3,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        const SizedBox(height: 11),
+        const Text(
+          '“Saluran tanpa sampah,\nRaidas solusinya”',
+          textAlign: TextAlign.left,
+          style: TextStyle(
+            color: Color(0xFFE5E9FF),
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            fontStyle: FontStyle.italic,
+            height: 1.45,
+          ),
+        ),
+      ],
+    );
+  }
 
+  Widget _buildLabel(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        color: _textColor,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String hint,
+    required IconData icon,
+    Widget? suffixIcon,
+  }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(
-        color: colors.onSurfaceVariant,
-        fontSize: 14,
+      hintStyle: const TextStyle(
+        color: _mutedColor,
+        fontSize: 13,
       ),
       prefixIcon: Icon(
         icon,
-        color: colors.primary,
-        size: 21,
+        color: _navy,
+        size: 19,
       ),
+      suffixIcon: suffixIcon,
       filled: true,
-      fillColor: colors.surfaceContainerHighest.withValues(
-        alpha: 0.35,
-      ),
+      fillColor: _fieldColor,
+      isDense: true,
       contentPadding: const EdgeInsets.symmetric(
-        horizontal: 18,
-        vertical: 18,
+        horizontal: 14,
+        vertical: 14,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(
-          color: colors.outlineVariant,
-        ),
+        borderRadius: BorderRadius.circular(11),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(
-          color: colors.outlineVariant,
-        ),
+        borderRadius: BorderRadius.circular(11),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(
-          color: colors.primary,
+        borderRadius: BorderRadius.circular(11),
+        borderSide: const BorderSide(
+          color: _blue,
           width: 1.6,
         ),
       ),
     );
   }
 
-  Widget _label(BuildContext context, String text) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Text(
-      text,
-      style: TextStyle(
-        color: colors.onSurface,
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
+  // KARTU LOGIN
+  Widget _buildLoginCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: const Color(0xFFE6E9F2),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.15),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Center(
+            child: Text(
+              'MASUK',
+              style: TextStyle(
+                color: _navy,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Center(
+            child: Text(
+              'Khusus operator RAIDAS',
+              style: TextStyle(
+                color: _mutedColor,
+                fontSize: 12,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          _buildLabel('Email'),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 48,
+            child: TextField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autocorrect: false,
+              style: const TextStyle(
+                color: _textColor,
+                fontSize: 13,
+              ),
+              cursorColor: _blue,
+              decoration: _inputDecoration(
+                hint: 'Masukkan email Anda',
+                icon: Icons.person_outline_rounded,
+              ),
+            ),
+          ),
+          const SizedBox(height: 17),
+          _buildLabel('Kata sandi'),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 48,
+            child: TextField(
+              controller: _pass,
+              obscureText: !_isPasswordVisible,
+              textInputAction: TextInputAction.done,
+              style: const TextStyle(
+                color: _textColor,
+                fontSize: 13,
+              ),
+              cursorColor: _blue,
+              onSubmitted: (_) {
+                if (!_isLoading) _masuk();
+              },
+              decoration: _inputDecoration(
+                hint: 'Masukkan kata sandi',
+                icon: Icons.lock_outline_rounded,
+                suffixIcon: IconButton(
+                  onPressed: () {
+                    setState(() {
+                      _isPasswordVisible = !_isPasswordVisible;
+                    });
+                  },
+                  icon: Icon(
+                    _isPasswordVisible
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: _mutedColor,
+                    size: 19,
+                  ),
+                  tooltip: _isPasswordVisible
+                      ? 'Sembunyikan kata sandi'
+                      : 'Lihat kata sandi',
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 23),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: FilledButton(
+              onPressed: _isLoading ? null : _masuk,
+              style: FilledButton.styleFrom(
+                backgroundColor: _blue,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: _blue.withValues(alpha: 0.5),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
+                ),
+              ),
+              child: _isLoading
+                  ? const SizedBox(
+                      width: 21,
+                      height: 21,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Text(
+                      'MASUK',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // FOOTER
+  Widget _buildFooter() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Divider(
+                color: Colors.white.withValues(alpha: 0.25),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 13),
+              child: Text(
+                'RAIDAS',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Divider(
+                color: Colors.white.withValues(alpha: 0.25),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 9),
+        const Text(
+          'Sistem Pemantauan Drainase',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFFDDE2FF),
+            fontSize: 12,
+          ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      // Seluruh latar layar menggunakan navy.
+      backgroundColor: _navy,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final horizontalPadding = constraints.maxWidth < 360 ? 18.0 : 24.0;
+
             return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 28,
-              ),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 56,
+                  minHeight: constraints.maxHeight,
                 ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 440,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // BRANDING DI ATAS BACKGROUND NAVY.
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        28,
+                        25,
+                        28,
+                        27,
+                      ),
+                      child: _buildBranding(),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // Branding
-                        Image.asset(
-                          'assets/LOGO_RAIDAS.png',
-                          width: 100,
-                          height: 100,
-                          fit: BoxFit.contain,
-                        ),
 
-                        Text(
-                          'Selamat Datang!',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: colors.onSurface,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
+                    const SizedBox(height: 20),
+
+                    // KARTU LOGIN.
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPadding,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: 440,
                           ),
+                          child: _buildLoginCard(),
                         ),
-                        const SizedBox(height: 10),
-
-                        Text(
-                          'Masuk untuk melihat kondisi\nsaluran drainase.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: colors.onSurfaceVariant,
-                            fontSize: 14,
-                            height: 1.6,
-                          ),
-                        ),
-
-                        const SizedBox(height: 32),
-
-                        // Login card
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: colors.surface,
-                            borderRadius: BorderRadius.circular(26),
-                            border: Border.all(
-                              color: colors.outlineVariant.withValues(
-                                alpha: 0.65,
-                              ),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: colors.primary.withValues(
-                                  alpha: isDark ? 0.08 : 0.07,
-                                ),
-                                blurRadius: 28,
-                                offset: const Offset(0, 10),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Center(
-                                child: Text(
-                                  'Masuk Akun',
-                                  style: TextStyle(
-                                    color: colors.onSurface,
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Center(
-                                child: Text(
-                                  'Khusus operator RAIDAS',
-                                  style: TextStyle(
-                                    color: colors.onSurfaceVariant,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 30),
-                              _label(context, 'Email'),
-                              const SizedBox(height: 10),
-                              TextField(
-                                controller: _email,
-                                keyboardType: TextInputType.emailAddress,
-                                textInputAction: TextInputAction.next,
-                                autocorrect: false,
-                                style: TextStyle(
-                                  color: colors.onSurface,
-                                  fontSize: 14,
-                                ),
-                                cursorColor: colors.primary,
-                                decoration: _dec(
-                                  context,
-                                  'Masukkan email Anda',
-                                  Icons.email_outlined,
-                                ),
-                              ),
-                              const SizedBox(height: 22),
-                              _label(context, 'Kata sandi'),
-                              const SizedBox(height: 10),
-                              TextField(
-                                controller: _pass,
-                                obscureText: !_isPasswordVisible,
-                                textInputAction: TextInputAction.done,
-                                style: TextStyle(
-                                  color: colors.onSurface,
-                                  fontSize: 14,
-                                ),
-                                cursorColor: colors.primary,
-                                onSubmitted: (_) {
-                                  if (!_isLoading) _masuk();
-                                },
-                                decoration: _dec(
-                                  context,
-                                  'Masukkan kata sandi',
-                                  Icons.lock_outline_rounded,
-                                ).copyWith(
-                                  suffixIcon: IconButton(
-                                    onPressed: () {
-                                      setState(() {
-                                        _isPasswordVisible =
-                                            !_isPasswordVisible;
-                                      });
-                                    },
-                                    icon: Icon(
-                                      _isPasswordVisible
-                                          ? Icons.visibility_off_outlined
-                                          : Icons.visibility_outlined,
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                    tooltip: _isPasswordVisible
-                                        ? 'Sembunyikan kata sandi'
-                                        : 'Lihat kata sandi',
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 30),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 54,
-                                child: FilledButton(
-                                  onPressed: _isLoading ? null : _masuk,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: colors.primary,
-                                    foregroundColor: colors.onPrimary,
-                                    disabledBackgroundColor:
-                                        colors.primary.withValues(
-                                      alpha: 0.5,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                  ),
-                                  child: _isLoading
-                                      ? const SizedBox(
-                                          width: 22,
-                                          height: 22,
-                                          child: CircularProgressIndicator(
-                                            color: Colors.white,
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Icon(
-                                              Icons.login_rounded,
-                                              size: 22,
-                                            ),
-                                            SizedBox(width: 12),
-                                            Text(
-                                              'MASUK',
-                                              style: TextStyle(
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: 0.6,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 28),
-
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Divider(
-                                color: colors.outlineVariant,
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                              child: Text(
-                                'RAIDAS',
-                                style: TextStyle(
-                                  color: colors.onSurfaceVariant,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: Divider(
-                                color: colors.outlineVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        Text(
-                          'Sistem Pemantauan Drainase',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: colors.onSurfaceVariant,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+
+                    const SizedBox(height: 23),
+
+                    // FOOTER DI ATAS LATAR NAVY.
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPadding,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: 440,
+                          ),
+                          child: _buildFooter(),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
+                  ],
                 ),
               ),
             );

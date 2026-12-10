@@ -7,11 +7,19 @@ import 'package:raidas_mobile/pages/ar_raidas_page.dart';
 import 'package:raidas_mobile/pages/visual_terkini_page.dart';
 import 'package:raidas_mobile/pages/riwayat_pemantauan_page.dart';
 import 'package:raidas_mobile/pages/profile_page.dart';
+import 'package:raidas_mobile/theme/theme_controller.dart';
 
 import 'package:raidas_mobile/widgets/navigation/raidas_drawer_key.dart';
 
+const Color _raidasBlue = Color(0xFF2962DF);
+
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  final ThemeController themeController;
+
+  const HomeShell({
+    super.key,
+    required this.themeController,
+  });
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -27,7 +35,7 @@ class _HomeShellState extends State<HomeShell> {
     const SizedBox.shrink(),
     const VisualTerkiniPage(),
     const RiwayatPemantauanPage(),
-    const ProfilePage(),
+    ProfilePage(themeController: widget.themeController),
   ];
 
   final List<_MenuItem> _menuItems = const [
@@ -79,12 +87,10 @@ class _HomeShellState extends State<HomeShell> {
     if (index < 0 || index >= _pages.length) return;
 
     setState(() {
-      // Lepaskan halaman AR ketika berpindah menu.
       if (_selectedIndex == 3 && index != 3) {
         _pages[3] = const SizedBox.shrink();
       }
 
-      // Buat ulang halaman AR ketika menu AR dipilih.
       if (_selectedIndex != 3 && index == 3) {
         _pages[3] = const ArRaidasPage();
       }
@@ -101,14 +107,15 @@ class _HomeShellState extends State<HomeShell> {
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final activeBackground =
-        isDark ? const Color(0xFF263F5B) : const Color(0xFFE3F0FF);
+    // Warna menu aktif mengikuti halaman login RAIDAS.
+    final activeBackground = isDark ? const Color(0xFF263F5B) : _raidasBlue;
 
-    final activeColor =
-        isDark ? const Color(0xFF69B8F0) : const Color(0xFF00007A);
+    final activeColor = isDark ? const Color(0xFF69B8F0) : _raidasBlue;
 
-    final activeTextColor =
-        isDark ? const Color(0xFFB9DEFF) : const Color(0xFF00007A);
+    final activeTextColor = isDark ? const Color(0xFFB9DEFF) : _raidasBlue;
+
+    // Header sidebar menggunakan biru yang sama dengan login.
+    final drawerHeaderColor = isDark ? const Color(0xFF10143A) : _raidasBlue;
 
     return Scaffold(
       key: raidasDrawerKey,
@@ -124,9 +131,9 @@ class _HomeShellState extends State<HomeShell> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF00007A),
-                  borderRadius: BorderRadius.only(
+                decoration: BoxDecoration(
+                  color: drawerHeaderColor,
+                  borderRadius: const BorderRadius.only(
                     bottomRight: Radius.circular(22),
                   ),
                 ),
@@ -314,7 +321,9 @@ class _HomeShellState extends State<HomeShell> {
                                               ? FontWeight.w700
                                               : FontWeight.w600,
                                           color: selected
-                                              ? activeTextColor
+                                              ? (isDark
+                                                  ? activeTextColor
+                                                  : Colors.white)
                                               : colors.onSurface,
                                         ),
                                       ),
@@ -326,7 +335,7 @@ class _HomeShellState extends State<HomeShell> {
                                           color: selected
                                               ? (isDark
                                                   ? const Color(0xFFA6B9CC)
-                                                  : const Color(0xFF496887))
+                                                  : const Color(0xFFDCE7FF))
                                               : colors.onSurfaceVariant,
                                         ),
                                       ),
@@ -338,7 +347,8 @@ class _HomeShellState extends State<HomeShell> {
                                     width: 6,
                                     height: 6,
                                     decoration: BoxDecoration(
-                                      color: activeColor,
+                                      color:
+                                          isDark ? activeColor : Colors.white,
                                       shape: BoxShape.circle,
                                     ),
                                   ),

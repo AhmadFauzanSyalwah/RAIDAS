@@ -132,6 +132,7 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
   @override
   Widget build(BuildContext context) {
     final ref = FirebaseDatabase.instance.ref('RAIDAS');
+    final colors = Theme.of(context).colorScheme;
 
     return StreamBuilder<DatabaseEvent>(
       stream: ref.onValue,
@@ -141,11 +142,11 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
             height: 110,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const CircularProgressIndicator(
-              color: C.navy,
+            child: CircularProgressIndicator(
+              color: colors.primary,
               strokeWidth: 2.5,
             ),
           );
@@ -153,6 +154,7 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
 
         if (snapshot.hasError) {
           return _pesanStatus(
+            context: context,
             icon: Icons.cloud_off_rounded,
             pesan: 'Gagal mengambil notifikasi: ${snapshot.error}',
             warna: Colors.red,
@@ -161,6 +163,7 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
 
         if (!snapshot.hasData || snapshot.data!.snapshot.value == null) {
           return _pesanStatus(
+            context: context,
             icon: Icons.sensors_off_rounded,
             pesan: 'Menunggu data dari alat sensor...',
           );
@@ -170,6 +173,7 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
 
         if (rawData is! Map) {
           return _pesanStatus(
+            context: context,
             icon: Icons.warning_amber_rounded,
             pesan: 'Format data Firebase tidak sesuai.',
           );
@@ -193,8 +197,9 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  _chip('Semua', null),
-                  for (final level in Level.values) _chip(level.label, level),
+                  _chip(context, 'Semua', null),
+                  for (final level in Level.values)
+                    _chip(context, level.label, level),
                 ],
               ),
             ),
@@ -204,7 +209,7 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
               style: inter(
                 13,
                 w: FontWeight.w700,
-                c: C.mu,
+                c: colors.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 11),
@@ -213,15 +218,18 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 30),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: colors.outlineVariant,
+                  ),
                 ),
                 child: Column(
                   children: [
                     Icon(
                       Icons.notifications_none_rounded,
                       size: 34,
-                      color: C.mu.withValues(alpha: 0.55),
+                      color: colors.onSurfaceVariant.withValues(alpha: 0.55),
                     ),
                     const SizedBox(height: 9),
                     Text(
@@ -229,7 +237,7 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
                       style: inter(
                         13,
                         w: FontWeight.w500,
-                        c: C.mu,
+                        c: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -257,10 +265,14 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
   }
 
   Widget _pesanStatus({
+    required BuildContext context,
     required IconData icon,
     required String pesan,
-    Color warna = C.mu,
+    Color? warna,
   }) {
+    final colors = Theme.of(context).colorScheme;
+    final warnaAktif = warna ?? colors.onSurfaceVariant;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
@@ -268,17 +280,20 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
         vertical: 20,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colors.outlineVariant,
+        ),
       ),
       child: Row(
         children: [
-          Icon(icon, color: warna, size: 23),
+          Icon(icon, color: warnaAktif, size: 23),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               pesan,
-              style: inter(13, c: warna),
+              style: inter(13, c: warnaAktif),
             ),
           ),
         ],
@@ -286,7 +301,8 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
     );
   }
 
-  Widget _chip(String label, Level? level) {
+  Widget _chip(BuildContext context, String label, Level? level) {
+    final colors = Theme.of(context).colorScheme;
     final selected = _filter == level;
 
     return Padding(
@@ -297,7 +313,7 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
           style: inter(
             13,
             w: FontWeight.w600,
-            c: selected ? Colors.white : C.navy,
+            c: selected ? colors.onPrimary : colors.onSurface,
           ),
         ),
         selected: selected,
@@ -307,10 +323,10 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
           });
         },
         showCheckmark: false,
-        selectedColor: C.navy,
-        backgroundColor: Colors.white,
+        selectedColor: colors.primary,
+        backgroundColor: colors.surface,
         side: BorderSide(
-          color: selected ? C.navy : C.bd,
+          color: selected ? colors.primary : colors.outlineVariant,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(30),
@@ -335,6 +351,9 @@ class _NotifTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
       duration: const Duration(milliseconds: 400),
@@ -349,9 +368,9 @@ class _NotifTile extends StatelessWidget {
         );
       },
       child: Material(
-        color: Colors.white,
-        elevation: 1,
-        shadowColor: const Color(0x2600003C),
+        color: colors.surface,
+        elevation: isDark ? 0 : 1,
+        shadowColor: Colors.black.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -360,7 +379,7 @@ class _NotifTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: C.bd.withValues(alpha: 0.65),
+                color: colors.outlineVariant.withValues(alpha: 0.75),
               ),
             ),
             padding: const EdgeInsets.all(15),
@@ -385,7 +404,7 @@ class _NotifTile extends StatelessWidget {
                         style: inter(
                           14,
                           w: FontWeight.w700,
-                          c: C.navy2,
+                          c: colors.onSurface,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -393,7 +412,7 @@ class _NotifTile extends StatelessWidget {
                         item.desc,
                         style: inter(
                           12,
-                          c: C.mu,
+                          c: colors.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 11),
@@ -406,10 +425,10 @@ class _NotifTile extends StatelessWidget {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.access_time_rounded,
                                 size: 13,
-                                color: C.mu,
+                                color: colors.onSurfaceVariant,
                               ),
                               const SizedBox(width: 4),
                               Text(
@@ -417,7 +436,7 @@ class _NotifTile extends StatelessWidget {
                                 style: inter(
                                   11,
                                   w: FontWeight.w500,
-                                  c: C.mu,
+                                  c: colors.onSurfaceVariant,
                                 ),
                               ),
                             ],
@@ -434,8 +453,8 @@ class _NotifTile extends StatelessWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: C.blue,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -443,7 +462,7 @@ class _NotifTile extends StatelessWidget {
                     Icon(
                       Icons.chevron_right_rounded,
                       size: 21,
-                      color: C.mu.withValues(alpha: 0.7),
+                      color: colors.onSurfaceVariant.withValues(alpha: 0.7),
                     ),
                   ],
                 ),

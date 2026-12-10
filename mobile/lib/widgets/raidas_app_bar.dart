@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:raidas_mobile/theme/app_theme.dart';
 import 'package:raidas_mobile/widgets/logo.dart';
 
+// Warna biru disamakan dengan halaman login RAIDAS.
+const Color _raidasBlue = Color(0xFF2962DF);
+
 PreferredSizeWidget raidasAppBar(
   String title, {
   bool back = false,
@@ -9,14 +12,12 @@ PreferredSizeWidget raidasAppBar(
 }) {
   return AppBar(
     automaticallyImplyLeading: back,
-    backgroundColor: C.navy,
+    backgroundColor: _raidasBlue,
     foregroundColor: Colors.white,
     elevation: 0,
-    flexibleSpace: Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [C.navy, C.navy2],
-        ),
+    flexibleSpace: const DecoratedBox(
+      decoration: BoxDecoration(
+        color: _raidasBlue,
       ),
     ),
     titleSpacing: back ? 0 : 16,
@@ -30,7 +31,10 @@ PreferredSizeWidget raidasAppBar(
           ],
           Text(
             title,
-            style: mont(18, c: Colors.white),
+            style: mont(
+              18,
+              c: Colors.white,
+            ),
           ),
         ],
       ),

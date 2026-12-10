@@ -30,9 +30,10 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
   int _jumlahPolling = 0;
 
   static const int _maksimalPolling = 36;
-
-  static const Color _warnaAppBar = Color(0xFF00007A);
-  static const Color _warnaTombol = Color(0xFF00007A);
+  static const Color _biruWebsite = Color(0xFF2962DF);
+  static const Color _hijau = Color(0xFF20A477);
+  static const Color _kuning = Color(0xFFE6A23C);
+  static const Color _merah = Color(0xFFE05252);
 
   @override
   void initState() {
@@ -150,7 +151,6 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     });
 
     try {
-      // Simpan token hasil CNN sebelumnya sebagai pembanding.
       try {
         final dataSebelum = await _dashboardService.getDashboard();
 
@@ -199,18 +199,30 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     }
   }
 
-  String _formatPersen(dynamic nilai) {
-    if (nilai == null) return 'Belum tersedia';
+  // Mengikuti aturan website:
+  // nilai <= 1 dianggap rasio, nilai > 1 dianggap persentase.
+  double? _nilaiPersen(dynamic nilai) {
+    if (nilai == null) return null;
 
     final angka = double.tryParse(nilai.toString());
 
-    if (angka == null) return 'Belum tersedia';
+    if (angka == null) return null;
 
-    return '${(angka * 100).toStringAsFixed(1)}%';
+    final persen = angka.abs() <= 1 ? angka * 100 : angka;
+
+    return persen.clamp(0.0, 100.0).toDouble();
+  }
+
+  String _formatPersen(dynamic nilai) {
+    final persen = _nilaiPersen(nilai);
+
+    if (persen == null) return '–';
+
+    return '${persen.toStringAsFixed(1).replaceAll('.', ',')}%';
   }
 
   String _formatWaktu(dynamic nilai) {
-    if (nilai == null) return 'Belum tersedia';
+    if (nilai == null) return 'Belum ada data';
 
     final waktu = DateTime.tryParse(nilai.toString());
 
@@ -227,8 +239,33 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     return '$tanggal-$bulan-$tahun, $jam:$menit';
   }
 
-  String _buatCatatanKondisi(String status, String kelas) {
-    final kondisi = '$status $kelas'.toLowerCase();
+  Color _warnaStatusCNN(String status) {
+    final kondisi = status.toLowerCase();
+
+    if (kondisi.contains('bahaya') ||
+        kondisi.contains('penuh') ||
+        kondisi.contains('db')) {
+      return _merah;
+    }
+
+    if (kondisi.contains('siaga') ||
+        kondisi.contains('kotor') ||
+        kondisi.contains('berisiko') ||
+        kondisi.contains('wb')) {
+      return _kuning;
+    }
+
+    if (kondisi.contains('aman') ||
+        kondisi.contains('bersih') ||
+        kondisi.contains('sf')) {
+      return _hijau;
+    }
+
+    return const Color(0xFF8292A8);
+  }
+
+  String _buatCatatanKondisi(String status) {
+    final kondisi = status.toLowerCase();
 
     if (kondisi.contains('penuh') || kondisi.contains('db')) {
       return 'Penumpukan sampah terdeteksi pada tingkat tinggi. '
@@ -242,74 +279,45 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
           'penumpukan agar tidak menghambat aliran air.';
     }
 
-    if (kondisi.contains('bersih') ||
-        kondisi.contains('sf') ||
-        kondisi.contains('aman')) {
-      return 'Kondisi visual saluran terpantau aman tanpa penumpukan '
-          'sampah yang terindikasi berisiko.';
+    if (kondisi.contains('bersih') || kondisi.contains('sf')) {
+      return 'Kondisi visual saluran terpantau bersih tanpa '
+          'penumpukan sampah berarti.';
     }
 
     return 'Menunggu hasil klasifikasi model CNN dari gambar terbaru saluran.';
   }
 
-  Widget _kartuInformasi(
-    BuildContext context, {
-    required String judul,
-    required String nilai,
-    required IconData ikon,
-  }) {
+  Widget _barisHasilCNN(
+    BuildContext context,
+    String judul,
+    String nilai,
+  ) {
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colors.outlineVariant,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow.withValues(alpha: 0.035),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.09),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(
-              ikon,
-              color: colors.primary,
-              size: 21,
+          Expanded(
+            child: Text(
+              judul,
+              style: TextStyle(
+                fontSize: 14,
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            judul,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            nilai,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: colors.onSurface,
-              height: 1.35,
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              nilai,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: colors.onSurface,
+              ),
             ),
           ),
         ],
@@ -328,7 +336,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Image.network(
         url,
         width: double.infinity,
@@ -367,7 +375,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
       height: 230,
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: colors.outlineVariant,
         ),
@@ -402,6 +410,319 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     );
   }
 
+  Widget _kartuGambar(
+    BuildContext context,
+    String? gambar,
+    String waktu,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.camera_alt_outlined,
+                color: colors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Gambar Kamera',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: colors.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _gambar(context, gambar),
+          const SizedBox(height: 12),
+          Divider(
+            height: 1,
+            color: colors.outlineVariant,
+          ),
+          const SizedBox(height: 10),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Waktu pengambilan: ',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
+                TextSpan(
+                  text: waktu,
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kartuHasilCNN(
+    BuildContext context, {
+    required String status,
+    required String tingkat,
+    required double? probabilitas,
+    required String confidence,
+    required String sumberKamera,
+    required String catatan,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    final warnaStatus = _warnaStatusCNN(status);
+    final statusTampil =
+        status.isEmpty ? 'Belum tersedia' : status.toUpperCase();
+
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: isDark ? 0.14 : 0.025,
+            ),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Hasil analisis CNN',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: _biruWebsite.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  'Model CNN',
+                  style: TextStyle(
+                    color: _biruWebsite,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Ringkasan klasifikasi kondisi penumpukan sampah '
+            'dari gambar terkini.',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.45,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Status kondisi
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Status kondisi',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: warnaStatus.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      statusTampil,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: warnaStatus,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Divider(
+            height: 1,
+            color: colors.outlineVariant,
+          ),
+
+          // Tingkat penumpukan dan progress
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Tingkat penumpukan',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        tingkat,
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (probabilitas != null) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: LinearProgressIndicator(
+                      value: probabilitas / 100,
+                      minHeight: 7,
+                      backgroundColor: colors.surfaceContainerHighest,
+                      color: _biruWebsite,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          Divider(
+            height: 1,
+            color: colors.outlineVariant,
+          ),
+
+          _barisHasilCNN(
+            context,
+            'Confidence rata-rata',
+            confidence,
+          ),
+
+          Divider(
+            height: 1,
+            color: colors.outlineVariant,
+          ),
+
+          _barisHasilCNN(
+            context,
+            'Sumber kamera',
+            sumberKamera,
+          ),
+
+          const SizedBox(height: 8),
+
+          // Catatan kondisi
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest.withValues(
+                alpha: 0.45,
+              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: colors.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CATATAN KONDISI',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.3,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  catatan,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _tampilkanData(
     BuildContext context,
     Map<String, dynamic> data,
@@ -426,33 +747,44 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
 
     final hasil = Map<String, dynamic>.from(terbaru);
 
-    final gambar = hasil['gambar']?.toString();
+    // Mengikuti fallback gambar pada website.
+    final gambar = hasil['gambar']?.toString() ??
+        hasil['foto_url']?.toString() ??
+        hasil['url']?.toString();
 
     final kelas = hasil['kelas']?.toString() ??
         hasil['deteksi']?.toString() ??
         'Belum tersedia';
 
-    final probabilitas = _formatPersen(
+    // Website menggunakan status, lalu fallback ke kelas.
+    final statusRaw = hasil['status'] ?? hasil['kelas'];
+
+    final statusKondisi = statusRaw?.toString() ?? '';
+
+    final probabilitasAngka = _nilaiPersen(
       hasil['prob_berisiko'],
     );
+
+    final probabilitas = probabilitasAngka != null
+        ? '${probabilitasAngka.toStringAsFixed(1).replaceAll('.', ',')}%'
+        : hasil['level_sampah']?.toString() ?? 'Belum dianalisis';
 
     final confidence = _formatPersen(
       hasil['confidence'],
     );
 
+    // Website memprioritaskan at, lalu waktu_prediksi.
     final waktu = _formatWaktu(
-      hasil['waktu_prediksi'] ?? hasil['at'],
+      hasil['at'] ?? hasil['waktu_prediksi'],
     );
 
     final sumberKamera = hasil['sumber']?.toString() ??
         hasil['device_id']?.toString() ??
         'Kamera Saluran';
 
-    final statusKondisi = hasil['status']?.toString() ?? '';
-
+    // Catatan mengikuti statusRaw website.
     final catatanKondisi = _buatCatatanKondisi(
-      statusKondisi,
-      kelas,
+      statusKondisi.isNotEmpty ? statusKondisi : kelas,
     );
 
     return TweenAnimationBuilder<double>(
@@ -488,99 +820,40 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
             ),
           ),
           const SizedBox(height: 18),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: colors.outlineVariant,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.camera_alt_outlined,
-                      color: colors.primary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Gambar Kamera',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _gambar(context, gambar),
-              ],
-            ),
+          _kartuGambar(
+            context,
+            gambar,
+            waktu,
           ),
-          const SizedBox(height: 20),
-          Text(
-            'Hasil Analisis CNN',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: colors.onSurface,
-            ),
+          const SizedBox(height: 16),
+          _kartuHasilCNN(
+            context,
+            status: statusKondisi,
+            tingkat: probabilitas,
+            probabilitas: probabilitasAngka,
+            confidence: confidence,
+            sumberKamera: sumberKamera,
+            catatan: catatanKondisi,
           ),
-          const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 11,
-            mainAxisSpacing: 11,
-            childAspectRatio: 1.45,
+          const SizedBox(height: 14),
+          Row(
             children: [
-              _kartuInformasi(
-                context,
-                judul: 'Kelas Klasifikasi',
-                nilai: kelas.toUpperCase(),
-                ikon: Icons.category_outlined,
+              Icon(
+                Icons.history_rounded,
+                size: 17,
+                color: colors.onSurfaceVariant,
               ),
-              _kartuInformasi(
-                context,
-                judul: 'Probabilitas Berisiko',
-                nilai: probabilitas,
-                ikon: Icons.warning_amber_rounded,
-              ),
-              _kartuInformasi(
-                context,
-                judul: 'Confidence CNN',
-                nilai: confidence,
-                ikon: Icons.verified_outlined,
-              ),
-              _kartuInformasi(
-                context,
-                judul: 'Waktu Prediksi',
-                nilai: waktu,
-                ikon: Icons.access_time_rounded,
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  'Arsip hasil deteksi tersedia pada Riwayat Pemantauan.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
               ),
             ],
-          ),
-          const SizedBox(height: 11),
-          _kartuInformasi(
-            context,
-            judul: 'Sumber Kamera',
-            nilai: sumberKamera,
-            ikon: Icons.camera_alt_outlined,
-          ),
-          const SizedBox(height: 11),
-          _kartuInformasi(
-            context,
-            judul: 'Catatan Kondisi',
-            nilai: catatanKondisi,
-            ikon: Icons.info_outline_rounded,
           ),
         ],
       ),
@@ -646,15 +919,19 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final appBarColor = isDark ? colors.surface : _biruWebsite;
+    final appBarForeground = isDark ? colors.onSurface : Colors.white;
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: _warnaAppBar,
-        foregroundColor: Colors.white,
+        backgroundColor: appBarColor,
+        foregroundColor: appBarForeground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: _warnaAppBar,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: appBarColor,
           statusBarIconBrightness: Brightness.light,
           statusBarBrightness: Brightness.dark,
         ),
@@ -662,28 +939,22 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
           },
-          icon: const Icon(
-            Icons.menu_rounded,
-            color: Colors.white,
-          ),
+          icon: const Icon(Icons.menu_rounded),
           tooltip: 'Buka menu',
         ),
-        title: const Text(
+        title: Text(
           'Kamera',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: appBarForeground,
           ),
         ),
         actions: [
           IconButton(
             onPressed: _muatUlang,
             tooltip: 'Muat ulang',
-            icon: const Icon(
-              Icons.refresh_rounded,
-              color: Colors.white,
-            ),
+            icon: const Icon(Icons.refresh_rounded),
           ),
           const SizedBox(width: 6),
         ],
@@ -697,9 +968,9 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               height: 48,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: _warnaTombol,
+                  backgroundColor: _biruWebsite,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: _warnaTombol.withValues(alpha: 0.65),
+                  disabledBackgroundColor: _biruWebsite.withValues(alpha: 0.65),
                   disabledForegroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(

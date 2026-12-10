@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:ar_flutter_plugin_plus/datatypes/config_planedetection.dart';
@@ -25,9 +24,12 @@ class _ArRaidasPageState extends State<ArRaidasPage>
   static const double _cardWidth = 320;
   static const double _cardHeight = 320;
 
-  static const Color _warnaAppBar = Color(0xFF00007A);
-  static const Color _warnaBiru = Color(0xFF2584C7);
   static const Color _warnaHijau = Color(0xFF20A477);
+  static const Color _warnaBiru = Color(0xFF2962DF);
+  static const Color _warnaBiruMuda = Color(0xFFEEF3FF);
+  static const Color _warnaNavy = Color(0xFF172B55);
+  static const Color _warnaAbu = Color(0xFF64748B);
+  static const Color _warnaBorder = Color(0xFFDCE7FF);
 
   ARSessionManager? _sessionManager;
 
@@ -40,8 +42,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
 
   List<Offset> _markerCorners = [];
 
-  final DatabaseReference _sensorRef =
-      FirebaseDatabase.instance.ref('RAIDAS');
+  final DatabaseReference _sensorRef = FirebaseDatabase.instance.ref('RAIDAS');
 
   @override
   void initState() {
@@ -111,7 +112,6 @@ class _ArRaidasPageState extends State<ArRaidasPage>
       if (!mounted || !_isArViewVisible) return;
 
       if (corners.isEmpty) {
-        // Marker sudah tidak terlacak.
         if (_markerName == imageName) {
           setState(() {
             _markerDetected = false;
@@ -131,7 +131,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
       });
     };
 
-    // Callback deteksi marker yang sudah tersedia sebelumnya tetap dipakai.
+    // Callback deteksi marker tetap dipertahankan.
     sessionManager.onImageDetected = (imageName, transformation) {
       if (!mounted || !_isArViewVisible) return;
 
@@ -236,8 +236,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
       var pivot = column;
 
       for (var row = column + 1; row < 8; row++) {
-        if (matrix[row][column].abs() >
-            matrix[pivot][column].abs()) {
+        if (matrix[row][column].abs() > matrix[pivot][column].abs()) {
           pivot = row;
         }
       }
@@ -305,130 +304,161 @@ class _ArRaidasPageState extends State<ArRaidasPage>
       ..setEntry(3, 1, homography[7]);
   }
 
+  // Panel utama sensor AR.
   Widget _sensorPanel(Map<dynamic, dynamic> data) {
     final air = _asMap(data['ketinggian_air']);
     final turbidity = _asMap(data['kekeruhan_air']);
     final light = _asMap(data['pencahayaan']);
 
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final backgroundColor = isDark ? colors.surface : Colors.white;
+
+    final borderColor = isDark ? colors.outlineVariant : _warnaBorder;
 
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(22),
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _warnaBiru.withValues(alpha: 0.25),
+          color: borderColor,
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(
+              alpha: isDark ? 0.24 : 0.10,
+            ),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: _warnaBiru.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.sensors_rounded,
-                  color: _warnaBiru,
-                ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Header biru RAIDAS.
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'RAIDAS SENSOR',
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+              color: _warnaBiru,
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(11),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Pemantauan drainase real-time',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.onSurfaceVariant,
-                      ),
+                    child: const Icon(
+                      Icons.sensors_rounded,
+                      color: Colors.white,
+                      size: 21,
                     ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.circle,
-                color: _warnaHijau,
-                size: 10,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: _metricCard(
-                  icon: Icons.water_drop_rounded,
-                  label: 'Ketinggian Air',
-                  value: _formatValue(
-                    air['tinggi_air_cm'],
-                    suffix: ' cm',
                   ),
-                  status: air['status_air']?.toString() ??
-                      'Belum diketahui',
-                ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'RAIDAS SENSOR',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Pemantauan drainase real-time',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.circle,
+                    color: Colors.greenAccent,
+                    size: 9,
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _metricCard(
-                  icon: Icons.opacity_rounded,
-                  label: 'Kekeruhan',
-                  value: 'ADC ${turbidity['nilai_adc'] ?? '--'}',
-                  status: turbidity['status_kekeruhan']?.toString() ??
-                      'Belum diketahui',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          _sensorRow(
-            Icons.light_mode_rounded,
-            'Pencahayaan',
-            _formatValue(
-              light['intensitas_cahaya'],
-              suffix: ' lux',
             ),
-            light['status_cahaya']?.toString() ?? 'Tidak diketahui',
-          ),
-          Divider(
-            height: 20,
-            color: colors.outlineVariant,
-          ),
-          _sensorRow(
-            Icons.lightbulb_rounded,
-            'Lampu perangkat',
-            light['status_lampu']?.toString() ?? '--',
-            'Status perangkat',
-          ),
-        ],
+
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _metricCard(
+                          icon: Icons.water_drop_rounded,
+                          label: 'Ketinggian Air',
+                          value: _formatValue(
+                            air['tinggi_air_cm'],
+                            suffix: ' cm',
+                          ),
+                          status: air['status_air']?.toString() ??
+                              'Belum diketahui',
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: _metricCard(
+                          icon: Icons.opacity_rounded,
+                          label: 'Kekeruhan',
+                          value: 'ADC ${turbidity['nilai_adc'] ?? '--'}',
+                          status: turbidity['status_kekeruhan']?.toString() ??
+                              'Belum diketahui',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  _sensorRow(
+                    Icons.light_mode_rounded,
+                    'Pencahayaan',
+                    _formatValue(
+                      light['intensitas_cahaya'],
+                      suffix: ' lux',
+                    ),
+                    light['status_cahaya']?.toString() ?? 'Tidak diketahui',
+                  ),
+                  Divider(
+                    height: 16,
+                    color: isDark ? colors.outlineVariant : _warnaBorder,
+                  ),
+                  _sensorRow(
+                    Icons.lightbulb_rounded,
+                    'Lampu perangkat',
+                    light['status_lampu']?.toString() ?? '--',
+                    'Status perangkat',
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
+  // Kartu metrik ketinggian air dan kekeruhan.
   Widget _metricCard({
     required IconData icon,
     required String label,
@@ -436,45 +466,75 @@ class _ArRaidasPageState extends State<ArRaidasPage>
     required String status,
   }) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final tileColor = isDark ? colors.surfaceContainerHighest : _warnaBiruMuda;
+
+    final textColor = isDark ? colors.onSurface : _warnaNavy;
+
+    final secondaryTextColor = isDark ? colors.onSurfaceVariant : _warnaAbu;
+
+    final borderColor =
+        isDark ? colors.outlineVariant : _warnaBiru.withValues(alpha: 0.12);
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: _warnaBiru.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(16),
+        color: tileColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: borderColor,
+          width: 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            color: _warnaBiru,
-            size: 20,
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: _warnaBiru.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(
+              icon,
+              color: isDark ? colors.primary : _warnaBiru,
+              size: 19,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 7),
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
-              color: colors.onSurfaceVariant,
+              fontSize: 10,
+              color: secondaryTextColor,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-              color: colors.onSurface,
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: textColor,
+              ),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             status,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 9,
               color: _warnaHijau,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -482,6 +542,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
     );
   }
 
+  // Baris informasi pencahayaan dan lampu.
   Widget _sensorRow(
     IconData icon,
     String title,
@@ -489,18 +550,30 @@ class _ArRaidasPageState extends State<ArRaidasPage>
     String status,
   ) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final primaryText = isDark ? colors.onSurface : _warnaNavy;
+
+    final secondaryText = isDark ? colors.onSurfaceVariant : _warnaAbu;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          const SizedBox(width: 0),
-          Icon(
-            icon,
-            color: _warnaBiru,
-            size: 20,
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: _warnaBiru.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(
+              icon,
+              color: isDark ? colors.primary : _warnaBiru,
+              size: 17,
+            ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 9),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -508,26 +581,36 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 12,
-                    color: colors.onSurfaceVariant,
+                    fontSize: 10,
+                    color: secondaryText,
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
                   status,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                    color: primaryText,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
                   ),
                 ),
               ],
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              color: colors.onSurface,
-              fontWeight: FontWeight.bold,
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: primaryText,
+                fontWeight: FontWeight.w800,
+                fontSize: 11,
+              ),
             ),
           ),
         ],
@@ -535,6 +618,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
     );
   }
 
+  // Menampilkan kartu sensor mengikuti perspektif marker.
   Widget _buildProjectedSensorCard() {
     if (!_markerDetected || _markerCorners.length != 4) {
       return const SizedBox.shrink();
@@ -580,8 +664,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                 );
               }
 
-              if (!snapshot.hasData ||
-                  snapshot.data!.snapshot.value == null) {
+              if (!snapshot.hasData || snapshot.data!.snapshot.value == null) {
                 return const Center(
                   child: CircularProgressIndicator(),
                 );
@@ -615,14 +698,21 @@ class _ArRaidasPageState extends State<ArRaidasPage>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final appBarColor = isDark ? colors.surface : _warnaBiru;
+    final foregroundColor = isDark ? colors.onSurface : Colors.white;
+
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: _warnaAppBar,
-        foregroundColor: Colors.white,
+        backgroundColor: appBarColor,
+        foregroundColor: foregroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: _warnaAppBar,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: appBarColor,
           statusBarIconBrightness: Brightness.light,
           statusBarBrightness: Brightness.dark,
         ),
@@ -630,16 +720,13 @@ class _ArRaidasPageState extends State<ArRaidasPage>
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
           },
-          icon: const Icon(
-            Icons.menu_rounded,
-            color: Colors.white,
-          ),
+          icon: const Icon(Icons.menu_rounded),
           tooltip: 'Buka menu',
         ),
-        title: const Text(
+        title: Text(
           'RAIDAS Augmented Reality',
           style: TextStyle(
-            color: Colors.white,
+            color: foregroundColor,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
@@ -676,9 +763,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                     _markerDetected
                         ? Icons.check_circle
                         : Icons.center_focus_weak,
-                    color: _markerDetected
-                        ? Colors.greenAccent
-                        : Colors.white,
+                    color: _markerDetected ? Colors.greenAccent : Colors.white,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -703,10 +788,15 @@ class _ArRaidasPageState extends State<ArRaidasPage>
               right: 16,
               top: 90,
               child: Card(
-                color: Colors.red.shade100,
+                color: isDark ? const Color(0xFF5B2525) : Colors.red.shade100,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Text(_errorMessage!),
+                  child: Text(
+                    _errorMessage!,
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.red.shade900,
+                    ),
+                  ),
                 ),
               ),
             ),

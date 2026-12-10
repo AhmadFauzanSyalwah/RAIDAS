@@ -18,6 +18,9 @@ class KartuPembaruan extends StatelessWidget {
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
+    const warnaBiru = Color(0xFF2962DF);
+    const warnaProgress = Color(0xFF81C784);
+
     final warnaStatus =
         adaData ? const Color(0xFF20A477) : const Color(0xFFE6A23C);
 
@@ -25,7 +28,8 @@ class KartuPembaruan extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 0,
+      elevation: isDark ? 1 : 0,
+      shadowColor: Colors.black.withValues(alpha: 0.10),
       color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
@@ -43,41 +47,54 @@ class KartuPembaruan extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.09),
+                    color: warnaBiru.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.update_rounded,
-                    color: colors.primary,
-                    size: 22,
+                    color: warnaBiru,
+                    size: 23,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    'Waktu pembaruan',
-                    style: TextStyle(
-                      color: colors.onSurfaceVariant,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Waktu pembaruan',
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Informasi pemantauan terakhir',
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Icon(
+                const Icon(
                   Icons.sensors_rounded,
-                  color: colors.primary,
-                  size: 19,
+                  color: warnaBiru,
+                  size: 20,
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 19),
             Text(
               waktu,
               style: TextStyle(
-                fontSize: 20,
+                fontSize: 21,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.3,
                 color: colors.onSurface,
@@ -88,9 +105,9 @@ class KartuPembaruan extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               child: LinearProgressIndicator(
                 value: nilaiProgress,
-                minHeight: 6,
+                minHeight: 7,
                 backgroundColor: colors.surfaceContainerHighest,
-                color: colors.primary,
+                color: warnaProgress,
               ),
             ),
             const SizedBox(height: 15),
@@ -98,7 +115,7 @@ class KartuPembaruan extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,
-                vertical: 11,
+                vertical: 12,
               ),
               decoration: BoxDecoration(
                 color: warnaStatus.withValues(alpha: 0.09),

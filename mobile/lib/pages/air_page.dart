@@ -14,8 +14,12 @@ class AirPage extends StatefulWidget {
 }
 
 class _AirPageState extends State<AirPage> {
-  static const Color airColor = Color(0xFF2584C7);
+  static const Color airColorLight = Color(0xFF2962DF);
+  static const Color airColorDark = Color(0xFF858BFF);
   static const Color adcColor = Color(0xFF20A477);
+
+  // Biru utama RAIDAS mengikuti warna website.
+  static const Color navy = Color(0xFF2962DF);
 
   final DashboardService _service = DashboardService();
 
@@ -157,7 +161,9 @@ class _AirPageState extends State<AirPage> {
     required String judul,
     required Widget isi,
   }) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -165,12 +171,16 @@ class _AirPageState extends State<AirPage> {
         color: colors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: colors.outlineVariant,
+          color: colors.outlineVariant.withValues(
+            alpha: isDark ? 0.65 : 0.8,
+          ),
         ),
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.withValues(alpha: 0.04),
-            blurRadius: 10,
+            color: Colors.black.withValues(
+              alpha: isDark ? 0.12 : 0.04,
+            ),
+            blurRadius: isDark ? 8 : 10,
             offset: const Offset(0, 3),
           ),
         ],
@@ -566,6 +576,9 @@ class _AirPageState extends State<AirPage> {
     final sekarang = DateTime.now();
 
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final warnaAir = isDark ? airColorDark : airColorLight;
 
     return Column(
       children: [
@@ -576,7 +589,7 @@ class _AirPageState extends State<AirPage> {
           field: 'air',
           label: 'Ketinggian Air',
           satuan: 'cm',
-          warna: airColor,
+          warna: warnaAir,
           sekarang: sekarang,
         ),
         const SizedBox(height: 16),
@@ -787,14 +800,17 @@ class _AirPageState extends State<AirPage> {
 
   @override
   Widget build(BuildContext context) {
-    const warnaAppBar = Color(0xFF00007A);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: warnaAppBar,
-        foregroundColor: Colors.white,
+        backgroundColor: isDark ? colors.surface : navy,
+        foregroundColor: isDark ? colors.onSurface : Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: () {
@@ -803,12 +819,12 @@ class _AirPageState extends State<AirPage> {
           icon: const Icon(Icons.menu_rounded),
           tooltip: 'Buka menu',
         ),
-        title: const Text(
+        title: Text(
           'Pemantauan Air',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: isDark ? colors.onSurface : Colors.white,
           ),
         ),
         actions: [

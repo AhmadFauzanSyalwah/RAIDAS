@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class C {
-  static const Color navy = Color(0xFF00007A);
+  static const Color navy = Color(0xFF2962DF);
   static const Color navy2 = Color(0xFF10143A);
-  static const Color blue = Color(0xFF0000CC);
+  static const Color blue = Color(0xFF2962DF);
   static const Color page = Color(0xFFEEF0FA);
   static const Color panel = Color(0xFFDADFEC);
   static const Color tx = Color(0xFF0F1340);

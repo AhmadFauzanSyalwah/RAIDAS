@@ -1,14 +1,18 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:raidas_mobile/theme/theme_controller.dart';
 import 'package:raidas_mobile/widgets/profile/interval_pemantauan_card.dart';
 
 import '../widgets/navigation/raidas_drawer_key.dart';
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
+  final ThemeController themeController;
 
-  static const Color _warnaAppBar = Color(0xFF00007A);
+  const ProfilePage({
+    super.key,
+    required this.themeController,
+  });
 
   Future<void> _logout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -90,6 +94,7 @@ class ProfilePage extends StatelessWidget {
     required Widget child,
   }) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       width: double.infinity,
@@ -102,7 +107,9 @@ class ProfilePage extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.withValues(alpha: 0.035),
+            color: colors.shadow.withValues(
+              alpha: isDark ? 0.16 : 0.035,
+            ),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -164,9 +171,127 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
+  Widget _pengaturanTema(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return AnimatedBuilder(
+      animation: themeController,
+      builder: (context, child) {
+        final selectedMode = themeController.themeMode;
+
+        return _kartu(
+          context: context,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.palette_outlined,
+                    color: colors.primary,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Tema Aplikasi',
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Text(
+                'Pilih tampilan RAIDAS sesuai preferensi Anda.',
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 16),
+              RadioGroup<ThemeMode>(
+                groupValue: selectedMode,
+                onChanged: (mode) {
+                  if (mode != null) {
+                    themeController.setThemeMode(mode);
+                  }
+                },
+                child: Column(
+                  children: [
+                    _pilihanTema(
+                      context,
+                      mode: ThemeMode.light,
+                      judul: 'Terang',
+                      deskripsi: 'Gunakan tampilan terang.',
+                      icon: Icons.light_mode_rounded,
+                    ),
+                    const Divider(height: 12),
+                    _pilihanTema(
+                      context,
+                      mode: ThemeMode.dark,
+                      judul: 'Gelap',
+                      deskripsi: 'Gunakan tampilan gelap.',
+                      icon: Icons.dark_mode_rounded,
+                    ),
+                    const Divider(height: 12),
+                    _pilihanTema(
+                      context,
+                      mode: ThemeMode.system,
+                      judul: 'Ikuti Sistem',
+                      deskripsi: 'Sesuaikan dengan tema perangkat.',
+                      icon: Icons.settings_brightness_rounded,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _pilihanTema(
+    BuildContext context, {
+    required ThemeMode mode,
+    required String judul,
+    required String deskripsi,
+    required IconData icon,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+
+    return RadioListTile<ThemeMode>(
+      value: mode,
+      contentPadding: EdgeInsets.zero,
+      activeColor: colors.primary,
+      title: Text(
+        judul,
+        style: TextStyle(
+          color: colors.onSurface,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      subtitle: Text(
+        deskripsi,
+        style: TextStyle(
+          color: colors.onSurfaceVariant,
+          fontSize: 11,
+        ),
+      ),
+      secondary: Icon(
+        icon,
+        color: colors.primary,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final user = FirebaseAuth.instance.currentUser;
 
     final displayName = user?.displayName?.trim().isNotEmpty == true
@@ -175,41 +300,50 @@ class ProfilePage extends StatelessWidget {
 
     final email = user?.email ?? '-';
 
+    // Biru website RAIDAS untuk mode terang.
+    // Mode gelap tetap mengikuti warna surface tema.
+    const raidasBlue = Color(0xFF2962DF);
+    final appBarColor = isDark ? colors.surface : raidasBlue;
+
+    final appBarForeground = isDark ? colors.onSurface : Colors.white;
+
+    final systemOverlayStyle = SystemUiOverlayStyle(
+      statusBarColor: appBarColor,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+    );
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: _warnaAppBar,
-        foregroundColor: Colors.white,
+        backgroundColor: appBarColor,
+        foregroundColor: appBarForeground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: _warnaAppBar,
-          statusBarIconBrightness: Brightness.light,
-          statusBarBrightness: Brightness.dark,
-        ),
+        surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: systemOverlayStyle,
         leading: IconButton(
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
           },
-          icon: const Icon(
+          icon: Icon(
             Icons.menu_rounded,
-            color: Colors.white,
+            color: appBarForeground,
           ),
           tooltip: 'Buka menu',
         ),
-        title: const Text(
+        title: Text(
           'Profil',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: appBarForeground,
           ),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
         children: [
-          // Identitas operator
           _kartu(
             context: context,
             child: Column(
@@ -270,18 +404,13 @@ class ProfilePage extends StatelessWidget {
               ],
             ),
           ),
-
           const SizedBox(height: 24),
-
-          // Informasi akun
           _judulBagian(
             context,
             'Informasi Akun',
             'Informasi identitas pengguna aplikasi.',
           ),
-
           const SizedBox(height: 12),
-
           _kartu(
             context: context,
             child: Column(
@@ -315,31 +444,23 @@ class ProfilePage extends StatelessWidget {
               ],
             ),
           ),
-
           const SizedBox(height: 24),
-
-          // Pengaturan sistem - interval tetap di Profil
           _judulBagian(
             context,
             'Pengaturan Sistem',
-            'Atur konfigurasi pemantauan perangkat RAIDAS.',
+            'Atur tampilan dan konfigurasi pemantauan perangkat RAIDAS.',
           ),
-
           const SizedBox(height: 12),
-
+          _pengaturanTema(context),
+          const SizedBox(height: 14),
           const IntervalPemantauanCard(),
-
           const SizedBox(height: 24),
-
-          // Pengaturan akun
           _judulBagian(
             context,
             'Akun',
             'Pengaturan akses akun aplikasi.',
           ),
-
           const SizedBox(height: 12),
-
           _kartu(
             context: context,
             child: SizedBox(
@@ -368,9 +489,7 @@ class ProfilePage extends StatelessWidget {
               ),
             ),
           ),
-
           const SizedBox(height: 26),
-
           Center(
             child: Text(
               'RAIDAS • Sistem Pemantauan Drainase',

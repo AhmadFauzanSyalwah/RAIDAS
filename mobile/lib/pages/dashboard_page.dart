@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -45,7 +46,6 @@ class _DashboardPageState extends State<DashboardPage> {
     _sensorStream =
         FirebaseDatabase.instance.ref('RAIDAS').onValue.asBroadcastStream();
 
-    // Membaca interval dalam satuan detik.
     _intervalStream = FirebaseDatabase.instance
         .ref('RAIDAS/interval_detik')
         .onValue
@@ -76,7 +76,6 @@ class _DashboardPageState extends State<DashboardPage> {
     super.dispose();
   }
 
-  // Mengambil data Dashboard dan Riwayat Pemantauan.
   Future<Map<String, dynamic>> _ambilDataDashboard() async {
     final data = await DashboardService().getDashboard();
 
@@ -183,7 +182,6 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  // Menghitung progress menggunakan interval dalam satuan detik.
   double _hitungProgress(
     dynamic intervalValue,
     dynamic requestedAtValue,
@@ -203,7 +201,6 @@ class _DashboardPageState extends State<DashboardPage> {
       return 0;
     }
 
-    // Mendukung timestamp dalam detik maupun milidetik.
     if (requestedAt > 1000000000000) {
       requestedAt = requestedAt ~/ 1000;
     }
@@ -225,18 +222,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
   String _jamBerjalan() {
     const bulan = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
     ];
 
     return '${_sekarang.day} ${bulan[_sekarang.month - 1]} '
@@ -279,18 +266,8 @@ class _DashboardPageState extends State<DashboardPage> {
     final lokal = tanggal.toLocal();
 
     const bulan = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
     ];
 
     return '${lokal.day} ${bulan[lokal.month - 1]} '
@@ -391,8 +368,6 @@ class _DashboardPageState extends State<DashboardPage> {
     final nilaiAdc = keruhMap['nilai_adc'];
     final teganganAdc = keruhMap['tegangan_adc'];
 
-    // Mengikuti logika website:
-    // status saluran ditentukan berdasarkan status_air dari Firebase.
     final status = _statusSaluran(statusAir);
 
     return RefreshIndicator(
@@ -555,36 +530,48 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    const warnaAppBar = Color(0xFF00007A);
+    // Warna AppBar disamakan dengan halaman login RAIDAS.
+    final appBarColor =
+        isDark ? colors.surface : const Color(0xFF2962DF);
+
+    final appBarForeground = isDark ? colors.onSurface : Colors.white;
 
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: warnaAppBar,
-        foregroundColor: Colors.white,
+        backgroundColor: appBarColor,
+        foregroundColor: appBarForeground,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         leading: IconButton(
           onPressed: () {
             raidasDrawerKey.currentState?.openDrawer();
           },
-          icon: const Icon(Icons.menu_rounded),
+          icon: Icon(
+            Icons.menu_rounded,
+            color: appBarForeground,
+          ),
           tooltip: 'Buka menu',
         ),
-        title: const Text(
+        title: Text(
           'Dashboard RAIDAS',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: appBarForeground,
           ),
         ),
         actions: [
           IconButton(
             onPressed: _refreshDashboard,
             tooltip: 'Muat ulang',
-            icon: const Icon(Icons.refresh_rounded),
+            icon: Icon(
+              Icons.refresh_rounded,
+              color: appBarForeground,
+            ),
           ),
           const SizedBox(width: 6),
         ],
@@ -618,7 +605,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 stream: _captureStream,
                 builder: (context, captureSnapshot) {
                   final intervalValue = intervalSnapshot.data?.snapshot.value;
-                  final requestedAtValue = captureSnapshot.data?.snapshot.value;
+                  final requestedAtValue =
+                      captureSnapshot.data?.snapshot.value;
 
                   final progress = _hitungProgress(
                     intervalValue,

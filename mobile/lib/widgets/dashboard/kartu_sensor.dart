@@ -22,7 +22,8 @@ class KartuSensor extends StatelessWidget {
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final warnaAksen = colors.primary;
+    const warnaAksen = Color(0xFF2962DF);
+
     final warnaBorder = colors.outlineVariant.withValues(
       alpha: isDark ? 0.65 : 0.8,
     );
@@ -42,7 +43,8 @@ class KartuSensor extends StatelessWidget {
       },
       child: Card(
         margin: EdgeInsets.zero,
-        elevation: 0,
+        elevation: isDark ? 1 : 0,
+        shadowColor: Colors.black.withValues(alpha: 0.10),
         color: colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
@@ -62,8 +64,11 @@ class KartuSensor extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: warnaAksen.withValues(alpha: 0.09),
+                      color: warnaAksen.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: warnaAksen.withValues(alpha: 0.08),
+                      ),
                     ),
                     child: Icon(
                       ikon,

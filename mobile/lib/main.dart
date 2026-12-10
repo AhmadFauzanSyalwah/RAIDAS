@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:raidas_mobile/pages/login_page.dart';
 import 'package:raidas_mobile/pages/home_shell.dart';
 import 'package:raidas_mobile/theme/app_design_system.dart';
+import 'package:raidas_mobile/theme/theme_controller.dart';
 import 'package:raidas_mobile/services/messaging_service.dart';
 
 import 'firebase_options.dart';
@@ -12,35 +13,54 @@ import 'firebase_options.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Inisialisasi Firebase.
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // Inisialisasi Firebase Messaging.
   await MessagingService().initialize();
 
-  runApp(const RaidasApp());
+  final themeController = await ThemeController.load();
+
+  runApp(
+    RaidasApp(themeController: themeController),
+  );
 }
 
 class RaidasApp extends StatelessWidget {
-  const RaidasApp({super.key});
+  final ThemeController themeController;
+
+  const RaidasApp({
+    super.key,
+    required this.themeController,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'RAIDAS',
-      debugShowCheckedModeBanner: false,
-      theme: RaidasDesignSystem.lightTheme,
-      darkTheme: RaidasDesignSystem.darkTheme,
-      themeMode: ThemeMode.system,
-      home: const AuthGate(),
+    return AnimatedBuilder(
+      animation: themeController,
+      builder: (context, child) {
+        return MaterialApp(
+          title: 'RAIDAS',
+          debugShowCheckedModeBanner: false,
+          theme: RaidasDesignSystem.lightTheme,
+          darkTheme: RaidasDesignSystem.darkTheme,
+          themeMode: themeController.themeMode,
+          home: AuthGate(
+            themeController: themeController,
+          ),
+        );
+      },
     );
   }
 }
 
 class AuthGate extends StatelessWidget {
-  const AuthGate({super.key});
+  final ThemeController themeController;
+
+  const AuthGate({
+    super.key,
+    required this.themeController,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +76,9 @@ class AuthGate extends StatelessWidget {
         }
 
         if (snapshot.hasData) {
-          return const HomeShell();
+          return HomeShell(
+            themeController: themeController,
+          );
         }
 
         return const LoginPage();

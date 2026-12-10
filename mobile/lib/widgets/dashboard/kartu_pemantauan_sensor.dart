@@ -29,6 +29,8 @@ class KartuPemantauanSensor extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
+    const warnaBiru = Color(0xFF2962DF);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -82,15 +84,18 @@ class KartuPemantauanSensor extends StatelessWidget {
                   margin: const EdgeInsets.only(top: 5),
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.06),
+                    color: warnaBiru.withValues(alpha: 0.07),
                     borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: warnaBiru.withValues(alpha: 0.12),
+                    ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.info_outline_rounded,
-                        color: colors.primary,
+                        color: warnaBiru,
                         size: 17,
                       ),
                       const SizedBox(width: 8),

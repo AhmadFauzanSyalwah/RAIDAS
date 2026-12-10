@@ -212,9 +212,11 @@ class _NotifListPageState extends State<NotifListPage> {
   @override
   Widget build(BuildContext context) {
     final ref = FirebaseDatabase.instance.ref('RAIDAS');
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: raidasAppBar('Notifikasi'),
+      backgroundColor: colors.surfaceContainerLowest,
       body: StreamBuilder<DatabaseEvent>(
         stream: ref.onValue,
         builder: (context, snapshot) {
@@ -226,7 +228,10 @@ class _NotifListPageState extends State<NotifListPage> {
 
           if (snapshot.hasError) {
             return Center(
-              child: Text('Error: ${snapshot.error}'),
+              child: Text(
+                'Error: ${snapshot.error}',
+                style: inter(14, c: colors.error),
+              ),
             );
           }
 
@@ -234,7 +239,7 @@ class _NotifListPageState extends State<NotifListPage> {
             return Center(
               child: Text(
                 'Menunggu data dari alat sensor...',
-                style: inter(14, c: C.mu),
+                style: inter(14, c: colors.onSurfaceVariant),
               ),
             );
           }
@@ -245,7 +250,7 @@ class _NotifListPageState extends State<NotifListPage> {
             return Center(
               child: Text(
                 'Format data Firebase tidak sesuai.',
-                style: inter(14, c: C.mu),
+                style: inter(14, c: colors.onSurfaceVariant),
               ),
             );
           }
@@ -291,12 +296,18 @@ class _NotifListPageState extends State<NotifListPage> {
                       children: [
                         Text(
                           'Gagal memuat riwayat peringatan.',
-                          style: inter(14, c: C.mu),
+                          style: inter(
+                            14,
+                            c: colors.onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           apiSnapshot.error.toString(),
-                          style: inter(12, c: C.mu),
+                          style: inter(
+                            12,
+                            c: colors.onSurfaceVariant,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                         TextButton(
@@ -339,7 +350,7 @@ class _NotifListPageState extends State<NotifListPage> {
                         style: inter(
                           13,
                           w: FontWeight.w600,
-                          c: C.mu,
+                          c: colors.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -351,7 +362,10 @@ class _NotifListPageState extends State<NotifListPage> {
                           child: Center(
                             child: Text(
                               'Belum ada riwayat peringatan.',
-                              style: inter(14, c: C.mu),
+                              style: inter(
+                                14,
+                                c: colors.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
@@ -399,13 +413,13 @@ class _NotifListPageState extends State<NotifListPage> {
                   style: inter(
                     14,
                     w: FontWeight.w600,
-                    c: C.navy,
+                    c: colors.primary,
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: C.navy,
-                  side: const BorderSide(
-                    color: C.navy,
+                  foregroundColor: colors.primary,
+                  side: BorderSide(
+                    color: colors.primary,
                     width: 1.5,
                   ),
                   padding: const EdgeInsets.symmetric(
@@ -428,6 +442,7 @@ class _NotifListPageState extends State<NotifListPage> {
   // ==========================================
 
   Widget _chip(String label, Level? level) {
+    final colors = Theme.of(context).colorScheme;
     final on = _filter == level;
 
     return Padding(
@@ -438,7 +453,7 @@ class _NotifListPageState extends State<NotifListPage> {
           style: inter(
             14,
             w: FontWeight.w600,
-            c: on ? Colors.white : C.navy,
+            c: on ? colors.onPrimary : colors.onSurface,
           ),
         ),
         selected: on,
@@ -446,9 +461,11 @@ class _NotifListPageState extends State<NotifListPage> {
           setState(() => _filter = level);
         },
         showCheckmark: false,
-        selectedColor: C.navy,
-        backgroundColor: Colors.white,
-        side: const BorderSide(color: C.bd),
+        selectedColor: colors.primary,
+        backgroundColor: colors.surfaceContainerHighest,
+        side: BorderSide(
+          color: colors.outlineVariant,
+        ),
         shape: const StadiumBorder(),
       ),
     );
@@ -466,12 +483,13 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final level = item?.level ?? Level.aman;
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: C.navy,
+        color: colors.primary,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -484,19 +502,22 @@ class _StatusCard extends StatelessWidget {
                   'Status saluran saat ini',
                   style: inter(
                     12,
-                    c: Colors.white.withAlpha(217),
+                    c: colors.onPrimary.withValues(alpha: 0.85),
                   ),
                 ),
                 Text(
                   level.label,
-                  style: mont(28, c: Colors.white),
+                  style: mont(
+                    28,
+                    c: colors.onPrimary,
+                  ),
                 ),
                 Text(
                   'Diperbarui ${item?.tanggal ?? '-'}, '
                   '${item?.time ?? '-'}',
                   style: inter(
                     12,
-                    c: Colors.white.withAlpha(217),
+                    c: colors.onPrimary.withValues(alpha: 0.85),
                   ),
                 ),
               ],
@@ -504,7 +525,7 @@ class _StatusCard extends StatelessWidget {
           ),
           Icon(
             level == Level.aman ? Icons.check : Icons.warning_amber_rounded,
-            color: Colors.white,
+            color: colors.onPrimary,
             size: 40,
           ),
         ],
@@ -528,10 +549,12 @@ class _NotifTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Material(
-      color: Colors.white,
+      color: colors.surfaceContainer,
       elevation: 1.5,
-      shadowColor: const Color(0x2600003C),
+      shadowColor: colors.shadow.withValues(alpha: 0.15),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -558,12 +581,16 @@ class _NotifTile extends StatelessWidget {
                       style: inter(
                         14,
                         w: FontWeight.w700,
+                        c: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       item.desc,
-                      style: inter(13, c: C.mu),
+                      style: inter(
+                        13,
+                        c: colors.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Row(
@@ -572,7 +599,10 @@ class _NotifTile extends StatelessWidget {
                         const SizedBox(width: 8),
                         Text(
                           item.time,
-                          style: inter(13, c: C.mu),
+                          style: inter(
+                            13,
+                            c: colors.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
@@ -580,14 +610,14 @@ class _NotifTile extends StatelessWidget {
                 ),
               ),
               if (!item.read)
-                const Padding(
-                  padding: EdgeInsets.only(
+                Padding(
+                  padding: const EdgeInsets.only(
                     left: 8,
                     top: 2,
                   ),
                   child: CircleAvatar(
                     radius: 4,
-                    backgroundColor: C.blue,
+                    backgroundColor: colors.primary,
                   ),
                 ),
             ],

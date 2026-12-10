@@ -50,11 +50,11 @@ class KartuCahaya extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 34,
-          height: 34,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
             color: warna.withValues(alpha: 0.09),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(11),
           ),
           child: Icon(
             ikon,
@@ -103,17 +103,21 @@ class KartuCahaya extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     const warnaCahaya = Color(0xFFE6A23C);
+    const warnaBiru = Color(0xFF2962DF);
 
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 0,
+      elevation: isDark ? 1 : 0,
+      shadowColor: Colors.black.withValues(alpha: 0.10),
       color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
           color: colors.outlineVariant.withValues(
-            alpha: theme.brightness == Brightness.dark ? 0.65 : 0.8,
+            alpha: isDark ? 0.65 : 0.8,
           ),
         ),
       ),
@@ -125,8 +129,8 @@ class KartuCahaya extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: warnaCahaya.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(13),
@@ -148,10 +152,10 @@ class KartuCahaya extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(
+                const Icon(
                   Icons.sensors_rounded,
-                  color: colors.primary,
-                  size: 19,
+                  color: warnaBiru,
+                  size: 20,
                 ),
               ],
             ),

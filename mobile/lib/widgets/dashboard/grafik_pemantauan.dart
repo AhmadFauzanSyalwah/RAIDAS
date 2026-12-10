@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:firebase_database/firebase_database.dart';
@@ -17,8 +18,10 @@ class GrafikPemantauan extends StatefulWidget {
 }
 
 class _GrafikPemantauanState extends State<GrafikPemantauan> {
-  static const Color biru = Color(0xFF2584C7);
+  static const Color biruTerang = Color(0xFF2962DF);
+  static const Color biruGelap = Color(0xFF9BB8FF);
   static const Color orange = Color(0xFFE6A23C);
+
   static const int jendela24Jam = 24 * 60 * 60;
 
   final List<Map<String, dynamic>> _dataGrafik = [];
@@ -297,26 +300,43 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
     final colors = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: warna.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: warna.withValues(alpha: 0.16),
+          color: warna.withValues(alpha: 0.18),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            judul,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: colors.onSurfaceVariant,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: warna,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  judul,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             'Min. $minimum',
             style: TextStyle(
@@ -342,20 +362,23 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
     final colors = Theme.of(context).colorScheme;
 
     return Container(
-      height: 180,
+      height: 185,
       width: double.infinity,
       alignment: Alignment.center,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
+        color: colors.surfaceContainerHighest.withValues(alpha: 0.30),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.45),
+        ),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             Icons.show_chart_rounded,
-            size: 32,
+            size: 34,
             color: colors.onSurfaceVariant,
           ),
           const SizedBox(height: 12),
@@ -380,6 +403,9 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
     required List<FlSpot> titikAdc,
   }) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final warnaAir = isDark ? biruGelap : biruTerang;
 
     return SizedBox(
       height: 185,
@@ -395,7 +421,7 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
             horizontalInterval: 25,
             getDrawingHorizontalLine: (value) {
               return FlLine(
-                color: colors.outlineVariant.withValues(alpha: 0.55),
+                color: colors.outlineVariant.withValues(alpha: 0.5),
                 strokeWidth: 0.8,
               );
             },
@@ -436,7 +462,7 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
                       label,
                       style: TextStyle(
                         fontSize: 9,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         color: colors.onSurfaceVariant,
                       ),
                     ),
@@ -453,8 +479,8 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
               LineChartBarData(
                 spots: titikAir,
                 isCurved: false,
-                color: biru,
-                barWidth: 2.5,
+                color: warnaAir,
+                barWidth: 2.8,
                 dotData: FlDotData(
                   show: titikAir.length == 1,
                 ),
@@ -464,7 +490,7 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
                 spots: titikAdc,
                 isCurved: false,
                 color: orange,
-                barWidth: 2.5,
+                barWidth: 2.8,
                 dotData: FlDotData(
                   show: titikAdc.length == 1,
                 ),
@@ -480,7 +506,11 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    final warnaAir =
+        theme.brightness == Brightness.dark ? biruGelap : biruTerang;
+
     final sekarang = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
     final pembacaan = _ambilData24Jam(sekarang);
 
     final dataAir = pembacaan
@@ -511,7 +541,8 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
 
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 0,
+      elevation: theme.brightness == Brightness.dark ? 1 : 0,
+      shadowColor: Colors.black.withValues(alpha: 0.10),
       color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
@@ -526,28 +557,53 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Grafik Pemantauan 24 Jam',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: colors.onSurface,
-              ),
+            Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: warnaAir.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.show_chart_rounded,
+                    color: warnaAir,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Grafik Pemantauan 24 Jam',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Perubahan ketinggian air dan nilai ADC',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 5),
-            Text(
-              'Perubahan ketinggian air dan nilai ADC',
-              style: TextStyle(
-                fontSize: 11,
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 17),
+            const SizedBox(height: 18),
             Wrap(
               spacing: 14,
               runSpacing: 9,
               children: [
-                _legenda(context, biru, legendaAir),
+                _legenda(context, warnaAir, legendaAir),
                 _legenda(context, orange, legendaAdc),
               ],
             ),
@@ -579,7 +635,7 @@ class _GrafikPemantauanState extends State<GrafikPemantauan> {
                   'Ketinggian Air',
                   dataAir,
                   'cm',
-                  biru,
+                  warnaAir,
                 ),
                 const SizedBox(width: 10),
                 _ringkasan(

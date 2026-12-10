@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 class KartuRiwayatAktivitas extends StatelessWidget {
@@ -42,24 +43,26 @@ class KartuRiwayatAktivitas extends StatelessWidget {
       return const Color(0xFF20A477);
     }
 
-    return const Color(0xFF2584C7);
+    return const Color(0xFF2962DF);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     final daftarRiwayat = riwayat.take(6).toList();
     final jumlahData = totalData ?? riwayat.length;
 
     final warnaBorder = colors.outlineVariant.withValues(
-      alpha: theme.brightness == Brightness.dark ? 0.65 : 0.8,
+      alpha: isDark ? 0.65 : 0.8,
     );
 
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 0,
+      elevation: isDark ? 1 : 0,
+      shadowColor: Colors.black.withValues(alpha: 0.12),
       color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
@@ -91,13 +94,13 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.09),
+                    color: const Color(0xFF2962DF).withValues(alpha: 0.09),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     '$jumlahData Data',
-                    style: TextStyle(
-                      color: colors.primary,
+                    style: const TextStyle(
+                      color: Color(0xFF2962DF),
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -120,13 +123,14 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                         width: 54,
                         height: 54,
                         decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.07),
+                          color: const Color(0xFF2962DF)
+                              .withValues(alpha: 0.07),
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Icon(
+                        child: const Icon(
                           Icons.history_rounded,
                           size: 27,
-                          color: colors.onSurfaceVariant,
+                          color: Color(0xFF2962DF),
                         ),
                       ),
                       const SizedBox(height: 12),

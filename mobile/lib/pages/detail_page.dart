@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:raidas_mobile/models/level.dart';
 import 'package:raidas_mobile/models/notif_item.dart';
@@ -12,8 +13,11 @@ class DetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: raidasAppBar('Rincian Peringatan', back: true),
+      backgroundColor: colors.surfaceContainerLowest,
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -24,12 +28,18 @@ class DetailPage extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             item.headline,
-            style: mont(18),
+            style: mont(
+              18,
+              c: colors.onSurface,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             '${item.tanggal} · ${item.time} WITA',
-            style: inter(13, c: C.mu),
+            style: inter(
+              13,
+              c: colors.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 14),
           _DetectionImage(
@@ -81,6 +91,7 @@ class DetailPage extends StatelessWidget {
             ),
             style: FilledButton.styleFrom(
               backgroundColor: C.green,
+              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -91,9 +102,9 @@ class DetailPage extends StatelessWidget {
           OutlinedButton(
             onPressed: () => Navigator.of(context).pop(),
             style: OutlinedButton.styleFrom(
-              foregroundColor: C.navy,
-              side: const BorderSide(
-                color: C.navy,
+              foregroundColor: colors.primary,
+              side: BorderSide(
+                color: colors.primary,
                 width: 1.5,
               ),
               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -106,7 +117,7 @@ class DetailPage extends StatelessWidget {
               style: inter(
                 14,
                 w: FontWeight.w600,
-                c: C.navy,
+                c: colors.primary,
               ),
             ),
           ),
@@ -133,14 +144,19 @@ class _Info extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: 14,
         vertical: 8,
       ),
       decoration: BoxDecoration(
-        color: C.panel,
+        color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.35),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +167,7 @@ class _Info extends StatelessWidget {
             style: inter(
               11,
               w: FontWeight.w500,
-              c: C.mu,
+              c: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 2),
@@ -160,15 +176,18 @@ class _Info extends StatelessWidget {
           else
             Text(
               value,
-              style: mont(14),
+              style: mont(
+                14,
+                c: colors.onSurface,
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-                  ],
-                ),
-              );
-            }
-          }
+        ],
+      ),
+    );
+  }
+}
 
 // ==========================================
 // GAMBAR DETEKSI
@@ -256,7 +275,7 @@ class _DetectionImage extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black,
+                      color: Colors.black.withValues(alpha: 0.75),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(

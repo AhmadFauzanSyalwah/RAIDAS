@@ -114,6 +114,7 @@ class _CahayaPageState extends State<CahayaPage> {
     required Widget isi,
   }) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       width: double.infinity,
@@ -126,7 +127,9 @@ class _CahayaPageState extends State<CahayaPage> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
+            color: Colors.black.withValues(
+              alpha: isDark ? 0.16 : 0.035,
+            ),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -439,6 +442,7 @@ class _CahayaPageState extends State<CahayaPage> {
                   label: const Text('Nyalakan'),
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFF20A477),
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
@@ -455,6 +459,7 @@ class _CahayaPageState extends State<CahayaPage> {
                   label: const Text('Matikan'),
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFFE05252),
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
@@ -536,17 +541,22 @@ class _CahayaPageState extends State<CahayaPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final appBarColor = isDark ? colors.surface : const Color(0xFF2962DF);
+
+    final appBarForeground = isDark ? colors.onSurface : Colors.white;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF00007A),
-        foregroundColor: Colors.white,
+        backgroundColor: appBarColor,
+        foregroundColor: appBarForeground,
         elevation: 0,
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: Color(0xFF00007A),
-          statusBarIconBrightness: Brightness.light,
-          statusBarBrightness: Brightness.dark,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: appBarColor,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.light,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.dark,
         ),
         leading: IconButton(
           onPressed: () {
@@ -555,10 +565,10 @@ class _CahayaPageState extends State<CahayaPage> {
           icon: const Icon(Icons.menu_rounded),
           tooltip: 'Buka menu',
         ),
-        title: const Text(
+        title: Text(
           'Pemantauan Cahaya',
           style: TextStyle(
-            color: Colors.white,
+            color: appBarForeground,
             fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
