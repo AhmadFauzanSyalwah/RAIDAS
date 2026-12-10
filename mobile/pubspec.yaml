@@ -36,10 +36,13 @@ flutter:
     - assets/app_icon.png
     - assets/LOGO_AR.jpeg
     - assets/ar/raidas_sensor_panel.glb
+    - assets/RAIDAS_LOGO.jpeg
+    - assets/LOGO_RAIDAS.png
+    - assets/app_icon.jpeg
 
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: "assets/app_icon.png"
+  image_path: "assets/app_icon.jpeg"
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/app_icon.png"
+  adaptive_icon_foreground: "assets/app_icon.jpeg"

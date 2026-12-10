@@ -12,9 +12,10 @@ class IntervalPemantauanCard extends StatefulWidget {
 class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
   final ControlService _controlService = ControlService();
 
-  static const List<int> _intervals = [30, 60, 120];
+  static const List<int> _intervals = [5, 30, 60, 120];
 
   static const Map<int, String> _labels = {
+    5: '5 Detik',
     30: '30 Menit',
     60: '1 Jam',
     120: '2 Jam',
@@ -27,7 +28,26 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
   final DatabaseReference _intervalRef = FirebaseDatabase.instance
       .ref('devices/raidas-01/settings/interval_minutes');
 
-  Future<void> _ubahInterval(int minutes) async {
+  int? _parseCurrentInterval(dynamic rawValue) {
+    final value = num.tryParse(rawValue.toString());
+
+    if (value == null) return null;
+
+    // Interval 5 detik disimpan sebagai pecahan menit.
+    if ((value * 60 - 5).abs() < 0.1) {
+      return 5;
+    }
+
+    for (final interval in [30, 60, 120]) {
+      if ((value - interval).abs() < 0.1) {
+        return interval;
+      }
+    }
+
+    return null;
+  }
+
+  Future<void> _ubahInterval(int interval) async {
     if (_isSaving) return;
 
     setState(() {
@@ -35,14 +55,15 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
     });
 
     try {
-      await _controlService.setInterval(minutes);
+      await _controlService.setInterval(interval);
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Interval pemantauan berhasil diubah menjadi ${_labels[minutes]}.',
+            'Interval pemantauan berhasil diubah menjadi '
+            '${_labels[interval]}.',
           ),
           backgroundColor: Colors.green,
         ),
@@ -169,9 +190,9 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
                   );
                 }
 
-                final rawValue = snapshot.data!.snapshot.value;
-                final currentInterval =
-                    int.tryParse(rawValue.toString()) ?? 180;
+                final currentInterval = _parseCurrentInterval(
+                  snapshot.data!.snapshot.value,
+                );
 
                 return RadioGroup<int>(
                   groupValue: currentInterval,
@@ -185,13 +206,13 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
                     }
                   },
                   child: Column(
-                    children: _intervals.map((minutes) {
+                    children: _intervals.map((interval) {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: RadioListTile<int>(
-                          value: minutes,
+                          value: interval,
                           title: Text(
-                            _labels[minutes]!,
+                            _labels[interval]!,
                             style: TextStyle(
                               fontSize: 14,
                               color: isDarkMode

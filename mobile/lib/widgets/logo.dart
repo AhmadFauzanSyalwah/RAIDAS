@@ -8,7 +8,7 @@ class Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      'assets/logo.png',
+      'assets/RAIDAS_LOGO.png',
       width: width,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.high,

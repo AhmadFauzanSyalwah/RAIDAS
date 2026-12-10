@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,15 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
   late Future<Map<String, dynamic>> _futureData;
 
   bool _sedangMemintaGambar = false;
+  bool _menungguHasilCNN = false;
+  bool _pollingBerjalan = false;
+
+  Timer? _timerPollingCNN;
+
+  String? _tokenCNNsebelumPermintaan;
+  int _jumlahPolling = 0;
+
+  static const int _maksimalPolling = 36;
 
   static const Color _warnaAppBar = Color(0xFF00007A);
   static const Color _warnaTombol = Color(0xFF00007A);
@@ -40,6 +50,98 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     });
   }
 
+  String? _tokenHasilCNN(Map<String, dynamic> data) {
+    final terbaru = data['terbaru'];
+
+    if (terbaru is! Map) return null;
+
+    final hasil = Map<String, dynamic>.from(terbaru);
+
+    final token = hasil['waktu_prediksi'] ??
+        hasil['at'] ??
+        hasil['id_prediksi'] ??
+        hasil['id'];
+
+    return token?.toString();
+  }
+
+  void _mulaiPollingHasilCNN() {
+    _timerPollingCNN?.cancel();
+
+    _jumlahPolling = 0;
+    _pollingBerjalan = false;
+
+    _timerPollingCNN = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _periksaHasilCNN(),
+    );
+  }
+
+  Future<void> _periksaHasilCNN() async {
+    if (_pollingBerjalan || !_menungguHasilCNN || !mounted) {
+      return;
+    }
+
+    _pollingBerjalan = true;
+    _jumlahPolling++;
+
+    try {
+      final data = await _dashboardService.getDashboard();
+      final tokenTerbaru = _tokenHasilCNN(data);
+
+      if (tokenTerbaru != null && tokenTerbaru != _tokenCNNsebelumPermintaan) {
+        _timerPollingCNN?.cancel();
+
+        if (!mounted) return;
+
+        setState(() {
+          _futureData = Future<Map<String, dynamic>>.value(data);
+          _menungguHasilCNN = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Gambar baru dan hasil CNN sudah tersedia.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+
+        return;
+      }
+
+      if (_jumlahPolling >= _maksimalPolling) {
+        _timerPollingCNN?.cancel();
+
+        if (!mounted) return;
+
+        setState(() {
+          _menungguHasilCNN = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Belum ada hasil CNN baru. Silakan muat ulang nanti.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {
+      // Polling berikutnya mencoba kembali.
+    } finally {
+      _pollingBerjalan = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _timerPollingCNN?.cancel();
+    super.dispose();
+  }
+
   Future<void> _ambilGambar() async {
     if (_sedangMemintaGambar) return;
 
@@ -48,14 +150,30 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
     });
 
     try {
+      // Simpan token hasil CNN sebelumnya sebagai pembanding.
+      try {
+        final dataSebelum = await _dashboardService.getDashboard();
+
+        _tokenCNNsebelumPermintaan = _tokenHasilCNN(dataSebelum);
+      } catch (_) {
+        _tokenCNNsebelumPermintaan = null;
+      }
+
       final requestId = await _cameraCaptureService.requestCapture();
 
       if (!mounted) return;
 
+      setState(() {
+        _menungguHasilCNN = true;
+      });
+
+      _mulaiPollingHasilCNN();
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Permintaan gambar berhasil dikirim. ID: $requestId',
+            'Permintaan gambar dikirim (ID: $requestId). '
+            'Menunggu hasil CNN...',
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -581,9 +699,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
                 style: FilledButton.styleFrom(
                   backgroundColor: _warnaTombol,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: _warnaTombol.withValues(
-                    alpha: 0.65,
-                  ),
+                  disabledBackgroundColor: _warnaTombol.withValues(alpha: 0.65),
                   disabledForegroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -594,9 +710,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                onPressed: _sedangMemintaGambar
-                    ? null
-                    : _ambilGambar,
+                onPressed: _sedangMemintaGambar ? null : _ambilGambar,
                 icon: _sedangMemintaGambar
                     ? const SizedBox(
                         width: 19,
@@ -615,6 +729,32 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               ),
             ),
           ),
+          if (_menungguHasilCNN)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Permintaan diterima. Menunggu kamera dan '
+                      'klasifikasi CNN (maksimal 3 menit)...',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: FutureBuilder<Map<String, dynamic>>(
               future: _futureData,

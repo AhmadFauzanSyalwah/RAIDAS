@@ -45,8 +45,9 @@ class _DashboardPageState extends State<DashboardPage> {
     _sensorStream =
         FirebaseDatabase.instance.ref('RAIDAS').onValue.asBroadcastStream();
 
+    // Membaca interval dalam satuan detik.
     _intervalStream = FirebaseDatabase.instance
-        .ref('devices/raidas-01/settings/interval_minutes')
+        .ref('RAIDAS/interval_detik')
         .onValue
         .asBroadcastStream();
 
@@ -182,11 +183,12 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  // Menghitung progress menggunakan interval dalam satuan detik.
   double _hitungProgress(
     dynamic intervalValue,
     dynamic requestedAtValue,
   ) {
-    final intervalMenit = intervalValue is num
+    final intervalDetik = intervalValue is num
         ? intervalValue.toInt()
         : int.tryParse(intervalValue?.toString() ?? '');
 
@@ -194,18 +196,19 @@ class _DashboardPageState extends State<DashboardPage> {
         ? requestedAtValue.toInt()
         : int.tryParse(requestedAtValue?.toString() ?? '');
 
-    if (intervalMenit == null ||
-        intervalMenit <= 0 ||
+    if (intervalDetik == null ||
+        intervalDetik <= 0 ||
         requestedAt == null ||
         requestedAt <= 0) {
       return 0;
     }
 
+    // Mendukung timestamp dalam detik maupun milidetik.
     if (requestedAt > 1000000000000) {
       requestedAt = requestedAt ~/ 1000;
     }
 
-    final intervalMs = intervalMenit * 60 * 1000;
+    final intervalMs = intervalDetik * 1000;
     final waktuMulaiMs = requestedAt * 1000;
     final sekarangMs = _sekarang.millisecondsSinceEpoch;
 
@@ -309,7 +312,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   String _statusSaluran(dynamic statusAir) {
-    switch (statusAir?.toString().toUpperCase()) {
+    switch (statusAir?.toString().trim().toUpperCase()) {
       case 'RENDAH':
       case 'AMAN':
         return 'AMAN';
@@ -383,18 +386,14 @@ class _DashboardPageState extends State<DashboardPage> {
 
     final statusAir = tinggiMap['status_air'];
     final statusSensorAir = tinggiMap['status_sensor'];
-    final statusSensorKeruh = keruhMap['status_sensor'];
 
     final nilaiTinggi = tinggiMap['tinggi_air_cm'];
     final nilaiAdc = keruhMap['nilai_adc'];
     final teganganAdc = keruhMap['tegangan_adc'];
 
-    final valid = nilaiTinggi != null &&
-        nilaiAdc != null &&
-        statusSensorAir?.toString().toUpperCase() == 'VALID' &&
-        statusSensorKeruh?.toString().toUpperCase() == 'NORMAL';
-
-    final status = valid ? _statusSaluran(statusAir) : 'DATA TIDAK VALID';
+    // Mengikuti logika website:
+    // status saluran ditentukan berdasarkan status_air dari Firebase.
+    final status = _statusSaluran(statusAir);
 
     return RefreshIndicator(
       color: colors.primary,
@@ -412,7 +411,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     ? 'Kondisi saluran perlu diperhatikan.'
                     : status == 'BAHAYA'
                         ? 'Kondisi saluran berpotensi berbahaya.'
-                        : 'Data sensor belum valid untuk menentukan kondisi saluran.',
+                        : 'Data status kondisi saluran belum tersedia.',
           ),
           const SizedBox(height: 12),
           BagianPembaruanDashboard(

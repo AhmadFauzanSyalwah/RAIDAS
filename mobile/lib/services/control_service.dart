@@ -1,12 +1,13 @@
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
 import 'package:http/http.dart' as http;
 import 'package:raidas_mobile/config/api_server_config.dart';
 
 class ControlService {
-  Future<void> setInterval(int minutes) async {
-    if (![30, 60, 120].contains(minutes)) {
+  Future<void> setInterval(int interval) async {
+    if (![5, 30, 60, 120].contains(interval)) {
       throw Exception('Pilihan interval tidak valid.');
     }
 
@@ -22,6 +23,8 @@ class ControlService {
       throw Exception('Firebase ID Token tidak tersedia.');
     }
 
+    final body = interval == 5 ? {'seconds': 5} : {'minutes': interval};
+
     final response = await http
         .post(
           Uri.parse(
@@ -32,9 +35,7 @@ class ControlService {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $idToken',
           },
-          body: jsonEncode({
-            'minutes': minutes,
-          }),
+          body: jsonEncode(body),
         )
         .timeout(const Duration(seconds: 15));
 
@@ -42,7 +43,24 @@ class ControlService {
       final result = jsonDecode(response.body);
 
       if (result['ok'] == true) {
-        return;
+        try {
+          final intervalDetik = interval == 5 ? 5 : interval * 60;
+          final intervalMenit = interval == 5 ? 0 : interval;
+
+          await FirebaseDatabase.instance.ref('RAIDAS').update({
+            'interval_detik': intervalDetik,
+            'interval_menit': intervalMenit,
+            'pengaturan/interval_detik': intervalDetik,
+            'pengaturan/interval_menit': intervalMenit,
+          });
+
+          return;
+        } catch (e) {
+          throw Exception(
+            'Interval berhasil dikirim ke server, '
+            'tetapi gagal memperbarui Firebase RAIDAS: $e',
+          );
+        }
       }
 
       throw Exception(

@@ -69,7 +69,7 @@ class _HomeShellState extends State<HomeShell> {
     ),
     _MenuItem(
       title: 'Profil',
-      subtitle: 'Informasi akun',
+      subtitle: 'Informasi akun dan interval',
       icon: Icons.person_outline_rounded,
       selectedIcon: Icons.person_rounded,
     ),
@@ -101,7 +101,6 @@ class _HomeShellState extends State<HomeShell> {
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    // Warna menu aktif.
     final activeBackground =
         isDark ? const Color(0xFF263F5B) : const Color(0xFFE3F0FF);
 
@@ -146,10 +145,17 @@ class _HomeShellState extends State<HomeShell> {
                               color: Colors.white.withValues(alpha: 0.20),
                             ),
                           ),
-                          child: const Icon(
-                            Icons.water_damage_outlined,
-                            color: Colors.white,
-                            size: 30,
+                          padding: const EdgeInsets.all(8),
+                          child: Image.asset(
+                            'assets/LOGO_RAIDAS.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Icon(
+                                Icons.water_damage_outlined,
+                                color: Colors.white,
+                                size: 30,
+                              );
+                            },
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -273,7 +279,6 @@ class _HomeShellState extends State<HomeShell> {
                             ),
                             child: Row(
                               children: [
-                                // IKON MENU
                                 Container(
                                   width: 40,
                                   height: 40,
@@ -296,8 +301,6 @@ class _HomeShellState extends State<HomeShell> {
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-
-                                // JUDUL DAN SUBJUDUL
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -330,8 +333,6 @@ class _HomeShellState extends State<HomeShell> {
                                     ],
                                   ),
                                 ),
-
-                                // PENANDA MENU AKTIF
                                 if (selected)
                                   Container(
                                     width: 6,

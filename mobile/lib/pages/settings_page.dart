@@ -3,9 +3,15 @@ import 'package:raidas_mobile/models/notif_settings.dart';
 import 'package:raidas_mobile/pages/login_page.dart';
 import 'package:raidas_mobile/theme/app_theme.dart';
 import 'package:raidas_mobile/widgets/raidas_app_bar.dart';
+import 'package:raidas_mobile/widgets/profile/interval_pemantauan_card.dart';
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.settings, required this.onChanged});
+  const SettingsPage({
+    super.key,
+    required this.settings,
+    required this.onChanged,
+  });
+
   final NotifSettings settings;
   final VoidCallback onChanged;
 
@@ -29,7 +35,9 @@ class SettingsPage extends StatelessWidget {
       color: Colors.white,
       elevation: 1.5,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         children: [
           for (var i = 0; i < tiles.length; i++) ...[
@@ -44,35 +52,68 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = settings;
+
     return Scaffold(
-      appBar: raidasAppBar('Pengaturan Notifikasi'),
+      appBar: raidasAppBar('Pengaturan'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Text(
+            'Pemantauan Sistem',
+            style: inter(16, w: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          const IntervalPemantauanCard(),
+          const SizedBox(height: 22),
+          Text(
+            'Notifikasi',
+            style: inter(16, w: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
           _group([
-            _tile('Terima notifikasi', 'Aktifkan push notifikasi di perangkat ini',
-                s.terima, (v) => s.terima = v),
-            _tile('Peringatan Bahaya', 'Ketinggian air tinggi, sampah banyak',
-                s.bahaya, (v) => s.bahaya = v),
-            _tile('Peringatan Netral', 'Penumpukan sampah sedang', s.netral,
-                (v) => s.netral = v),
-            _tile('Kembali Aman', 'Beri tahu saat kondisi normal lagi',
-                s.kembaliAman, (v) => s.kembaliAman = v),
+            _tile(
+              'Terima notifikasi',
+              'Aktifkan push notifikasi di perangkat ini',
+              s.terima,
+              (v) => s.terima = v,
+            ),
+            _tile(
+              'Peringatan Bahaya',
+              'Ketinggian air tinggi, sampah banyak',
+              s.bahaya,
+              (v) => s.bahaya = v,
+            ),
+            _tile(
+              'Peringatan Netral',
+              'Penumpukan sampah sedang',
+              s.netral,
+              (v) => s.netral = v,
+            ),
+            _tile(
+              'Kembali Aman',
+              'Beri tahu saat kondisi normal lagi',
+              s.kembaliAman,
+              (v) => s.kembaliAman = v,
+            ),
           ]),
           const SizedBox(height: 14),
           _group([
-            _tile('Suara', 'Bunyi saat notifikasi masuk', s.suara, (v) => s.suara = v),
-            _tile('Getar', 'Getarkan perangkat', s.getar, (v) => s.getar = v),
+            _tile(
+              'Suara',
+              'Bunyi saat notifikasi masuk',
+              s.suara,
+              (v) => s.suara = v,
+            ),
+            _tile(
+              'Getar',
+              'Getarkan perangkat',
+              s.getar,
+              (v) => s.getar = v,
+            ),
           ]),
-          const SizedBox(height: 12),
-          Text(
-            'Pengaturan lain, seperti interval pemantauan, diatur melalui website RAIDAS.',
-            style: inter(13, c: C.mu),
-          ),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: () {
-              // TODO: hapus sesi dan token perangkat saat keluar.
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const LoginPage()),
                 (_) => false,
@@ -85,8 +126,10 @@ class SettingsPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            child: Text('Keluar',
-                style: inter(14, w: FontWeight.w600, c: Colors.white)),
+            child: Text(
+              'Keluar',
+              style: inter(14, w: FontWeight.w600, c: Colors.white),
+            ),
           ),
         ],
       ),

@@ -318,7 +318,7 @@ class ProfilePage extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          // Pengaturan sistem
+          // Pengaturan sistem - interval tetap di Profil
           _judulBagian(
             context,
             'Pengaturan Sistem',
