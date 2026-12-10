@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Throwable;
 
 class KontrolController extends Controller
@@ -29,6 +30,10 @@ class KontrolController extends Controller
         ]);
     }
 
+    /**
+     * Meminta capture kamera ESP32 melalui IoT backend
+     * dan meneruskan hasil klasifikasi CNN kepada mobile.
+     */
     public function ambil(Request $request): JsonResponse
     {
         $perangkat = PerangkatIot::utama();
@@ -39,10 +44,6 @@ class KontrolController extends Controller
                 409
             );
         }
-
-        PermintaanGambar::where('id_perangkat', $perangkat->id_perangkat)
-            ->where('status_permintaan', 'menunggu')
-            ->update(['status_permintaan' => 'dibatalkan']);
 
         $idOperator = $request->attributes->has('firebase_user')
             ? null
@@ -55,14 +56,72 @@ class KontrolController extends Controller
         ]);
 
         try {
-            $this->firebase->set(
-                'devices/'.config('raidas.device_key').'/commands/capture',
-                [
-                    'request_id' => $permintaan->id_permintaan,
-                    'requested_at' => time(),
-                    'status' => 'pending',
-                ]
+            $baseUrl = rtrim(
+                (string) config('raidas.camera_backend.base_url'),
+                '/'
             );
+
+            if ($baseUrl === '') {
+                throw new \RuntimeException(
+                    'URL IoT camera backend belum dikonfigurasi.'
+                );
+            }
+
+            $response = Http::connectTimeout(10)
+                ->timeout(75)
+                ->acceptJson()
+                ->post($baseUrl.'/camera/request', [
+                    'device_id' => config(
+                        'raidas.camera_device_id',
+                        'esp32-01'
+                    ),
+                ]);
+
+            if (! $response->successful()) {
+                $permintaan->update([
+                    'status_permintaan' => 'gagal',
+                ]);
+
+                report(new \RuntimeException(
+                    'IoT camera backend mengembalikan HTTP '
+                    .$response->status().': '.$response->body()
+                ));
+
+                return $this->gagal(
+                    'Backend kamera gagal memproses permintaan. HTTP '
+                    .$response->status(),
+                    502
+                );
+            }
+
+            $hasil = $response->json();
+
+            if (
+                ! is_array($hasil)
+                || ($hasil['status'] ?? null) !== 'success'
+            ) {
+                $permintaan->update([
+                    'status_permintaan' => 'gagal',
+                ]);
+
+                report(new \RuntimeException(
+                    'Respons IoT camera backend tidak valid.'
+                ));
+
+                return $this->gagal(
+                    'Backend kamera tidak memberikan hasil capture yang valid.',
+                    502
+                );
+            }
+
+            $permintaan->update([
+                'status_permintaan' => 'selesai',
+            ]);
+
+            return response()->json([
+                'request_id' => $permintaan->id_permintaan,
+                'data' => $hasil,
+            ], 201);
         } catch (Throwable $e) {
             report($e);
 
@@ -71,14 +130,10 @@ class KontrolController extends Controller
             ]);
 
             return $this->gagal(
-                'Server tidak bisa menghubungi Firebase. Periksa kredensial dan koneksi internet server.',
+                'Server gagal menghubungi IoT camera backend atau proses capture/CNN mengalami kendala.',
                 502
             );
         }
-
-        return response()->json([
-            'request_id' => $permintaan->id_permintaan,
-        ], 201);
     }
 
     /**
