@@ -3,10 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:firebase_database/firebase_database.dart';
 
 import '../services/led_control_service.dart';
+import '../services/user_role_service.dart';
 import '../widgets/navigation/raidas_drawer_key.dart';
 
 class CahayaPage extends StatefulWidget {
-  const CahayaPage({super.key});
+  final RaidasUserRole role;
+
+  const CahayaPage({
+    super.key,
+    required this.role,
+  });
 
   @override
   State<CahayaPage> createState() => _CahayaPageState();
@@ -22,6 +28,8 @@ class _CahayaPageState extends State<CahayaPage> {
       FirebaseDatabase.instance.ref('RAIDAS/kontrol');
 
   bool _sedangMengaturLed = false;
+
+  bool get _isAdmin => widget.role == RaidasUserRole.admin;
 
   Future<void> _muatUlang() async {
     await Future.wait([
@@ -55,6 +63,8 @@ class _CahayaPageState extends State<CahayaPage> {
   }
 
   Future<void> _aturOtomatis() async {
+    if (!_isAdmin) return;
+
     await _kirimPerintah(
       aksi: _ledService.setModeAutomatic,
       pesan: 'Mode LED otomatis berhasil dikirim.',
@@ -62,6 +72,8 @@ class _CahayaPageState extends State<CahayaPage> {
   }
 
   Future<void> _aturManual() async {
+    if (!_isAdmin) return;
+
     await _kirimPerintah(
       aksi: _ledService.setModeManual,
       pesan: 'Mode LED manual berhasil dikirim.',
@@ -69,6 +81,8 @@ class _CahayaPageState extends State<CahayaPage> {
   }
 
   Future<void> _aturStatusLed(bool nyala) async {
+    if (!_isAdmin) return;
+
     await _kirimPerintah(
       aksi: () => _ledService.setManual(nyala),
       pesan: nyala
@@ -81,7 +95,7 @@ class _CahayaPageState extends State<CahayaPage> {
     required Future<void> Function() aksi,
     required String pesan,
   }) async {
-    if (_sedangMengaturLed) return;
+    if (!_isAdmin || _sedangMengaturLed) return;
 
     setState(() => _sedangMengaturLed = true);
 
@@ -544,7 +558,6 @@ class _CahayaPageState extends State<CahayaPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final appBarColor = isDark ? colors.surface : const Color(0xFF2962DF);
-
     final appBarForeground = isDark ? colors.onSurface : Colors.white;
 
     return Scaffold(
@@ -555,8 +568,8 @@ class _CahayaPageState extends State<CahayaPage> {
         elevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: appBarColor,
-          statusBarIconBrightness: isDark ? Brightness.light : Brightness.light,
-          statusBarBrightness: isDark ? Brightness.dark : Brightness.dark,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
         ),
         leading: IconButton(
           onPressed: () {
@@ -695,12 +708,17 @@ class _CahayaPageState extends State<CahayaPage> {
                       ikon: Icons.lightbulb_outline_rounded,
                       warna: _warnaLampu(statusLampu),
                     ),
-                    const SizedBox(height: 16),
-                    _kartuKontrolLed(
-                      context: context,
-                      modeLed: modeLed,
-                      perintahLed: perintahLed,
-                    ),
+
+                    // Kartu kontrol hanya ditampilkan untuk Admin.
+                    if (_isAdmin) ...[
+                      const SizedBox(height: 16),
+                      _kartuKontrolLed(
+                        context: context,
+                        modeLed: modeLed,
+                        perintahLed: perintahLed,
+                      ),
+                    ],
+
                     const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.all(15),

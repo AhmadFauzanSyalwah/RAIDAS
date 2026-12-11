@@ -7,6 +7,7 @@ import 'package:raidas_mobile/pages/home_shell.dart';
 import 'package:raidas_mobile/theme/app_design_system.dart';
 import 'package:raidas_mobile/theme/theme_controller.dart';
 import 'package:raidas_mobile/services/messaging_service.dart';
+import 'package:raidas_mobile/services/user_role_service.dart';
 
 import 'firebase_options.dart';
 
@@ -65,7 +66,7 @@ class AuthGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
+      stream: FirebaseAuth.instance.idTokenChanges(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -76,13 +77,258 @@ class AuthGate extends StatelessWidget {
         }
 
         if (snapshot.hasData) {
+          final user = snapshot.data!;
+          final role = UserRoleService.currentRole;
+
+          // Admin tetap menggunakan akses yang sudah berlaku.
+          // Warga wajib memverifikasi email sebelum masuk.
+          if (role == RaidasUserRole.warga && !user.emailVerified) {
+            return EmailVerificationScreen(user: user);
+          }
+
           return HomeShell(
             themeController: themeController,
+            role: role,
           );
         }
 
         return const LoginPage();
       },
+    );
+  }
+}
+
+class EmailVerificationScreen extends StatefulWidget {
+  final User user;
+
+  const EmailVerificationScreen({
+    super.key,
+    required this.user,
+  });
+
+  @override
+  State<EmailVerificationScreen> createState() =>
+      _EmailVerificationScreenState();
+}
+
+class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
+  bool _isLoading = false;
+
+  Future<void> _kirimUlangVerifikasi() async {
+    if (_isLoading) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      await FirebaseAuth.instance.currentUser?.sendEmailVerification();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Email verifikasi berhasil dikirim ulang.',
+          ),
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.message ?? 'Gagal mengirim email verifikasi.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Terjadi kesalahan saat mengirim email.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _periksaVerifikasi() async {
+    if (_isLoading) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      final currentUser = FirebaseAuth.instance.currentUser;
+
+      if (currentUser == null) return;
+
+      await currentUser.reload();
+
+      final refreshedUser = FirebaseAuth.instance.currentUser;
+
+      if (refreshedUser == null) return;
+
+      if (refreshedUser.emailVerified) {
+        await refreshedUser.getIdToken(true);
+      } else {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Email belum terverifikasi. Silakan periksa kotak masuk Anda.',
+            ),
+          ),
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.message ?? 'Gagal memeriksa status verifikasi.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Gagal memeriksa verifikasi email.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _keluar() async {
+    if (_isLoading) return;
+
+    await FirebaseAuth.instance.signOut();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF2962DF),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.mark_email_unread_outlined,
+                      size: 64,
+                      color: Color(0xFF2962DF),
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'VERIFIKASI EMAIL',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFF171A35),
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Silakan verifikasi alamat email Anda sebelum '
+                      'mengakses aplikasi RAIDAS.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFF778099),
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      widget.user.email ?? '-',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF2962DF),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: _isLoading ? null : _periksaVerifikasi,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF2962DF),
+                          foregroundColor: Colors.white,
+                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                width: 21,
+                                height: 21,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                'SAYA SUDAH VERIFIKASI',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: OutlinedButton(
+                        onPressed: _isLoading ? null : _kirimUlangVerifikasi,
+                        child: const Text(
+                          'KIRIM ULANG EMAIL',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: _isLoading ? null : _keluar,
+                      child: const Text('Keluar dari akun'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -5,16 +5,21 @@ import 'package:flutter/services.dart';
 
 import '../services/dashboard_service.dart';
 import '../services/camera_capture_service.dart';
+import '../services/user_role_service.dart';
 import '../widgets/navigation/raidas_drawer_key.dart';
 
 class VisualTerkiniPage extends StatefulWidget {
-  const VisualTerkiniPage({super.key});
+  final RaidasUserRole role;
+
+  const VisualTerkiniPage({super.key, required this.role});
 
   @override
   State<VisualTerkiniPage> createState() => _VisualTerkiniPageState();
 }
 
 class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
+  bool get _isAdmin => widget.role == RaidasUserRole.admin;
+
   final DashboardService _dashboardService = DashboardService();
   final CameraCaptureService _cameraCaptureService = CameraCaptureService();
 
@@ -144,7 +149,8 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
   }
 
   Future<void> _ambilGambar() async {
-    if (_sedangMemintaGambar) return;
+    // Warga hanya dapat melihat gambar dan hasil CNN, bukan meminta capture.
+    if (!_isAdmin || _sedangMemintaGambar) return;
 
     setState(() {
       _sedangMemintaGambar = true;
@@ -970,71 +976,74 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: _biruWebsite,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: _biruWebsite.withValues(alpha: 0.65),
-                  disabledForegroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+          if (_isAdmin) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              child: SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _biruWebsite,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor:
+                        _biruWebsite.withValues(alpha: 0.65),
+                    disabledForegroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  textStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                  onPressed: _sedangMemintaGambar ? null : _ambilGambar,
+                  icon: _sedangMemintaGambar
+                      ? const SizedBox(
+                          width: 19,
+                          height: 19,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.camera_alt_rounded),
+                  label: Text(
+                    _sedangMemintaGambar
+                        ? 'Mengirim Permintaan...'
+                        : 'Ambil Gambar',
                   ),
-                ),
-                onPressed: _sedangMemintaGambar ? null : _ambilGambar,
-                icon: _sedangMemintaGambar
-                    ? const SizedBox(
-                        width: 19,
-                        height: 19,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.camera_alt_rounded),
-                label: Text(
-                  _sedangMemintaGambar
-                      ? 'Mengirim Permintaan...'
-                      : 'Ambil Gambar',
                 ),
               ),
             ),
-          ),
-          if (_menungguHasilCNN)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Row(
-                children: [
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Permintaan diterima. Menunggu kamera dan '
-                      'klasifikasi CNN (maksimal 3 menit)...',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.onSurfaceVariant,
+            if (_menungguHasilCNN)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  children: [
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Permintaan diterima. Menunggu kamera dan '
+                        'klasifikasi CNN (maksimal 3 menit)...',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+          ],
           Expanded(
             child: FutureBuilder<Map<String, dynamic>>(
               future: _futureData,

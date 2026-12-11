@@ -3,16 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:raidas_mobile/theme/theme_controller.dart';
 import 'package:raidas_mobile/widgets/profile/interval_pemantauan_card.dart';
+import 'package:raidas_mobile/services/user_role_service.dart';
 
 import '../widgets/navigation/raidas_drawer_key.dart';
 
 class ProfilePage extends StatelessWidget {
   final ThemeController themeController;
+  final RaidasUserRole role;
 
   const ProfilePage({
     super.key,
     required this.themeController,
+    required this.role,
   });
+
+  bool get _isAdmin => role == RaidasUserRole.admin;
 
   Future<void> _logout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -300,11 +305,8 @@ class ProfilePage extends StatelessWidget {
 
     final email = user?.email ?? '-';
 
-    // Biru website RAIDAS untuk mode terang.
-    // Mode gelap tetap mengikuti warna surface tema.
     const raidasBlue = Color(0xFF2962DF);
     final appBarColor = isDark ? colors.surface : raidasBlue;
-
     final appBarForeground = isDark ? colors.onSurface : Colors.white;
 
     final systemOverlayStyle = SystemUiOverlayStyle(
@@ -391,7 +393,7 @@ class ProfilePage extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Operator RAIDAS',
+                        _isAdmin ? 'Administrator RAIDAS' : 'Warga RAIDAS',
                         style: TextStyle(
                           color: colors.primary,
                           fontSize: 12,
@@ -439,7 +441,7 @@ class ProfilePage extends StatelessWidget {
                   context: context,
                   icon: Icons.verified_user_outlined,
                   judul: 'Peran',
-                  nilai: 'Operator',
+                  nilai: _isAdmin ? 'Admin' : 'Warga',
                 ),
               ],
             ),
@@ -452,8 +454,10 @@ class ProfilePage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _pengaturanTema(context),
-          const SizedBox(height: 14),
-          const IntervalPemantauanCard(),
+          if (_isAdmin) ...[
+            const SizedBox(height: 14),
+            const IntervalPemantauanCard(),
+          ],
           const SizedBox(height: 24),
           _judulBagian(
             context,

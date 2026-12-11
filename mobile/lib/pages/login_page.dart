@@ -10,11 +10,15 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  final TextEditingController _name = TextEditingController();
   final TextEditingController _email = TextEditingController();
   final TextEditingController _pass = TextEditingController();
+  final TextEditingController _confirmPass = TextEditingController();
 
   bool _isLoading = false;
   bool _isPasswordVisible = false;
+  bool _isConfirmPasswordVisible = false;
+  bool _isRegisterMode = false;
 
   static const Color _navy = Color(0xFF2962DF);
   static const Color _blue = Color(0xFF2962DF);
@@ -24,17 +28,44 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    _name.dispose();
     _email.dispose();
     _pass.dispose();
+    _confirmPass.dispose();
     super.dispose();
+  }
+
+  void _gantiMode() {
+    if (_isLoading) return;
+
+    setState(() {
+      _isRegisterMode = !_isRegisterMode;
+      _pass.clear();
+      _confirmPass.clear();
+      _isPasswordVisible = false;
+      _isConfirmPasswordVisible = false;
+    });
+  }
+
+  void _tampilkanPesan(
+    String pesan, {
+    bool error = false,
+  }) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(pesan),
+        backgroundColor: error ? Colors.redAccent : null,
+      ),
+    );
   }
 
   Future<void> _masuk() async {
     if (_email.text.trim().isEmpty || _pass.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Email dan kata sandi wajib diisi.'),
-        ),
+      _tampilkanPesan(
+        'Email dan kata sandi wajib diisi.',
+        error: true,
       );
       return;
     }
@@ -47,9 +78,11 @@ class _LoginPageState extends State<LoginPage> {
         password: _pass.text,
       );
 
+      // MessagingService akan melewati pendaftaran token
+      // jika akun Warga belum terverifikasi.
       await MessagingService().registerCurrentDevice();
 
-      // AuthGate akan otomatis menampilkan halaman utama.
+      // AuthGate akan mengatur halaman berdasarkan status akun.
     } on FirebaseAuthException catch (e) {
       String pesanError = 'Gagal masuk. Periksa koneksi Anda.';
 
@@ -69,24 +102,116 @@ class _LoginPageState extends State<LoginPage> {
         case 'network-request-failed':
           pesanError = 'Koneksi internet bermasalah.';
           break;
+        case 'too-many-requests':
+          pesanError = 'Terlalu banyak percobaan. Silakan coba kembali nanti.';
+          break;
       }
 
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(pesanError),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      _tampilkanPesan(pesanError, error: true);
     } catch (e) {
+      _tampilkanPesan(
+        'Terjadi kesalahan saat masuk.',
+        error: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _daftarWarga() async {
+    final nama = _name.text.trim();
+    final email = _email.text.trim();
+    final password = _pass.text;
+    final konfirmasiPassword = _confirmPass.text;
+
+    if (nama.isEmpty ||
+        email.isEmpty ||
+        password.isEmpty ||
+        konfirmasiPassword.isEmpty) {
+      _tampilkanPesan(
+        'Semua kolom pendaftaran wajib diisi.',
+        error: true,
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      _tampilkanPesan(
+        'Kata sandi minimal terdiri dari 6 karakter.',
+        error: true,
+      );
+      return;
+    }
+
+    if (password != konfirmasiPassword) {
+      _tampilkanPesan(
+        'Konfirmasi kata sandi tidak sama.',
+        error: true,
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final credential =
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      final user = credential.user;
+
+      if (user == null) {
+        throw FirebaseAuthException(
+          code: 'user-creation-failed',
+          message: 'Akun gagal dibuat.',
+        );
+      }
+
+      // Menyimpan nama pengguna pada profil Firebase.
+      await user.updateDisplayName(nama);
+
+      // Mengirim email verifikasi.
+      await user.sendEmailVerification();
+
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Terjadi kesalahan: $e'),
-          backgroundColor: Colors.redAccent,
-        ),
+      _tampilkanPesan(
+        'Pendaftaran berhasil. Silakan periksa email Anda '
+        'untuk melakukan verifikasi.',
+      );
+
+      // Pengguna otomatis diarahkan AuthGate ke halaman
+      // verifikasi karena emailVerified masih false.
+    } on FirebaseAuthException catch (e) {
+      String pesanError = 'Pendaftaran gagal. Silakan coba kembali.';
+
+      switch (e.code) {
+        case 'email-already-in-use':
+          pesanError = 'Email sudah terdaftar. Silakan masuk.';
+          break;
+        case 'invalid-email':
+          pesanError = 'Format email tidak valid.';
+          break;
+        case 'weak-password':
+          pesanError = 'Kata sandi terlalu lemah.';
+          break;
+        case 'network-request-failed':
+          pesanError = 'Koneksi internet bermasalah.';
+          break;
+        case 'too-many-requests':
+          pesanError = 'Terlalu banyak percobaan. Silakan coba kembali nanti.';
+          break;
+      }
+
+      _tampilkanPesan(pesanError, error: true);
+    } catch (e) {
+      _tampilkanPesan(
+        'Terjadi kesalahan saat membuat akun.',
+        error: true,
       );
     } finally {
       if (mounted) {
@@ -198,7 +323,76 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  // KARTU LOGIN
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required IconData icon,
+    TextInputType keyboardType = TextInputType.text,
+    TextInputAction textInputAction = TextInputAction.next,
+    bool obscureText = false,
+    Widget? suffixIcon,
+    ValueChanged<String>? onSubmitted,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(label),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 48,
+          child: TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            autocorrect: false,
+            obscureText: obscureText,
+            style: const TextStyle(
+              color: _textColor,
+              fontSize: 13,
+            ),
+            cursorColor: _blue,
+            onSubmitted: onSubmitted,
+            decoration: _inputDecoration(
+              hint: hint,
+              icon: icon,
+              suffixIcon: suffixIcon,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPasswordField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required bool visible,
+    required VoidCallback onVisibilityChanged,
+    ValueChanged<String>? onSubmitted,
+  }) {
+    return _buildTextField(
+      controller: controller,
+      label: label,
+      hint: hint,
+      icon: Icons.lock_outline_rounded,
+      obscureText: !visible,
+      textInputAction: TextInputAction.next,
+      onSubmitted: onSubmitted,
+      suffixIcon: IconButton(
+        onPressed: onVisibilityChanged,
+        icon: Icon(
+          visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          color: _mutedColor,
+          size: 19,
+        ),
+        tooltip: visible ? 'Sembunyikan kata sandi' : 'Lihat kata sandi',
+      ),
+    );
+  }
+
+  // KARTU LOGIN DAN PENDAFTARAN
   Widget _buildLoginCard() {
     return Container(
       width: double.infinity,
@@ -220,10 +414,10 @@ class _LoginPageState extends State<LoginPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Center(
+          Center(
             child: Text(
-              'MASUK',
-              style: TextStyle(
+              _isRegisterMode ? 'DAFTAR WARGA' : 'MASUK',
+              style: const TextStyle(
                 color: _navy,
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
@@ -232,82 +426,76 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
           const SizedBox(height: 6),
-          const Center(
+          Center(
             child: Text(
-              'Khusus operator RAIDAS',
-              style: TextStyle(
+              _isRegisterMode
+                  ? 'Buat akun untuk menggunakan RAIDAS'
+                  : 'Khusus pengguna RAIDAS',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
                 color: _mutedColor,
                 fontSize: 12,
               ),
             ),
           ),
           const SizedBox(height: 24),
-          _buildLabel('Email'),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 48,
-            child: TextField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              autocorrect: false,
-              style: const TextStyle(
-                color: _textColor,
-                fontSize: 13,
-              ),
-              cursorColor: _blue,
-              decoration: _inputDecoration(
-                hint: 'Masukkan email Anda',
-                icon: Icons.person_outline_rounded,
-              ),
+          if (_isRegisterMode) ...[
+            _buildTextField(
+              controller: _name,
+              label: 'Nama lengkap',
+              hint: 'Masukkan nama lengkap',
+              icon: Icons.person_outline_rounded,
             ),
+            const SizedBox(height: 17),
+          ],
+          _buildTextField(
+            controller: _email,
+            label: 'Email',
+            hint: 'Masukkan email Anda',
+            icon: Icons.email_outlined,
+            keyboardType: TextInputType.emailAddress,
           ),
           const SizedBox(height: 17),
-          _buildLabel('Kata sandi'),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 48,
-            child: TextField(
-              controller: _pass,
-              obscureText: !_isPasswordVisible,
-              textInputAction: TextInputAction.done,
-              style: const TextStyle(
-                color: _textColor,
-                fontSize: 13,
-              ),
-              cursorColor: _blue,
-              onSubmitted: (_) {
-                if (!_isLoading) _masuk();
-              },
-              decoration: _inputDecoration(
-                hint: 'Masukkan kata sandi',
-                icon: Icons.lock_outline_rounded,
-                suffixIcon: IconButton(
-                  onPressed: () {
-                    setState(() {
-                      _isPasswordVisible = !_isPasswordVisible;
-                    });
-                  },
-                  icon: Icon(
-                    _isPasswordVisible
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: _mutedColor,
-                    size: 19,
-                  ),
-                  tooltip: _isPasswordVisible
-                      ? 'Sembunyikan kata sandi'
-                      : 'Lihat kata sandi',
-                ),
-              ),
-            ),
+          _buildPasswordField(
+            controller: _pass,
+            label: 'Kata sandi',
+            hint: 'Masukkan kata sandi',
+            visible: _isPasswordVisible,
+            onVisibilityChanged: () {
+              setState(() {
+                _isPasswordVisible = !_isPasswordVisible;
+              });
+            },
+            onSubmitted: (_) {
+              if (!_isRegisterMode && !_isLoading) {
+                _masuk();
+              }
+            },
           ),
+          if (_isRegisterMode) ...[
+            const SizedBox(height: 17),
+            _buildPasswordField(
+              controller: _confirmPass,
+              label: 'Konfirmasi kata sandi',
+              hint: 'Masukkan ulang kata sandi',
+              visible: _isConfirmPasswordVisible,
+              onVisibilityChanged: () {
+                setState(() {
+                  _isConfirmPasswordVisible = !_isConfirmPasswordVisible;
+                });
+              },
+              onSubmitted: (_) {
+                if (!_isLoading) _daftarWarga();
+              },
+            ),
+          ],
           const SizedBox(height: 23),
           SizedBox(
             width: double.infinity,
             height: 48,
             child: FilledButton(
-              onPressed: _isLoading ? null : _masuk,
+              onPressed:
+                  _isLoading ? null : (_isRegisterMode ? _daftarWarga : _masuk),
               style: FilledButton.styleFrom(
                 backgroundColor: _blue,
                 foregroundColor: Colors.white,
@@ -326,14 +514,51 @@ class _LoginPageState extends State<LoginPage> {
                         strokeWidth: 2,
                       ),
                     )
-                  : const Text(
-                      'MASUK',
-                      style: TextStyle(
+                  : Text(
+                      _isRegisterMode ? 'DAFTAR SEKARANG' : 'MASUK',
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.6,
                       ),
                     ),
+            ),
+          ),
+          const SizedBox(height: 15),
+          Center(
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  _isRegisterMode
+                      ? 'Sudah memiliki akun? '
+                      : 'Belum memiliki akun? ',
+                  style: const TextStyle(
+                    color: _mutedColor,
+                    fontSize: 12,
+                  ),
+                ),
+                TextButton(
+                  onPressed: _isLoading ? null : _gantiMode,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 4,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    _isRegisterMode ? 'Masuk' : 'Daftar sebagai Warga',
+                    style: const TextStyle(
+                      color: _blue,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -387,7 +612,6 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Seluruh latar layar menggunakan navy.
       backgroundColor: _navy,
       body: SafeArea(
         child: LayoutBuilder(
@@ -403,7 +627,6 @@ class _LoginPageState extends State<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // BRANDING DI ATAS BACKGROUND NAVY.
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
                         28,
@@ -413,10 +636,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       child: _buildBranding(),
                     ),
-
                     const SizedBox(height: 20),
-
-                    // KARTU LOGIN.
                     Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: horizontalPadding,
@@ -430,10 +650,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 23),
-
-                    // FOOTER DI ATAS LATAR NAVY.
                     Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: horizontalPadding,
@@ -447,7 +664,6 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 24),
                   ],
                 ),

@@ -8,6 +8,7 @@ import 'package:raidas_mobile/pages/visual_terkini_page.dart';
 import 'package:raidas_mobile/pages/riwayat_pemantauan_page.dart';
 import 'package:raidas_mobile/pages/profile_page.dart';
 import 'package:raidas_mobile/theme/theme_controller.dart';
+import 'package:raidas_mobile/services/user_role_service.dart';
 
 import 'package:raidas_mobile/widgets/navigation/raidas_drawer_key.dart';
 
@@ -15,10 +16,12 @@ const Color _raidasBlue = Color(0xFF2962DF);
 
 class HomeShell extends StatefulWidget {
   final ThemeController themeController;
+  final RaidasUserRole role;
 
   const HomeShell({
     super.key,
     required this.themeController,
+    required this.role,
   });
 
   @override
@@ -28,54 +31,67 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
 
+  bool get _isAdmin => widget.role == RaidasUserRole.admin;
+
   late final List<Widget> _pages = [
     const DashboardPage(),
     const AirPage(),
-    const CahayaPage(),
+    CahayaPage(role: widget.role),
     const SizedBox.shrink(),
-    const VisualTerkiniPage(),
+    VisualTerkiniPage(role: widget.role),
     const RiwayatPemantauanPage(),
-    ProfilePage(themeController: widget.themeController),
+    ProfilePage(
+      themeController: widget.themeController,
+      role: widget.role,
+    ),
   ];
 
-  final List<_MenuItem> _menuItems = const [
-    _MenuItem(
+  late final List<_MenuItem> _menuItems = [
+    const _MenuItem(
+      pageIndex: 0,
       title: 'Dashboard',
       subtitle: 'Ringkasan pemantauan',
       icon: Icons.dashboard_outlined,
       selectedIcon: Icons.dashboard_rounded,
     ),
-    _MenuItem(
+    const _MenuItem(
+      pageIndex: 1,
       title: 'Pemantauan Air',
       subtitle: 'Ketinggian dan kekeruhan air',
       icon: Icons.water_drop_outlined,
       selectedIcon: Icons.water_drop_rounded,
     ),
-    _MenuItem(
+    const _MenuItem(
+      pageIndex: 2,
       title: 'Pemantauan Cahaya',
       subtitle: 'Intensitas dan status lampu',
       icon: Icons.light_mode_outlined,
       selectedIcon: Icons.light_mode_rounded,
     ),
-    _MenuItem(
+    const _MenuItem(
+      pageIndex: 3,
       title: 'Kamera AR',
       subtitle: 'Pindai marker logo RAIDAS',
       icon: Icons.view_in_ar_outlined,
       selectedIcon: Icons.view_in_ar_rounded,
     ),
-    _MenuItem(
-      title: 'Ambil Gambar',
-      subtitle: 'Kamera dan analisis CNN',
-      icon: Icons.camera_alt_outlined,
-      selectedIcon: Icons.camera_alt_rounded,
-    ),
-    _MenuItem(
+    if (_isAdmin)
+      const _MenuItem(
+        pageIndex: 4,
+        title: 'Ambil Gambar',
+        subtitle: 'Kamera dan analisis CNN',
+        icon: Icons.camera_alt_outlined,
+        selectedIcon: Icons.camera_alt_rounded,
+      ),
+    const _MenuItem(
+      pageIndex: 5,
       title: 'Riwayat Pemantauan',
       subtitle: 'Data pemantauan sebelumnya',
       icon: Icons.history_rounded,
       selectedIcon: Icons.history_rounded,
     ),
-    _MenuItem(
+    const _MenuItem(
+      pageIndex: 6,
       title: 'Profil',
       subtitle: 'Informasi akun dan interval',
       icon: Icons.person_outline_rounded,
@@ -83,19 +99,22 @@ class _HomeShellState extends State<HomeShell> {
     ),
   ];
 
-  void _onItemTapped(int index) {
-    if (index < 0 || index >= _pages.length) return;
+  void _onItemTapped(int pageIndex) {
+    if (pageIndex < 0 || pageIndex >= _pages.length) return;
+
+    // Warga tidak diizinkan membuka halaman capture.
+    if (!_isAdmin && pageIndex == 4) return;
 
     setState(() {
-      if (_selectedIndex == 3 && index != 3) {
+      if (_selectedIndex == 3 && pageIndex != 3) {
         _pages[3] = const SizedBox.shrink();
       }
 
-      if (_selectedIndex != 3 && index == 3) {
+      if (_selectedIndex != 3 && pageIndex == 3) {
         _pages[3] = const ArRaidasPage();
       }
 
-      _selectedIndex = index;
+      _selectedIndex = pageIndex;
     });
 
     Navigator.of(context).pop();
@@ -107,14 +126,12 @@ class _HomeShellState extends State<HomeShell> {
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    // Warna menu aktif mengikuti halaman login RAIDAS.
     final activeBackground = isDark ? const Color(0xFF263F5B) : _raidasBlue;
 
     final activeColor = isDark ? const Color(0xFF69B8F0) : _raidasBlue;
 
     final activeTextColor = isDark ? const Color(0xFFB9DEFF) : _raidasBlue;
 
-    // Header sidebar menggunakan biru yang sama dengan login.
     final drawerHeaderColor = isDark ? const Color(0xFF10143A) : _raidasBlue;
 
     return Scaffold(
@@ -262,7 +279,7 @@ class _HomeShellState extends State<HomeShell> {
                   itemCount: _menuItems.length,
                   itemBuilder: (context, index) {
                     final item = _menuItems[index];
-                    final selected = _selectedIndex == index;
+                    final selected = _selectedIndex == item.pageIndex;
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 5),
@@ -271,7 +288,7 @@ class _HomeShellState extends State<HomeShell> {
                         borderRadius: BorderRadius.circular(13),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(13),
-                          onTap: () => _onItemTapped(index),
+                          onTap: () => _onItemTapped(item.pageIndex),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 11,
@@ -337,8 +354,12 @@ class _HomeShellState extends State<HomeShell> {
                                           fontSize: 10,
                                           color: selected
                                               ? (isDark
-                                                  ? const Color(0xFFA6B9CC)
-                                                  : const Color(0xFFDCE7FF))
+                                                  ? const Color(
+                                                      0xFFA6B9CC,
+                                                    )
+                                                  : const Color(
+                                                      0xFFDCE7FF,
+                                                    ))
                                               : colors.onSurfaceVariant,
                                         ),
                                       ),
@@ -449,12 +470,14 @@ class _HomeShellState extends State<HomeShell> {
 }
 
 class _MenuItem {
+  final int pageIndex;
   final String title;
   final String subtitle;
   final IconData icon;
   final IconData selectedIcon;
 
   const _MenuItem({
+    required this.pageIndex,
     required this.title,
     required this.subtitle,
     required this.icon,

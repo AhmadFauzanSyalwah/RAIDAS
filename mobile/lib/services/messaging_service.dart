@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:raidas_mobile/config/api_server_config.dart';
+import 'package:raidas_mobile/services/user_role_service.dart';
 
 class MessagingService {
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
@@ -143,6 +144,16 @@ class MessagingService {
 
       if (user == null) {
         debugPrint('Pengguna belum login. Pendaftaran token ditunda.');
+        return;
+      }
+
+      // Warga wajib memverifikasi email sebelum mendaftarkan token.
+      // Admin tetap diperbolehkan menggunakan mekanisme sebelumnya.
+      if (!user.emailVerified && !UserRoleService.isAdmin) {
+        debugPrint(
+          'Email Warga belum terverifikasi. '
+          'Pendaftaran token FCM dilewati.',
+        );
         return;
       }
 
