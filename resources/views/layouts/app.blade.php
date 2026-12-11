@@ -361,14 +361,14 @@
             transition: none !important;
         }
 
-        /* Logo sidebar */
+        /* Logo sidebar (diperkecil sedikit agar proporsional) */
         .app .rail a.logo-link {
             display: flex !important;
             align-items: center;
             justify-content: center;
-            width: 52px !important;
-            height: 88px !important;
-            margin: 0 auto 8px !important;
+            width: 42px !important;
+            height: 68px !important;
+            margin: 2px auto 8px !important;
             padding: 0 !important;
             background: transparent !important;
             border-radius: 0 !important;
@@ -384,12 +384,12 @@
 
         .app .rail .logo {
             display: block !important;
-            width: 52px !important;
-            height: 88px !important;
-            min-width: 52px !important;
-            min-height: 88px !important;
-            max-width: 52px !important;
-            max-height: 88px !important;
+            width: 42px !important;
+            height: 68px !important;
+            min-width: 42px !important;
+            min-height: 68px !important;
+            max-width: 42px !important;
+            max-height: 68px !important;
             flex-shrink: 0 !important;
             object-fit: contain !important;
             margin: 0 !important;
@@ -824,6 +824,124 @@
         html[data-theme="light"] .top .srch button:hover {
             background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%) !important;
         }
+
+        /* =====================================================
+           KHUSUS TAMPILAN HP (<= 719px)
+           1. Search bar panjang & tombol tema bulat kecil
+           2. Tombol panah tutup sidebar proporsional (36px)
+           ===================================================== */
+        .mobile-sidebar-close {
+            display: none;
+        }
+
+        @media (max-width: 719px) {
+            .top {
+                display: flex !important;
+                align-items: center !important;
+                gap: 6px !important;
+            }
+
+            .top .srch {
+                flex: 1 1 auto !important;
+                width: auto !important;
+                min-width: 0 !important;
+                max-width: none !important;
+            }
+
+            .top .srch input {
+                width: 100% !important;
+                min-width: 0 !important;
+                padding-left: 10px !important;
+                padding-right: 8px !important;
+                font-size: 13px !important;
+            }
+
+            .top .tema-toggle {
+                flex-shrink: 0 !important;
+                width: 36px !important;
+                height: 36px !important;
+                padding: 0 !important;
+            }
+
+            .top .tema-toggle__track {
+                width: 36px !important;
+                height: 36px !important;
+                padding: 0 !important;
+                justify-content: center !important;
+            }
+
+            .top .tema-toggle__thumb,
+            html[data-theme="light"] .top .tema-toggle__thumb {
+                transform: none !important;
+                width: 30px !important;
+                height: 30px !important;
+            }
+
+            .top .mobile-menu-toggle,
+            .top .ic {
+                flex-shrink: 0 !important;
+            }
+
+            .app .sub__head {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 8px !important;
+                width: 100% !important;
+                padding-right: 4px !important;
+                box-sizing: border-box !important;
+            }
+
+            .app .sub__head > div {
+                min-width: 0 !important;
+                flex: 1 1 auto !important;
+            }
+
+            .mobile-sidebar-close {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: 36px !important;
+                height: 36px !important;
+                padding: 0 !important;
+                margin-right: 2px !important;
+                flex-shrink: 0 !important;
+                border-radius: 10px !important;
+                border: 1px solid rgba(255, 255, 255, 0.28) !important;
+                background: rgba(255, 255, 255, 0.12) !important;
+                color: #ffffff !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                cursor: pointer !important;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.24) !important;
+                transition: background-color 160ms ease, transform 160ms ease;
+            }
+
+            .mobile-sidebar-close:hover,
+            .mobile-sidebar-close:active {
+                background: rgba(59, 130, 246, 0.45) !important;
+                transform: translateX(-2px);
+            }
+
+            .mobile-sidebar-close svg {
+                width: 18px !important;
+                height: 18px !important;
+                flex-shrink: 0 !important;
+                display: block !important;
+                color: #ffffff !important;
+            }
+
+            html[data-theme="light"] .mobile-sidebar-close {
+                background: #1d4ed8 !important;
+                border-color: #1e40af !important;
+                color: #ffffff !important;
+                box-shadow: 0 2px 8px rgba(29, 78, 216, 0.22) !important;
+            }
+
+            html[data-theme="light"] .mobile-sidebar-close svg {
+                color: #ffffff !important;
+            }
+        }
     </style>
 </head>
 
@@ -858,8 +976,8 @@
                         class="logo"
                         src="{{ asset('images/raidas-logo.png') }}"
                         alt="RAIDAS"
-                        width="52"
-                        height="88"
+                        width="42"
+                        height="68"
                     >
                 </a>
 
@@ -883,8 +1001,26 @@
             {{-- SUBMENU --}}
             <aside class="sub">
 
-                <h2>Drainase Cerdas</h2>
-                <p>Monitoring Saluran Anda</p>
+                <div class="sub__head">
+                    <div>
+                        <h2>Drainase Cerdas</h2>
+                        <p>Monitoring Saluran Anda</p>
+                    </div>
+
+                    {{-- TOMBOL PANAH KELUAR SIDEBAR (ATAS KANAN) --}}
+                    <button
+                        type="button"
+                        class="mobile-sidebar-close"
+                        id="mobileMenuClose"
+                        aria-label="Keluar dari menu navigasi"
+                        title="Keluar dari menu"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 12H5"></path>
+                            <path d="M12 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
+                </div>
 
                 <nav aria-label="Submenu {{ $judul }}">
 
@@ -1028,12 +1164,13 @@
             var btnLoader = document.getElementById('raidasBtnLoader');
 
             /*
-             * =====================================================
-             * SIDEBAR HAMBURGER MOBILE
-             * =====================================================
+- =====================================================
+- SIDEBAR HAMBURGER MOBILE
+- =====================================================
              */
 
             var tombolMenu = document.getElementById('mobileMenuToggle');
+            var tombolTutupMenu = document.getElementById('mobileMenuClose');
             var navigasiMobile = document.getElementById('mobileNavigation');
             var backdropMenu = document.getElementById('mobileNavBackdrop');
             var breakpointMobile = window.matchMedia('(max-width: 719px)');
@@ -1095,6 +1232,14 @@
                     }
                 });
 
+                if (tombolTutupMenu) {
+                    tombolTutupMenu.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        tutupMenu(true);
+                    });
+                }
+
                 backdropMenu.addEventListener('click', function () {
                     tutupMenu(true);
                 });
@@ -1131,9 +1276,9 @@
             }
 
             /*
-             * =====================================================
-             * ANIMASI TEMA
-             * =====================================================
+- =====================================================
+- ANIMASI TEMA
+- =====================================================
              */
 
             function triggerTemaAnimation() {
@@ -1155,9 +1300,9 @@
             });
 
             /*
-             * =====================================================
-             * ANIMASI MASUK HALAMAN
-             * =====================================================
+- =====================================================
+- ANIMASI MASUK HALAMAN
+- =====================================================
              */
 
             function aktifkanMasuk() {
@@ -1180,9 +1325,9 @@
             });
 
             /*
-             * =====================================================
-             * ANIMASI PERPINDAHAN HALAMAN
-             * =====================================================
+- =====================================================
+- ANIMASI PERPINDAHAN HALAMAN
+- =====================================================
              */
 
             document.addEventListener('click', function (e) {
@@ -1215,9 +1360,9 @@
             });
 
             /*
-             * =====================================================
-             * ANIMASI TOMBOL KONTEN
-             * =====================================================
+- =====================================================
+- ANIMASI TOMBOL KONTEN
+- =====================================================
              */
 
             var selektorTombolKonten =
