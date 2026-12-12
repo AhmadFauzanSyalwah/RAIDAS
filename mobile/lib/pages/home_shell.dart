@@ -31,8 +31,6 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
 
-  bool get _isAdmin => widget.role == RaidasUserRole.admin;
-
   late final List<Widget> _pages = [
     const DashboardPage(),
     const AirPage(),
@@ -75,14 +73,13 @@ class _HomeShellState extends State<HomeShell> {
       icon: Icons.view_in_ar_outlined,
       selectedIcon: Icons.view_in_ar_rounded,
     ),
-    if (_isAdmin)
-      const _MenuItem(
-        pageIndex: 4,
-        title: 'Ambil Gambar',
-        subtitle: 'Kamera dan analisis CNN',
-        icon: Icons.camera_alt_outlined,
-        selectedIcon: Icons.camera_alt_rounded,
-      ),
+    const _MenuItem(
+      pageIndex: 4,
+      title: 'Visual Terkini',
+      subtitle: 'Gambar terbaru dan hasil analisis CNN',
+      icon: Icons.camera_alt_outlined,
+      selectedIcon: Icons.camera_alt_rounded,
+    ),
     const _MenuItem(
       pageIndex: 5,
       title: 'Riwayat Pemantauan',
@@ -101,9 +98,6 @@ class _HomeShellState extends State<HomeShell> {
 
   void _onItemTapped(int pageIndex) {
     if (pageIndex < 0 || pageIndex >= _pages.length) return;
-
-    // Warga tidak diizinkan membuka halaman capture.
-    if (!_isAdmin && pageIndex == 4) return;
 
     setState(() {
       if (_selectedIndex == 3 && pageIndex != 3) {
