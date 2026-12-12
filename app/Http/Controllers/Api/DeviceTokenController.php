@@ -15,7 +15,7 @@ use Throwable;
 class DeviceTokenController extends Controller
 {
     /**
-     * Memverifikasi Firebase ID Token dan mengambil UID pengguna.
+     * Memverifikasi Firebase ID Token dan mengambil UID serta email.
      */
     private function verifyFirebaseUser(Request $request): array|JsonResponse
     {
@@ -43,8 +43,10 @@ class DeviceTokenController extends Controller
                 ->createAuth();
 
             $verifiedToken = $auth->verifyIdToken($idToken, true);
+            $claims = $verifiedToken->claims();
 
-            $firebaseUid = $verifiedToken->claims()->get('sub');
+            $firebaseUid = $claims->get('sub');
+            $email = $claims->get('email');
 
             if (! is_string($firebaseUid) || $firebaseUid === '') {
                 return response()->json([
@@ -53,8 +55,16 @@ class DeviceTokenController extends Controller
                 ], 401);
             }
 
+            if (! is_string($email) || trim($email) === '') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Email akun Firebase tidak ditemukan.',
+                ], 401);
+            }
+
             return [
                 'uid' => $firebaseUid,
+                'email' => strtolower(trim($email)),
             ];
 
         } catch (FailedToVerifyToken | InvalidArgumentException $exception) {
@@ -101,6 +111,7 @@ class DeviceTokenController extends Controller
             ['token' => $validated['token']],
             [
                 'firebase_uid' => $verifiedUser['uid'],
+                'email' => $verifiedUser['email'],
                 'device_name' => $validated['device_name'] ?? null,
                 'platform' => $validated['platform'],
                 'is_active' => true,

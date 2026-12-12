@@ -11,10 +11,13 @@ use Throwable;
 
 class NotifikasiFcm
 {
+    private const ADMIN_EMAIL = 'raidas.drainasecerdas@gmail.com';
+
     public function kirim(
         string $judul,
         string $isi,
-        array $data = []
+        array $data = [],
+        bool $khususAdmin = false
     ): void {
         try {
             $credentialsPath = config('firebase.credentials');
@@ -30,8 +33,17 @@ class NotifikasiFcm
                 return;
             }
 
-            $tokens = DeviceToken::query()
-                ->where('is_active', true)
+            $query = DeviceToken::query()
+                ->where('is_active', true);
+
+            if ($khususAdmin) {
+                $query->whereRaw(
+                    'LOWER(TRIM(email)) = ?',
+                    [self::ADMIN_EMAIL]
+                );
+            }
+
+            $tokens = $query
                 ->pluck('token')
                 ->filter()
                 ->unique()
@@ -39,7 +51,10 @@ class NotifikasiFcm
 
             if ($tokens->isEmpty()) {
                 Log::info(
-                    'FCM dilewati: tidak ada token aktif.'
+                    'FCM dilewati: tidak ada token aktif untuk penerima.',
+                    [
+                        'khusus_admin' => $khususAdmin,
+                    ]
                 );
 
                 return;
@@ -79,6 +94,12 @@ class NotifikasiFcm
                     );
                 }
             }
+
+            Log::info('Pengiriman FCM selesai.', [
+                'jumlah_token' => $tokens->count(),
+                'khusus_admin' => $khususAdmin,
+            ]);
+
         } catch (Throwable $exception) {
             Log::error(
                 'Layanan notifikasi FCM gagal.',

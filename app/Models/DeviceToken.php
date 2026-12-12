@@ -11,6 +11,7 @@ class DeviceToken extends Model
     protected $fillable = [
         'token',
         'firebase_uid',
+        'email',
         'device_name',
         'platform',
         'is_active',
