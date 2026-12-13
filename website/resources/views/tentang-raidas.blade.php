@@ -59,7 +59,6 @@
             transition: background-color 500ms ease, color 450ms ease;
         }
 
-        /* Garis progres gulir di paling atas */
         .scroll-bar {
             position: fixed;
             top: 0;
@@ -71,7 +70,6 @@
             transition: width 120ms linear;
         }
 
-        /* Cahaya latar lembut non-kotak */
         .ambient {
             position: fixed;
             inset: 0;
@@ -90,7 +88,6 @@
             padding: 0 24px;
         }
 
-        /* Header / Navigasi */
         header.site-hd {
             position: sticky;
             top: 0;
@@ -208,7 +205,6 @@
             background: color-mix(in srgb, var(--accent) 7%, transparent);
         }
 
-        /* Hero Editorial */
         .hero {
             padding: 72px 0 58px;
             border-bottom: 1px solid var(--line);
@@ -243,7 +239,7 @@
 
         .hero-lead {
             margin: 20px 0 28px;
-            max-width: 64ch;
+            max-width: 66ch;
             font-size: 16px;
             color: var(--sub);
         }
@@ -276,7 +272,6 @@
             color: var(--ink);
         }
 
-        /* Bagian Konten */
         main {
             padding: 16px 0 72px;
         }
@@ -306,12 +301,11 @@
 
         .band-top p {
             margin: 0;
-            max-width: 46ch;
+            max-width: 48ch;
             font-size: 14px;
             color: var(--sub);
         }
 
-        /* Ruang lingkup & batasan */
         .two-col {
             display: grid;
             grid-template-columns: 1.15fr 0.85fr;
@@ -362,14 +356,13 @@
             font-weight: 600;
         }
 
-        /* Daftar fitur mengalir */
         .feature-rows {
             border-top: 1px solid var(--line);
         }
 
         .f-row {
             display: grid;
-            grid-template-columns: 52px 210px 1fr;
+            grid-template-columns: 52px 225px 1fr;
             gap: 16px;
             padding: 20px 8px;
             border-bottom: 1px solid var(--line);
@@ -401,7 +394,6 @@
             color: var(--sub);
         }
 
-        /* Hardware & Software */
         .spec-split {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -437,7 +429,59 @@
             color: var(--ink);
         }
 
-        /* Penutup langsung */
+        .doc-rows {
+            border-top: 1px solid var(--line);
+        }
+
+        .doc-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 22px 8px;
+            border-bottom: 1px solid var(--line);
+            flex-wrap: wrap;
+            transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms ease;
+        }
+
+        .doc-item:hover {
+            transform: translateX(4px);
+            background: color-mix(in srgb, var(--accent) 4%, transparent);
+        }
+
+        .doc-meta {
+            max-width: 64ch;
+        }
+
+        .doc-code {
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent-2);
+            margin-bottom: 4px;
+        }
+
+        .doc-title {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .doc-sum {
+            margin: 0;
+            font-size: 13.5px;
+            color: var(--sub);
+        }
+
+        .doc-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
         .outro {
             margin-top: 20px;
             padding-top: 36px;
@@ -459,7 +503,6 @@
             color: var(--sub);
         }
 
-        /* Animasi masuk saat scroll */
         [data-reveal] {
             opacity: 0;
             transform: translateY(22px);
@@ -543,8 +586,9 @@
 
             <nav class="hd-nav" aria-label="Navigasi halaman">
                 <a class="anchor" href="#ruang-lingkup">Ruang Lingkup</a>
-                <a class="anchor" href="#fitur">Fitur</a>
+                <a class="anchor" href="#fitur">Fitur &amp; Panduan</a>
                 <a class="anchor" href="#perangkat">Perangkat</a>
+                <a class="anchor" href="#dokumen">Dokumen</a>
                 <a class="cta-btn" href="{{ route('login') }}">Masuk Operator</a>
             </nav>
         </div>
@@ -555,13 +599,14 @@
             <div class="eyebrow" data-reveal style="--d: 0ms;">Sistem Pemantauan Saluran Drainase Cerdas</div>
             <h1 data-reveal style="--d: 90ms;">Saluran Tanpa Sampah, <em>RAIDAS</em> Solusinya</h1>
             <p class="hero-lead" data-reveal style="--d: 180ms;">
-                Prototipe sistem pemantauan saluran drainase berbasis website yang menyatukan perangkat keras IoT,
-                kamera OV2640, dan model <em>Convolutional Neural Network</em> (CNN) untuk memantau ketinggian air,
-                kekeruhan air, penumpukan sampah, serta kondisi pencahayaan di Jl. Bau Massepe, Kota Parepare.
+                Sistem pemantauan penumpukan sampah pada saluran air berbasis <em>Internet of Things</em> (IoT),
+                klasifikasi citra <em>Convolutional Neural Network</em> (CNN), dan integrasi <em>Marker-Based Augmented Reality</em>
+                pada platform Web dan Mobile untuk memantau ketinggian air, kekeruhan air, kondisi pencahayaan, serta
+                penumpukan sampah di Jl. Bau Massepe, Kota Parepare.
             </p>
             <div class="hero-cta" data-reveal style="--d: 260ms;">
                 <a class="cta-btn" href="{{ route('login') }}">Masuk ke Dasbor</a>
-                <a class="ghost-btn" href="#fitur">Pelajari Fitur &amp; Sistem</a>
+                <a class="ghost-btn" href="#dokumen">Unduh Dokumen SRS &amp; Panduan</a>
             </div>
 
             <div class="facts" data-reveal style="--d: 340ms;">
@@ -571,11 +616,11 @@
                 </div>
                 <div>
                     <span class="fact-label">Pengambilan Data</span>
-                    <span class="fact-val">Tiap 1 Jam &amp; Langsung</span>
+                    <span class="fact-val">Otomatis / Interval &amp; Langsung</span>
                 </div>
                 <div>
-                    <span class="fact-label">Klasifikasi CNN</span>
-                    <span class="fact-val">Rendah · Sedang · Tinggi</span>
+                    <span class="fact-label">Klasifikasi &amp; AR</span>
+                    <span class="fact-val">CNN · Marker-Based AR</span>
                 </div>
                 <div>
                     <span class="fact-label">Proyek</span>
@@ -589,26 +634,26 @@
         <div class="container">
             <section class="band" id="ruang-lingkup">
                 <div class="band-top" data-reveal>
-                    <h2>Gambaran Umum &amp; Batasan</h2>
-                    <p>Dirancang sebagai sarana pemantauan dan pelaporan informasi kondisi saluran drainase.</p>
+                    <h2>Gambaran Umum, Peran &amp; Batasan</h2>
+                    <p>Dirancang sebagai sarana pemantauan, peringatan dini, dan penyajian informasi kondisi saluran drainase.</p>
                 </div>
 
                 <div class="two-col">
                     <div data-reveal style="--d: 80ms;">
-                        <h3 class="col-title">Cakupan Sistem</h3>
+                        <h3 class="col-title">Cakupan Sistem &amp; Pengguna</h3>
                         <ul class="clean-list">
-                            <li><strong>Pemantauan parameter air &amp; cahaya:</strong> membaca ketinggian air, kekeruhan air (rendah, sedang, tinggi), dan kondisi pencahayaan sekitar.</li>
-                            <li><strong>Visualisasi &amp; klasifikasi sampah:</strong> mengambil citra saluran lewat kamera OV2640 dan mengklasifikasikan tingkat penumpukan sampah (rendah, sedang, tinggi) memakai model CNN.</li>
-                            <li><strong>Penyajian &amp; rekam jejak:</strong> menampilkan kondisi terkini di Web Dashboard serta menyimpan waktu dan riwayat pemantauan.</li>
+                            <li><strong>Tiga parameter utama:</strong> memantau citra penumpukan sampah, ketinggian air, dan tingkat kekeruhan air melalui perangkat IoT, dilengkapi deteksi kondisi pencahayaan sekitar.</li>
+                            <li><strong>Klasifikasi CNN &amp; Marker-Based AR:</strong> mengklasifikasikan tingkat penumpukan sampah memakai model CNN serta menyajikan informasi kondisi saluran melalui pemindaian marker pada aplikasi mobile.</li>
+                            <li><strong>Operator &amp; Masyarakat/Warga:</strong> <em>Operator</em> mengelola autentikasi, dasbor, kontrol LED, interval, riwayat, dan notifikasi melalui Web/Mobile; <em>Warga</em> dapat memindai marker AR pada mobile untuk melihat status saluran.</li>
                         </ul>
                     </div>
 
                     <div data-reveal style="--d: 180ms;">
-                        <h3 class="col-title">Batasan Prototipe</h3>
+                        <h3 class="col-title">Batasan Sistem</h3>
                         <ul class="clean-list">
-                            <li><strong>Fokus pemantauan &amp; informasi:</strong> berbentuk prototipe pemantauan dan pelaporan kondisi saluran.</li>
-                            <li><strong>Bukan kendali fisik otomatis:</strong> tidak mencakup pengendalian pintu/aliran air otomatis maupun pembersihan sampah otomatis.</li>
-                            <li><strong>Lingkup faktor banjir:</strong> tidak menangani seluruh faktor penyebab banjir secara menyeluruh.</li>
+                            <li><strong>Fokus pemantauan &amp; pelaporan:</strong> berfungsi sebagai sarana pemantauan dan penyajian informasi, bukan untuk pembersihan sampah atau penanganan genangan secara langsung.</li>
+                            <li><strong>Konektivitas &amp; basis data:</strong> memerlukan jaringan Wi-Fi/internet untuk sinkronisasi data sensor real-time ke Firebase serta pengelolaan data citra dan riwayat pemantauan pada PostgreSQL.</li>
+                            <li><strong>Lingkup faktor banjir:</strong> tidak mencakup pengendalian fisik otomatis maupun seluruh faktor penyebab banjir secara menyeluruh.</li>
                         </ul>
                     </div>
                 </div>
@@ -616,35 +661,35 @@
 
             <section class="band" id="fitur">
                 <div class="band-top" data-reveal>
-                    <h2>Fitur Utama RAIDAS</h2>
-                    <p>Fungsi pemantauan dan kontrol dasar yang tersedia pada sistem.</p>
+                    <h2>Fitur Utama &amp; Alur Pemakaian Website</h2>
+                    <p>Kebutuhan fungsional utama (FR-01–FR-09) dan panduan penggunaan tombol pada website RAIDAS.</p>
                 </div>
 
                 <div class="feature-rows">
                     <div class="f-row" data-reveal style="--d: 40ms;">
                         <span class="f-idx">01</span>
-                        <h3 class="f-name">Ketinggian &amp; Kekeruhan Air</h3>
-                        <p class="f-desc">Memantau tinggi muka air serta tingkat kekeruhan air dalam kategori rendah, sedang, dan tinggi.</p>
+                        <h3 class="f-name">Autentikasi &amp; Sesi</h3>
+                        <p class="f-desc">Operator masuk (FR-01) menggunakan nama pengguna dan kata sandi (tersedia ikon mata untuk melihat sandi) di halaman Masuk, serta mengakhiri sesi (FR-09) melalui tombol <strong>Keluar</strong>.</p>
                     </div>
-                    <div class="f-row" data-reveal style="--d: 90ms;">
+                    <div class="f-row" data-reveal style="--d: 80ms;">
                         <span class="f-idx">02</span>
-                        <h3 class="f-name">Deteksi &amp; Visual Saluran</h3>
-                        <p class="f-desc">Menampilkan hasil tangkapan kamera, klasifikasi tingkat penumpukan sampah (rendah, sedang, tinggi) berbasis CNN, dan ringkasan status kondisi saluran.</p>
+                        <h3 class="f-name">Beranda &amp; Data Sensor</h3>
+                        <p class="f-desc">Menampilkan ringkasan status saluran, ketinggian air, kekeruhan air, dan penumpukan sampah (FR-02, FR-03) dengan pembaruan berkala atau seketika lewat tombol <strong>Ambil Data Sekarang</strong>, grafik tren, <strong>Detail Air</strong>, <strong>Pratinjau Penuh</strong>, dan <strong>Reset Grafik</strong>.</p>
                     </div>
-                    <div class="f-row" data-reveal style="--d: 140ms;">
+                    <div class="f-row" data-reveal style="--d: 120ms;">
                         <span class="f-idx">03</span>
-                        <h3 class="f-name">Mode Otomatis &amp; Langsung</h3>
-                        <p class="f-desc">Mendukung pengambilan data berkala setiap 1 jam sekaligus pemantauan langsung (<em>on-demand</em>) melalui Web Dashboard.</p>
+                        <h3 class="f-name">Pengambilan &amp; Klasifikasi Citra</h3>
+                        <p class="f-desc">Mendukung pengaturan interval pengambilan citra, pengambilan otomatis maupun manual (FR-04), serta pemrosesan klasifikasi penumpukan sampah berbasis CNN dan statusnya (FR-05).</p>
                     </div>
-                    <div class="f-row" data-reveal style="--d: 190ms;">
+                    <div class="f-row" data-reveal style="--d: 160ms;">
                         <span class="f-idx">04</span>
-                        <h3 class="f-name">Pencahayaan Adaptif</h3>
-                        <p class="f-desc">Mendeteksi kondisi terang atau gelap di sekitar titik pantau dan menyalakan lampu LED secara otomatis saat gelap untuk mendukung pengambilan gambar.</p>
+                        <h3 class="f-name">Kontrol LED (Otomatis &amp; Manual)</h3>
+                        <p class="f-desc">Pada menu <em>Cahaya &gt; Kontrol LED</em>, mode <strong>Otomatis</strong> menjalankan kendali lampu berdasarkan kondisi cahaya, sedangkan mode <strong>Manual</strong> memungkinkan operator menyalakan atau mematikan lampu LED 3W secara langsung.</p>
                     </div>
-                    <div class="f-row" data-reveal style="--d: 240ms;">
+                    <div class="f-row" data-reveal style="--d: 200ms;">
                         <span class="f-idx">05</span>
-                        <h3 class="f-name">Web Dashboard &amp; Riwayat</h3>
-                        <p class="f-desc">Menyajikan data pemantauan dalam satu dasbor terpusat beserta pencatatan waktu dan riwayat pemantauan.</p>
+                        <h3 class="f-name">Riwayat, AR, Notifikasi &amp; Pengaturan</h3>
+                        <p class="f-desc">Menyajikan riwayat sensor, citra, dan klasifikasi (FR-06), pemindaian marker AR pada mobile (FR-07), notifikasi ambang batas ketinggian air, kekeruhan, dan sampah (FR-08), serta menu <em>Pengaturan</em> (Interval Data &amp; Pengguna), pencarian fitur, pengalih tema, dan tombol segarkan.</p>
                     </div>
                 </div>
             </section>
@@ -652,7 +697,7 @@
             <section class="band" id="perangkat">
                 <div class="band-top" data-reveal>
                     <h2>Perangkat Keras &amp; Perangkat Lunak</h2>
-                    <p>Komponen yang digunakan untuk akuisisi data, pengolahan citra, dan tampilan web.</p>
+                    <p>Spesifikasi perangkat IoT, komputer/mobile, serta teknologi yang digunakan dalam sistem RAIDAS.</p>
                 </div>
 
                 <div class="spec-split">
@@ -660,25 +705,62 @@
                         <h3 class="col-title">Perangkat Keras</h3>
                         <dl class="spec-dl">
                             <dt>Kontroler &amp; Kamera</dt>
-                            <dd><strong>ESP32-S3 DevKitC-1 WROOM-1 (N16R8)</strong> dan kamera <strong>OV2640 160° Wide Angle</strong>.</dd>
+                            <dd><strong>ESP32-S3-CAM / ESP32-S3 DevKitC-1 WROOM-1 (N16R8)</strong> (Dual-core Xtensa LX7 hingga 240 MHz, SRAM 512 KB, PSRAM 8 MB, Flash 16 MB) dan kamera <strong>OV3660 / OV2640</strong> dengan Wi-Fi 2,4 GHz.</dd>
 
                             <dt>Sensor Lapangan</dt>
-                            <dd>Sensor ultrasonik <em>waterproof</em> (<strong>AJ-SR04M / JSN-SR04T</strong>), sensor kekeruhan (<strong>turbidity</strong>), dan sensor cahaya <strong>GY-302 BH1750</strong>.</dd>
+                            <dd>Sensor ultrasonik ketinggian air <strong>AJ-SR04M / JSN-SR04T</strong>, sensor kekeruhan air (<strong>turbidity analog</strong>), dan sensor cahaya <strong>GY-302 BH1750</strong>.</dd>
 
-                            <dt>Pencahayaan &amp; Daya</dt>
-                            <dd><strong>LED HPL 3W</strong>, <strong>LED Driver</strong>, <strong>MOSFET D4184</strong>, dan catu daya <strong>5V 3A</strong>.</dd>
+                            <dt>Pencahayaan, Daya &amp; Perangkat Klien</dt>
+                            <dd><strong>LED 3W / HPL 3W</strong>, LED Driver, MOSFET D4184, catu daya 5V 3A; komputer/smartphone dengan kamera belakang dan dukungan <strong>ARCore</strong> untuk fitur AR.</dd>
                         </dl>
                     </div>
 
                     <div data-reveal style="--d: 180ms;">
                         <h3 class="col-title">Perangkat Lunak &amp; Basis Data</h3>
                         <dl class="spec-dl">
-                            <dt>Firmware &amp; Visi Komputer</dt>
-                            <dd><strong>Arduino IDE</strong> untuk perangkat keras dan <strong>Python (PyTorch, OpenCV, NumPy)</strong> untuk pemrosesan citra serta model <strong>CNN</strong>.</dd>
+                            <dt>Web, Mobile &amp; Augmented Reality</dt>
+                            <dd><strong>PHP (Laravel)</strong>, HTML, CSS, JavaScript, Bootstrap, Apache/Nginx; aplikasi mobile <strong>Flutter (Dart)</strong>; serta <strong>Unity (C#)</strong> dengan metode <strong>Marker-Based AR</strong>.</dd>
 
-                            <dt>Aplikasi Web &amp; Penyimpanan</dt>
-                            <dd><strong>PHP &amp; Laravel</strong> untuk backend serta Web Dashboard, dan <strong>PostgreSQL</strong> untuk penyimpanan data serta riwayat pemantauan.</dd>
+                            <dt>Pengolahan Citra (CNN) &amp; Basis Data</dt>
+                            <dd><strong>Python</strong> dengan <strong>TensorFlow / PyTorch</strong>, OpenCV, NumPy, dan Matplotlib untuk klasifikasi <strong>CNN</strong>; <strong>Firebase Realtime Database</strong> (data sensor) &amp; <strong>PostgreSQL</strong> (data citra dan hasil pemantauan).</dd>
                         </dl>
+                    </div>
+                </div>
+            </section>
+
+            <section class="band" id="dokumen">
+                <div class="band-top" data-reveal>
+                    <h2>Dokumen Resmi RAIDAS</h2>
+                    <p>Unduh salinan lengkap dokumen spesifikasi kebutuhan dan panduan penggunaan website.</p>
+                </div>
+
+                <div class="doc-rows" data-reveal style="--d: 80ms;">
+                    <div class="doc-item">
+                        <div class="doc-meta">
+                            <div class="doc-code">SRS • 31 Halaman</div>
+                            <h3 class="doc-title">DOKUMEN SOFTWARE REQUIREMENTS SPECIFICATION (SRS) — RAIDAS</h3>
+                            <p class="doc-sum">
+                                Memuat tujuan, ruang lingkup, batasan sistem, karakteristik pengguna, spesifikasi perangkat keras &amp; lunak,
+                                kebutuhan fungsional (FR-01–FR-09), kebutuhan non-fungsional (NFR-01–NFR-06), Use Case, dan Activity Diagram.
+                            </p>
+                        </div>
+                        <div class="doc-actions">
+                            <a class="cta-btn" href="{{ route('tentang.unduh.srs') }}" download>Unduh SRS (.pdf)</a>
+                        </div>
+                    </div>
+
+                    <div class="doc-item">
+                        <div class="doc-meta">
+                            <div class="doc-code">Panduan Website • 8 Halaman</div>
+                            <h3 class="doc-title">Panduan Penggunaan Website — Drainase Cerdas (RAIDAS)</h3>
+                            <p class="doc-sum">
+                                Menjelaskan alur pemakaian website dari login, tombol pada menu dan bilah atas, halaman Beranda,
+                                Kontrol LED (Otomatis &amp; Manual), Pengaturan, Logout, hingga tips penggunaan tombol.
+                            </p>
+                        </div>
+                        <div class="doc-actions">
+                            <a class="cta-btn" href="{{ route('tentang.unduh.panduan') }}" download>Unduh Panduan (.pdf)</a>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -686,7 +768,7 @@
             <div class="outro" data-reveal>
                 <div>
                     <h2>Akses Dasbor Operator RAIDAS</h2>
-                    <p>Masuk untuk memantau data sensor, tangkapan kamera, status saluran, dan riwayat pemantauan.</p>
+                    <p>Masuk untuk memantau data sensor, tangkapan kamera, kontrol LED, status saluran, dan riwayat pemantauan.</p>
                 </div>
                 <a class="cta-btn" href="{{ route('login') }}">Masuk Sekarang</a>
             </div>
