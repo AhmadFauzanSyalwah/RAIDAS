@@ -134,11 +134,11 @@
 
     <script>
         try {
-            var t = localStorage.getItem('raidas-tema') ||
-                (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-
+            var t = localStorage.getItem('raidas-tema') || 'light';
             document.documentElement.dataset.theme = t;
-        } catch (e) {}
+        } catch (e) {
+            document.documentElement.dataset.theme = 'light';
+        }
     </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -338,6 +338,7 @@
         html.tema-animasi .app,
         html.tema-animasi .app .rail,
         html.tema-animasi .app .rail a:not(.logo-link),
+        html.tema-animasi .app .rail .rail-logout-btn,
         html.tema-animasi .app .sub,
         html.tema-animasi .app .sub nav a,
         html.tema-animasi main,
@@ -359,6 +360,99 @@
         html.tema-animasi .app .rail .logo,
         html.tema-animasi .app .rail a.logo-link {
             transition: none !important;
+        }
+
+        /* Sidebar flex column & posisi tombol Keluar di pojok kiri bawah */
+        .app .rail {
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+        }
+
+        .rail-bottom {
+            margin-top: auto;
+            padding-top: 12px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .rail-logout-form {
+            width: 100%;
+            margin: 0;
+        }
+
+        .app .rail .rail-logout-btn {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 4px;
+            border: none;
+            border-radius: 12px;
+            background: transparent;
+            color: inherit;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition:
+                transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 180ms ease,
+                color 180ms ease,
+                box-shadow 180ms ease;
+        }
+
+        .app .rail .rail-logout-btn i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            transition:
+                transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+                background-color 180ms ease,
+                color 180ms ease;
+        }
+
+        .app .rail .rail-logout-btn:hover {
+            transform: translateY(-2px);
+            background: rgba(59, 130, 246, 0.22);
+            color: #ffffff;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.35);
+        }
+
+        .app .rail .rail-logout-btn:hover i,
+        .app .rail .rail-logout-btn:hover svg {
+            transform: scale(1.12);
+        }
+
+        html[data-theme="light"] .app .rail .rail-logout-btn,
+        html[data-theme="light"] .app .rail .rail-logout-btn span {
+            color: #ffffff !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            font-weight: 600;
+        }
+
+        html[data-theme="light"] .app .rail .rail-logout-btn i {
+            background: #ffffff !important;
+            color: #2558d8 !important;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+
+        html[data-theme="light"] .app .rail .rail-logout-btn i svg {
+            color: #2558d8 !important;
+        }
+
+        html[data-theme="light"] .app .rail .rail-logout-btn:hover i {
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
         }
 
         /* Logo sidebar (diperkecil sedikit agar proporsional) */
@@ -996,6 +1090,22 @@
                     </a>
                 @endforeach
 
+                <div class="rail-bottom">
+                    <form class="rail-logout-form" method="post" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="rail-logout-btn" type="submit" title="Keluar">
+                            <i>
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                    <polyline points="16 17 21 12 16 7"/>
+                                    <line x1="21" y1="12" x2="9" y2="12"/>
+                                </svg>
+                            </i>
+                            <span>Keluar</span>
+                        </button>
+                    </form>
+                </div>
+
             </nav>
 
             {{-- SUBMENU --}}
@@ -1129,11 +1239,6 @@
 
                     {{ $operator?->nama_operator }}
 
-                    <form method="post" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit">Keluar</button>
-                    </form>
-
                 </div>
 
             </div>
@@ -1164,9 +1269,9 @@
             var btnLoader = document.getElementById('raidasBtnLoader');
 
             /*
-- =====================================================
-- SIDEBAR HAMBURGER MOBILE
-- =====================================================
+             * =====================================================
+             * SIDEBAR HAMBURGER MOBILE
+             * =====================================================
              */
 
             var tombolMenu = document.getElementById('mobileMenuToggle');
@@ -1276,9 +1381,9 @@
             }
 
             /*
-- =====================================================
-- ANIMASI TEMA
-- =====================================================
+             * =====================================================
+             * ANIMASI TEMA
+             * =====================================================
              */
 
             function triggerTemaAnimation() {
@@ -1300,9 +1405,9 @@
             });
 
             /*
-- =====================================================
-- ANIMASI MASUK HALAMAN
-- =====================================================
+             * =====================================================
+             * ANIMASI MASUK HALAMAN
+             * =====================================================
              */
 
             function aktifkanMasuk() {
@@ -1325,9 +1430,9 @@
             });
 
             /*
-- =====================================================
-- ANIMASI PERPINDAHAN HALAMAN
-- =====================================================
+             * =====================================================
+             * ANIMASI PERPINDAHAN HALAMAN
+             * =====================================================
              */
 
             document.addEventListener('click', function (e) {
@@ -1360,9 +1465,9 @@
             });
 
             /*
-- =====================================================
-- ANIMASI TOMBOL KONTEN
-- =====================================================
+             * =====================================================
+             * ANIMASI TOMBOL KONTEN
+             * =====================================================
              */
 
             var selektorTombolKonten =
