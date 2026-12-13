@@ -26,8 +26,8 @@ services:
   # ==================================
   iot-backend:
     build:
-      context: ./iot/backend
-      dockerfile: Dockerfile
+      context: ./backend
+      dockerfile: ../iot/backend/Dockerfile
     container_name: raidas-iot-backend
     restart: unless-stopped
     ports:
