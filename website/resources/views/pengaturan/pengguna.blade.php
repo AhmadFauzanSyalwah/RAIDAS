@@ -91,16 +91,6 @@
                     <button class="btn d" type="button" data-ganti-tema>Ganti Tema</button>
                 </span>
             </div>
-
-            <div class="row">
-                <span>Sesi</span>
-                <b>
-                    <form method="post" action="{{ route('logout') }}">
-                        @csrf
-                        <button class="btn d" type="submit">Keluar</button>
-                    </form>
-                </b>
-            </div>
         </div>
     </div>
 
