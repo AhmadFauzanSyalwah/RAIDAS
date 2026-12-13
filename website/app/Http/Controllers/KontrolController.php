@@ -222,15 +222,17 @@ class KontrolController extends Controller
     {
         $data = $request->validate([
             'minutes' => ['required_without:seconds', 'nullable', 'numeric'],
-            'seconds' => ['required_without:minutes', 'nullable', 'integer', 'in:5,1800,3600,7200'],
+            'seconds' => ['required_without:minutes', 'nullable', 'integer', 'in:10,1800,3600,7200'],
         ]);
+
+        $menit10Detik = round(10 / 60, 6); // 0.166667
 
         if (! empty($data['seconds'])) {
             $detik = (int) $data['seconds'];
-            $menit = $detik === 5 ? 0.083333 : (int) round($detik / 60);
+            $menit = $detik === 10 ? $menit10Detik : (int) round($detik / 60);
         } else {
             $menitRaw = (float) $data['minutes'];
-            $menitDiizinkan = [0.083333, 30.0, 60.0, 120.0];
+            $menitDiizinkan = [$menit10Detik, 30.0, 60.0, 120.0];
             $cocok = collect($menitDiizinkan)->first(
                 fn (float $n): bool => abs($menitRaw - $n) < 0.001
             );
@@ -239,40 +241,46 @@ class KontrolController extends Controller
                 return $this->gagal('Pilihan interval tidak valid.', 422);
             }
 
-            $detik = (int) round($cocok * 60);
-            $menit = $detik === 5 ? 0.083333 : (int) $cocok;
+            $detik = abs($cocok - $menit10Detik) < 0.001
+                ? 10
+                : (int) round($cocok * 60);
+            $menit = $detik === 10 ? $menit10Detik : (int) $cocok;
         }
 
-        return $this->tulis(
-            'settings',
-            [
-                'interval_minutes' => $menit,
-                'interval_seconds' => $detik,
-            ],
-            'Interval gagal disimpan ke Firebase.'
-        );
-    }
+        $deviceKey = config('raidas.device_key', 'raidas-01');
 
-    private function tulis(
-        string $cabang,
-        array $nilai,
-        string $pesanGagal
-    ): JsonResponse {
         try {
+            // 1. Simpan ke node settings perangkat
             $this->firebase->update(
-                'devices/'.config('raidas.device_key').'/'.$cabang,
-                $nilai
+                "devices/{$deviceKey}/settings",
+                [
+                    'interval_minutes' => $menit,
+                    'interval_seconds' => $detik,
+                ]
+            );
+
+            // 2. Sinkronkan ke RAIDAS/pengaturan agar listener utama & firmware selaras
+            $this->firebase->update(
+                'RAIDAS/pengaturan',
+                [
+                    'interval_menit' => $menit,
+                    'interval_detik' => $detik,
+                ]
             );
         } catch (Throwable $e) {
             report($e);
 
             return $this->gagal(
-                $pesanGagal.' Periksa kredensial dan koneksi internet server.',
+                'Interval gagal disimpan ke Firebase. Periksa kredensial dan koneksi internet server.',
                 502
             );
         }
 
-        return response()->json(['ok' => true]);
+        return response()->json([
+            'ok' => true,
+            'interval_minutes' => $menit,
+            'interval_seconds' => $detik,
+        ]);
     }
 
     private function gagal(string $pesan, int $kode): JsonResponse

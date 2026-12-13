@@ -31,6 +31,7 @@ const emit = (nama, detail) =>
 
 let interval = cfg.intervalMenit || 5;
 let lastAt = cfg.lastAt || null;
+let adaSettingsPerangkat = false;
 
 const validAngka = (nilai) =>
     nilai !== null &&
@@ -49,11 +50,11 @@ function konversiKeMenit(nilai, { isDetik = false } = {}) {
     if (!Number.isFinite(n) || n <= 0) return null;
 
     if (isDetik) {
-        return n === 5 ? 0.083333 : n / 60;
+        return n === 10 ? 10 / 60 : n / 60;
     }
 
-    if (Number.isInteger(n) && [5, 1800, 3600, 7200].includes(n)) {
-        return n === 5 ? 0.083333 : n / 60;
+    if (Number.isInteger(n) && [10, 1800, 3600, 7200].includes(n)) {
+        return n === 10 ? 10 / 60 : n / 60;
     }
 
     return n;
@@ -496,7 +497,7 @@ function tambahBaris(r, k) {
 const labelInterval = (menit) => {
     const nilaiMenit = Number(menit);
     if (!Number.isFinite(nilaiMenit) || nilaiMenit <= 0) {
-        return '5 detik';
+        return '10 detik';
     }
     if (nilaiMenit < 1) {
         return `${Math.max(1, Math.round(nilaiMenit * 60))} detik`;
@@ -629,10 +630,26 @@ async function sambung() {
                 kontrol.interval?.interval_menit ??
                 null;
 
-            if (detikInterval !== null && detikInterval !== undefined) {
-                terapkanIntervalBaru(detikInterval, { isDetik: true });
-            } else if (menitInterval !== null && menitInterval !== undefined) {
-                terapkanIntervalBaru(menitInterval, { isDetik: false });
+            if (!adaSettingsPerangkat) {
+                if (detikInterval !== null && detikInterval !== undefined) {
+                    terapkanIntervalBaru(detikInterval, { isDetik: true });
+                    const menitKonversi = konversiKeMenit(detikInterval, { isDetik: true });
+                    state.settings = {
+                        ...(state.settings || {}),
+                        interval_seconds: Number(detikInterval),
+                        interval_minutes: menitKonversi,
+                    };
+                    emit('settings', state.settings);
+                } else if (menitInterval !== null && menitInterval !== undefined) {
+                    terapkanIntervalBaru(menitInterval, { isDetik: false });
+                    const menitKonversi = konversiKeMenit(menitInterval, { isDetik: false });
+                    state.settings = {
+                        ...(state.settings || {}),
+                        interval_minutes: menitKonversi,
+                        interval_seconds: Math.round(menitKonversi * 60),
+                    };
+                    emit('settings', state.settings);
+                }
             }
 
             // Normalisasi pembacaan sensor.
@@ -700,6 +717,7 @@ async function sambung() {
                 const set = snap.val();
                 if (!set || typeof set !== 'object') return;
 
+                adaSettingsPerangkat = true;
                 state.settings = set;
                 emit('settings', set);
 
@@ -709,7 +727,9 @@ async function sambung() {
                     terapkanIntervalBaru(set.interval_minutes, { isDetik: false });
                 }
             },
-            () => {}
+            (error) => {
+                console.warn('Gagal membaca devices/settings:', error);
+            }
         );
     }
 

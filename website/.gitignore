@@ -28,3 +28,10 @@ Thumbs.db
 
 # Kunci rahasia integrasi SC
 raidas-key.txt
+storage/app/firebase/*.json
+website/storage/app/firebase/*.json
+/vendor
+/bootstrap/cache
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*

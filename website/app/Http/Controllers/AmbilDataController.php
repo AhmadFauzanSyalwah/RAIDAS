@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\FirebaseClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 class AmbilDataController extends Controller
 {
+    public function __construct(private ?FirebaseClient $firebase = null) {}
+
     /**
      * Mengirim permintaan capture manual ke IoT Backend.
      */
@@ -62,8 +66,7 @@ class AmbilDataController extends Controller
                 'message' => $pesanSukses,
                 'data' => $response->json(),
             ]);
-
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return response()->json([
                 'ok' => false,
                 'pesan' => 'Tidak dapat terhubung ke IoT Backend: '
@@ -74,7 +77,8 @@ class AmbilDataController extends Controller
     }
 
     /**
-     * Mengubah interval capture kamera melalui IoT Backend.
+     * Mengubah interval capture kamera: simpan ke Firebase terlebih dahulu,
+     * lalu teruskan ke IoT Backend secara non-blocking jika tersedia.
      */
     public function ubahInterval(Request $request): JsonResponse
     {
@@ -82,76 +86,154 @@ class AmbilDataController extends Controller
             'interval_seconds' => [
                 'required',
                 'integer',
-                'in:5,1800,3600,7200',
+                'in:10,1800,3600,7200',
             ],
         ]);
 
-        $cameraBackendUrl = $this->cameraBackendUrl();
+        $detik = (int) $validated['interval_seconds'];
+        $menit = $detik === 10
+            ? round(10 / 60, 6)
+            : (int) round($detik / 60);
+
+        $deviceKey = (string) config('raidas.device_key', 'raidas-01');
+        $firebaseClient = $this->firebase ?? app(FirebaseClient::class);
+        $firebaseTersimpan = false;
+        $firebaseError = null;
 
         try {
-            $response = Http::timeout(15)->put(
-                $cameraBackendUrl . '/camera/interval',
+            $firebaseClient->update(
+                "devices/{$deviceKey}/settings",
                 [
-                    'interval_seconds' => (int) $validated['interval_seconds'],
+                    'interval_seconds' => $detik,
+                    'interval_minutes' => $menit,
                 ]
             );
 
-            if (! $response->successful()) {
-                return response()->json([
-                    'ok' => false,
-                    'message' => 'Gagal mengubah interval capture.',
-                    'detail' => $response->json(),
-                ], 502);
+            $firebaseClient->update(
+                'RAIDAS/pengaturan',
+                [
+                    'interval_detik' => $detik,
+                    'interval_menit' => $menit,
+                ]
+            );
+
+            $firebaseTersimpan = true;
+        } catch (Throwable $e) {
+            report($e);
+            $firebaseError = $e->getMessage();
+        }
+
+        $cameraBackendUrl = $this->cameraBackendUrl();
+        $backendTersimpan = false;
+        $backendData = null;
+        $warning = null;
+
+        if ($cameraBackendUrl !== '') {
+            try {
+                $response = Http::connectTimeout(3)
+                    ->timeout(5)
+                    ->put(
+                        $cameraBackendUrl . '/camera/interval',
+                        [
+                            'interval_seconds' => $detik,
+                        ]
+                    );
+
+                if ($response->successful()) {
+                    $backendTersimpan = true;
+                    $backendData = $response->json();
+                } else {
+                    $warning = 'IoT Backend merespons HTTP ' . $response->status() . '.';
+                }
+            } catch (Throwable $e) {
+                report($e);
+                $warning = 'IoT Backend belum aktif atau tidak satu jaringan.';
             }
+        } else {
+            $warning = 'URL IoT Backend belum dikonfigurasi.';
+        }
 
-            return response()->json([
-                'ok' => true,
-                'message' => 'Interval capture berhasil diperbarui.',
-                'data' => $response->json(),
-            ]);
-
-        } catch (\Throwable $e) {
+        if (! $firebaseTersimpan && ! $backendTersimpan) {
             return response()->json([
                 'ok' => false,
-                'message' => 'Tidak dapat terhubung ke IoT Backend.',
-                'detail' => $e->getMessage(),
-            ], 500);
+                'message' => 'Interval gagal disimpan ke Firebase maupun IoT Backend.',
+                'detail' => $firebaseError ?? $warning,
+            ], 502);
         }
+
+        return response()->json([
+            'ok' => true,
+            'interval_seconds' => $detik,
+            'interval_minutes' => $menit,
+            'firebase_synced' => $firebaseTersimpan,
+            'backend_synced' => $backendTersimpan,
+            'warning' => $backendTersimpan ? null : $warning,
+            'message' => $backendTersimpan
+                ? 'Interval capture berhasil diperbarui ke Firebase dan IoT Backend.'
+                : 'Interval tersimpan ke Firebase (' . ($warning ?? 'IoT Backend belum aktif') . ').',
+            'data' => $backendData,
+        ]);
     }
 
     /**
-     * Mengambil status interval capture dari IoT Backend.
+     * Mengambil status interval capture dari Firebase (dengan fallback ke IoT Backend jika aktif).
      */
     public function statusInterval(): JsonResponse
     {
-        $cameraBackendUrl = $this->cameraBackendUrl();
+        $deviceKey = (string) config('raidas.device_key', 'raidas-01');
+        $firebaseClient = $this->firebase ?? app(FirebaseClient::class);
 
         try {
-            $response = Http::timeout(10)->get(
-                $cameraBackendUrl . '/camera/interval'
-            );
+            $pengaturan = $firebaseClient->get('RAIDAS/pengaturan');
+            $settings = $firebaseClient->get("devices/{$deviceKey}/settings");
 
-            if (! $response->successful()) {
+            $detik = $settings['interval_seconds']
+                ?? $pengaturan['interval_detik']
+                ?? null;
+
+            $menit = $settings['interval_minutes']
+                ?? $pengaturan['interval_menit']
+                ?? (is_numeric($detik)
+                    ? ((int) $detik === 10 ? round(10 / 60, 6) : round(((int) $detik) / 60, 4))
+                    : null);
+
+            if ($detik !== null || $menit !== null) {
                 return response()->json([
-                    'ok' => false,
-                    'message' => 'Gagal mengambil status interval capture.',
-                    'detail' => $response->json(),
-                ], 502);
+                    'ok' => true,
+                    'message' => 'Status interval berhasil diperoleh dari Firebase.',
+                    'interval_seconds' => is_numeric($detik) ? (int) $detik : null,
+                    'interval_minutes' => is_numeric($menit) ? (float) $menit : null,
+                ]);
             }
-
-            return response()->json([
-                'ok' => true,
-                'message' => 'Status interval berhasil diperoleh.',
-                'data' => $response->json(),
-            ]);
-
-        } catch (\Throwable $e) {
-            return response()->json([
-                'ok' => false,
-                'message' => 'Tidak dapat terhubung ke IoT Backend.',
-                'detail' => $e->getMessage(),
-            ], 500);
+        } catch (Throwable $e) {
+            report($e);
         }
+
+        $cameraBackendUrl = $this->cameraBackendUrl();
+        if ($cameraBackendUrl !== '') {
+            try {
+                $response = Http::connectTimeout(3)
+                    ->timeout(5)
+                    ->get($cameraBackendUrl . '/camera/interval');
+
+                if ($response->successful()) {
+                    return response()->json([
+                        'ok' => true,
+                        'message' => 'Status interval berhasil diperoleh.',
+                        'data' => $response->json(),
+                    ]);
+                }
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Interval belum tercatat di Firebase maupun IoT Backend.',
+            'interval_seconds' => null,
+            'interval_minutes' => null,
+        ]);
     }
 
     /**

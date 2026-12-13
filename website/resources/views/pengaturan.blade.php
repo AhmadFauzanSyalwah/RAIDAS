@@ -6,7 +6,7 @@
             <h3>Interval pemantauan</h3>
             <div class="s">Seberapa sering perangkat mengambil data otomatis. Perangkat membaca nilai ini dari Firebase.</div>
             <div class="sw" style="margin-top:12px" role="group" aria-label="Interval pemantauan">
-                <button type="button" data-interval="0.08333333333333333" data-interval-detik="5" aria-pressed="false" disabled>5 detik</button>
+                <button type="button" data-interval="0.166667" data-interval-detik="10" aria-pressed="false" disabled>10 detik</button>
                 <button type="button" data-interval="30" aria-pressed="false" disabled>30 menit</button>
                 <button type="button" data-interval="60" aria-pressed="false" disabled>1 jam</button>
                 <button type="button" data-interval="120" aria-pressed="false" disabled>2 jam</button>

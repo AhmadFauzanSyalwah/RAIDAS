@@ -241,7 +241,7 @@ function pasangInterval() {
         return Math.abs(targetMenit - sekarang) < 0.001;
     };
 
-    bus.addEventListener('settings', () => {
+    const renderTombol = () => {
         let adaAktif = false;
         tombol.forEach((b) => {
             b.disabled = false;
@@ -249,8 +249,16 @@ function pasangInterval() {
             if (aktif) adaAktif = true;
             b.setAttribute('aria-pressed', String(aktif));
         });
-        status.textContent = adaAktif ? '' : 'Perangkat belum menetapkan interval. Pilih salah satu untuk menyimpannya.';
-    });
+        status.textContent = adaAktif
+            ? ''
+            : 'Perangkat belum menetapkan interval. Pilih salah satu untuk menyimpannya.';
+    };
+
+    if (state.settings) {
+        renderTombol();
+    }
+
+    bus.addEventListener('settings', renderTombol);
 
     bus.addEventListener('tanpa-firebase', () => {
         status.textContent = 'Tidak tersedia: browser tidak tersambung ke Firebase.';
@@ -259,15 +267,29 @@ function pasangInterval() {
     tombol.forEach((b) =>
         b.addEventListener('click', async () => {
             status.textContent = 'Menyimpan…';
+            tombol.forEach((btn) => (btn.disabled = true));
+
             try {
                 const detikTombol = Number(b.dataset.intervalDetik);
                 const payload = detikTombol > 0
                     ? { seconds: detikTombol, minutes: Number(b.dataset.interval) }
                     : { minutes: Number(b.dataset.interval) };
 
-                await kirim(cfg.url.interval, payload);
+                const { data } = await kirim(cfg.url.interval, payload);
+
+                state.settings = {
+                    ...(state.settings || {}),
+                    interval_minutes: data.interval_minutes ?? payload.minutes,
+                    interval_seconds:
+                        data.interval_seconds ??
+                        payload.seconds ??
+                        Math.round(payload.minutes * 60),
+                };
+
+                renderTombol();
                 status.textContent = 'Tersimpan. Perangkat memakai interval baru pada siklus berikutnya.';
             } catch (e) {
+                renderTombol();
                 status.textContent = e.message;
             }
         }),
