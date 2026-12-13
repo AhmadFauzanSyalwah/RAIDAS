@@ -351,7 +351,7 @@
                 Titik per 1 menit (WITA) · Maks. 6 titik terakhir &amp; mengulang tiap lewat 00:00 WITA
             </span>
             <div class="beranda-toolbar-actions">
-                <a href="{{ route('riwayat.grafik') }}" class="btn">
+                <a href="{{ route('riwayat.grafik') }}" class="btn d">
                     Lihat Riwayat Grafik
                 </a>
                 <button type="button" class="btn d" id="btnResetGrafik">

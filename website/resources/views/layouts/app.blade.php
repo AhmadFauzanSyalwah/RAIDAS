@@ -459,14 +459,14 @@
             color: #1d4ed8 !important;
         }
 
-        /* Logo sidebar */
+        /* Logo sidebar R utama */
         .app .rail a.logo-link {
             display: flex !important;
             align-items: center;
             justify-content: center;
-            width: 42px !important;
-            height: 68px !important;
-            margin: 2px auto 8px !important;
+            width: 50px !important;
+            height: 58px !important;
+            margin: 4px auto 10px !important;
             padding: 0 !important;
             background: transparent !important;
             border-radius: 0 !important;
@@ -482,12 +482,12 @@
 
         .app .rail .logo {
             display: block !important;
-            width: 42px !important;
-            height: 68px !important;
-            min-width: 42px !important;
-            min-height: 68px !important;
-            max-width: 42px !important;
-            max-height: 68px !important;
+            width: auto !important;
+            height: auto !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-width: 48px !important;
+            max-height: 56px !important;
             flex-shrink: 0 !important;
             object-fit: contain !important;
             margin: 0 !important;
@@ -653,6 +653,9 @@
 
         /* Tombol tema */
         .top .tema-toggle {
+            position: relative;
+            z-index: 5;
+            pointer-events: auto !important;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -663,6 +666,10 @@
             box-shadow: none;
             cursor: pointer;
             user-select: none;
+        }
+
+        .top .tema-toggle * {
+            pointer-events: none;
         }
 
         .tema-toggle__track {
@@ -1059,10 +1066,10 @@
                 >
                     <img
                         class="logo"
-                        src="{{ asset('images/raidas-logo.png') }}"
+                        src="{{ asset('images/logoraidasASLI.png') }}"
                         alt="RAIDAS"
-                        width="42"
-                        height="68"
+                        width="48"
+                        height="56"
                     >
                 </a>
 
@@ -1125,7 +1132,7 @@
 
                 <nav aria-label="Submenu {{ $judul }}">
 
-                    @foreach ($submenu[$bagian] as $item)
+                    @foreach ($submenu[$aktifBagian] ?? [] as $item)
                         <a
                             href="{{ $item[1] }}"
                             @if (($item[2] ?? null) && request()->routeIs($item[2]))
@@ -1247,122 +1254,14 @@
 
     </div>
 
-    <div class="app">
-        <aside class="rail" aria-label="Navigasi utama">
-            <div class="rail-top">
-                <a class="logo-link" href="{{ route('beranda') }}" aria-label="Beranda RAIDAS">
-                    <img class="logo" src="{{ asset('images/logoraidasASLI.png') }}" alt="Logo RAIDAS">
-                </a>
-
-                @foreach ($rel as [$key, $label, $icon, $routes])
-                    @php
-                        $isActive = in_array(\Illuminate\Support\Facades\Route::currentRouteName(), $routes, true)
-                            || ($aktifBagian === $key);
-                    @endphp
-                    <a
-                        href="{{ route($key) }}"
-                        @if ($isActive) aria-current="page" @endif
-                    >
-                        <i>
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="4"></circle>
-                            </svg>
-                        </i>
-                        <span>{{ $label }}</span>
-                    </a>
-                @endforeach
-            </div>
-
-            <div class="rail-bottom">
-                <form class="rail-logout-form" method="post" action="{{ route('logout') }}">
-                    @csrf
-                    <button class="rail-logout-btn" type="submit" title="Keluar">
-                        <i>
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                                <polyline points="16 17 21 12 16 7"></polyline>
-                                <line x1="21" y1="12" x2="9" y2="12"></line>
-                            </svg>
-                        </i>
-                        <span>Keluar</span>
-                    </button>
-                </form>
-            </div>
-        </aside>
-
-        @if (!empty($daftarSub))
-            <aside class="sub" aria-label="Submenu {{ $menuLabels[$aktifBagian] ?? $judul }}">
-                <h2>{{ $menuLabels[$aktifBagian] ?? $judul }}</h2>
-                <p>{{ $ket ?? '' }}</p>
-                <nav>
-                    @foreach ($daftarSub as [$subLabel, $subUrl, $subRouteName])
-                        <a
-                            href="{{ $subUrl }}"
-                            @if (\Illuminate\Support\Facades\Route::currentRouteName() === $subRouteName) aria-current="page" @endif
-                        >
-                            <span>{{ $subLabel }}</span>
-                        </a>
-                    @endforeach
-                </nav>
-            </aside>
-        @endif
-
-        <div class="main-wrap">
-            <header class="top">
-                <div class="srch">
-                    <input
-                        type="search"
-                        placeholder="Cari fitur menu..."
-                        aria-label="Cari fitur menu"
-                        data-cari-fitur
-                        autocomplete="off"
-                    >
-                    <div class="srch-hasil" data-hasil-fitur hidden></div>
-                </div>
-
-                <div class="top-actions" style="display:flex;align-items:center;gap:10px;">
-                    <button
-                        type="button"
-                        class="tema-toggle"
-                        data-ganti-tema
-                        aria-label="Ganti tema"
-                        title="Ganti tema"
-                    >
-                        <span class="tema-toggle__track">
-                            <span class="tema-toggle__thumb">
-                                <svg class="ikon-matahari" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="5"></circle>
-                                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
-                                </svg>
-                                <svg class="ikon-bulan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                                </svg>
-                            </span>
-                        </span>
-                    </button>
-
-                    <button type="button" class="ic" data-muat-ulang title="Muat ulang" aria-label="Muat ulang">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-                            <polyline points="21 3 21 9 15 9"></polyline>
-                        </svg>
-                    </button>
-
-                    <div class="user-badge" title="{{ $operator->nama_operator ?? 'Operator RAIDAS' }}">
-                        <span class="avatar">{{ $inisial }}</span>
-                        <span>{{ $operator->nama_operator ?? 'Operator RAIDAS' }}</span>
-                    </div>
-                </div>
-            </header>
-
-            <main id="isi">
-                @yield('content')
-            </main>
-        </div>
-    </div>
-
     <script>
-        document.documentElement.classList.add('halaman-siap');
+        (function () {
+            var root = document.documentElement;
+            var fiturList = Array.isArray(window.RAIDAS_FITUR) ? window.RAIDAS_FITUR : [];
+            var inputCari = document.querySelector('.top .srch input[name="q"]');
+            var kotakHasil = document.getElementById('srch-hasil');
+
+            root.classList.add('halaman-siap');
 
             var tombolMenu = document.getElementById('mobileMenuToggle');
             var tombolTutupMenu = document.getElementById('mobileMenuClose');
@@ -1470,24 +1369,6 @@
                 }
             }
 
-            function triggerTemaAnimation() {
-                root.classList.add('tema-animasi');
-
-                clearTimeout(animTimer);
-
-                animTimer = setTimeout(function () {
-                    root.classList.remove('tema-animasi');
-                }, 680);
-            }
-
-            document.addEventListener('click', function (e) {
-                var btn = e.target.closest ? e.target.closest('[data-ganti-tema]') : null;
-
-                if (!btn) return;
-
-                triggerTemaAnimation();
-            });
-
             function aktifkanMasuk() {
                 root.classList.remove('halaman-keluar');
                 root.classList.add('halaman-siap');
@@ -1507,90 +1388,51 @@
                 }
             });
 
-            document.addEventListener('click', function (e) {
-                var link = e.target.closest ? e.target.closest('a[href]') : null;
+            if (inputCari && kotakHasil) {
+                inputCari.addEventListener('input', function () {
+                    var kata = (inputCari.value || '').trim().toLowerCase();
 
-                if (!link) return;
+                    if (!kata) {
+                        kotakHasil.innerHTML = '';
+                        kotakHasil.hidden = true;
+                        return;
+                    }
 
-                if (
-                    link.target === '_blank' ||
-                    link.hasAttribute('download') ||
-                    e.ctrlKey || e.metaKey || e.shiftKey || e.altKey
-                ) {
-                    return;
-                }
+                    var cocok = fiturList.filter(function (item) {
+                        return (item.judul && item.judul.toLowerCase().includes(kata)) ||
+                            (item.kategori && item.kategori.toLowerCase().includes(kata)) ||
+                            (item.keywords && item.keywords.includes(kata));
+                    });
 
-                const cocok = fiturList.filter((item) =>
-                    (item.judul && item.judul.toLowerCase().includes(kata)) ||
-                    (item.kategori && item.kategori.toLowerCase().includes(kata)) ||
-                    (item.keywords && item.keywords.includes(kata))
-                );
+                    if (!cocok.length) {
+                        kotakHasil.innerHTML = '<div class="srch-hasil__kosong">Fitur tidak ditemukan.</div>';
+                        kotakHasil.hidden = false;
+                        return;
+                    }
 
-                if (!cocok.length) {
-                    kotakHasil.innerHTML = '<div class="srch-hasil__kosong">Fitur tidak ditemukan.</div>';
+                    kotakHasil.innerHTML = cocok.map(function (item) {
+                        return '<button type="button" class="srch-hasil__item" data-url="' + item.url + '">' +
+                            '<span class="srch-hasil__judul">' + item.judul + '</span>' +
+                            '<span class="srch-hasil__tag">' + item.kategori + '</span>' +
+                            '</button>';
+                    }).join('');
                     kotakHasil.hidden = false;
-                    return;
-                }
+                });
 
-                kotakHasil.innerHTML = cocok.map((item) => `
-                    <button type="button" class="srch-hasil__item" data-url="${item.url}">
-                        <span class="srch-hasil__judul">${item.judul}</span>
-                        <span class="srch-hasil__tag">${item.kategori}</span>
-                    </button>
-                `).join('');
-                kotakHasil.hidden = false;
-            };
-
-            var selektorTombolKonten =
-                'main#isi button:not(.tema-toggle):not([data-muat-ulang]):not(.ic), main#isi .btn, main#isi a.btn, main#isi input[type="submit"], main#isi input[type="button"]';
-
-            var selektorAmbilDataBeranda =
-                'main#isi [data-ambil-data], main#isi [data-ambil-gambar], main#isi button, main#isi .btn, main#isi a.btn, main#isi input[type="submit"], main#isi input[type="button"]';
-
-            function adalahTombolAmbilData(el) {
-                if (!el) return false;
-
-                if (el.matches('[data-ambil-data], [data-ambil-gambar]')) {
-                    return true;
-                }
-
-                var teks = (el.textContent || el.value || '').trim().toLowerCase();
-
-                return teks.indexOf('ambil data') !== -1;
-            }
-
-            if (kotakHasil) {
-                kotakHasil.addEventListener('click', (e) => {
-                    const btn = e.target.closest('.srch-hasil__item');
+                kotakHasil.addEventListener('click', function (e) {
+                    var btn = e.target.closest ? e.target.closest('.srch-hasil__item') : null;
                     if (btn && btn.dataset.url) {
                         window.location.href = btn.dataset.url;
                     }
                 });
             }
 
-            document.addEventListener('click', (e) => {
+            document.addEventListener('click', function (e) {
                 if (kotakHasil && !e.target.closest('.srch')) {
                     kotakHasil.hidden = true;
                 }
-
-                const toggleTema = e.target.closest('[data-ganti-tema]');
-                if (toggleTema) {
-                    document.documentElement.classList.add('tema-animasi');
-                    const sekarang = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-                    document.documentElement.dataset.theme = sekarang;
-                    try {
-                        localStorage.setItem('raidas-tema', sekarang);
-                    } catch (err) {}
-                    window.setTimeout(() => {
-                        document.documentElement.classList.remove('tema-animasi');
-                    }, 620);
-                }
-
-                if (e.target.closest('[data-muat-ulang]')) {
-                    window.location.reload();
-                }
             });
-        });
+        })();
     </script>
 </body>
 </html>

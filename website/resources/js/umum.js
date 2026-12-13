@@ -43,17 +43,28 @@ export function pasangUmum() {
 
     sinkronkanTombolTema();
 
+    let temaTimer = null;
+
     $$('[data-ganti-tema]').forEach((tombol) =>
-        tombol.addEventListener('click', () => {
+        tombol.addEventListener('click', (e) => {
+            e.preventDefault();
             const root = document.documentElement;
+            root.classList.add('tema-animasi');
+            if (temaTimer) clearTimeout(temaTimer);
+
             const baru = root.dataset.theme === 'dark' ? 'light' : 'dark';
             root.dataset.theme = baru;
             sinkronkanTombolTema();
+
             try {
                 localStorage.setItem('raidas-tema', baru);
             } catch {
                 /* penyimpanan diblokir: tema tetap berlaku untuk sesi ini */
             }
+
+            temaTimer = window.setTimeout(() => {
+                root.classList.remove('tema-animasi');
+            }, 680);
         }),
     );
 
