@@ -14,9 +14,15 @@ Route::get('/test', function () {
     ]);
 });
 
+// Registrasi token FCM perangkat
 Route::post('/device-tokens', [DeviceTokenController::class, 'store'])
     ->middleware('throttle:30,1')
     ->name('api.device-tokens.store');
+
+// Menonaktifkan token FCM saat pengguna logout
+Route::post('/device-tokens/deactivate', [DeviceTokenController::class, 'deactivate'])
+    ->middleware('throttle:30,1')
+    ->name('api.device-tokens.deactivate');
 
 // API Dashboard Mobile
 Route::get('/dashboard', [DashboardController::class, 'index'])

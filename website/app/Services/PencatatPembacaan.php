@@ -251,6 +251,8 @@ class PencatatPembacaan
                 ? $this->simpanGambar($data['image'], $waktu)
                 : null;
 
+            $gambar = null;
+
             if ($path) {
                 $gambar = Gambar::create([
                     'waktu_pengambilan' => $waktu,
@@ -354,55 +356,33 @@ class PencatatPembacaan
                 'id_penumpukan' => $penumpukan?->id_penumpukan,
             ]);
 
-<<<<<<< HEAD
-            // Kirim notifikasi hanya ketika status valid berubah.
-            if (
-                in_array($status, $statusNotifikasi, true) &&
-                $status !== $statusSebelumnya
-            ) {
-                DB::afterCommit(function () use (
-                    $status,
-                    $keterangan
-                ) {
-                    app(NotifikasiFcmService::class)
-                        ->kirimPerubahanStatus(
-                            $status,
-                            $keterangan
-                        );
-                });
-            }
-
-            // Firmware menggunakan ON/OFF.
-            // Tetap mendukung format MENYALA/MATI.
-=======
             /*
-             * Notifikasi status.
-             *
-             * Belum lengkap diberitahukan ketika pertama masuk
-             * kondisi tersebut.
-             *
-             * Status normal hanya diberitahukan saat berubah.
+             * Notifikasi capture.
+             * Hanya dijadwalkan jika record gambar berhasil dibuat.
+             * Manual khusus Admin, otomatis untuk semua penerima aktif.
              */
-            if (
-                $status === 'Belum lengkap' &&
-                $statusSebelumnya !== 'Belum lengkap'
-            ) {
+            if ($gambar !== null) {
                 $this->jadwalkanNotifikasi(
-                    'Data RAIDAS belum lengkap',
-                    $keterangan,
+                    $permintaan
+                        ? 'Pengambilan gambar manual berhasil'
+                        : 'Pengambilan gambar otomatis berhasil',
+                    'Gambar berhasil disimpan. Status: ' . $status,
                     [
-                        'type' => 'status_incomplete',
+                        'type' => 'capture',
+                        'capture_type' => $permintaan
+                            ? 'manual'
+                            : 'automatic',
                         'status' => $status,
                         'pemantauan_id' =>
                             (string) $pemantauan->id_pemantauan,
-                    ]
+                    ],
+                    $permintaan !== null
                 );
-            } elseif (
-                in_array(
-                    $status,
-                    ['Aman', 'Siaga', 'Bahaya'],
-                    true
-                ) &&
+            }
+
+            // Kirim notifikasi hanya ketika status valid berubah.
+            if (
+                in_array($status, $statusNotifikasi, true) &&
                 $status !== $statusSebelumnya
             ) {
                 $this->jadwalkanNotifikasi(
@@ -419,32 +399,8 @@ class PencatatPembacaan
                 );
             }
 
-            /*
-             * Notifikasi capture hanya jika gambar berhasil
-             * disimpan/direferensikan dan record gambar dibuat.
-             */
-            if ($path) {
-                $this->jadwalkanNotifikasi(
-                    $permintaan
-                        ? 'Pengambilan gambar manual berhasil'
-                        : 'Pengambilan gambar otomatis berhasil',
-                    'Gambar berhasil disimpan. Status: ' . $status,
-                    [
-                        'type' => 'capture',
-                        'capture_type' =>
-                            $permintaan ? 'manual' : 'automatic',
-                        'status' => $status,
-                        'pemantauan_id' =>
-                            (string) $pemantauan->id_pemantauan,
-                    ]
-                );
-            }
-
-            /*
-             * Status lampu dan perangkat tetap menggunakan
-             * mekanisme lama.
-             */
->>>>>>> 4d9cfec (mengatur pencatatan pembacaan)
+            // Firmware menggunakan ON/OFF.
+            // Tetap mendukung format MENYALA/MATI.
             $statusLampu = strtoupper(
                 trim((string) ($cahayaData['status_lampu'] ?? ''))
             );
@@ -470,13 +426,20 @@ class PencatatPembacaan
     private function jadwalkanNotifikasi(
         string $judul,
         string $isi,
-        array $payload
+        array $payload,
+        bool $khususAdmin = false
     ): void {
-        DB::afterCommit(function () use ($judul, $isi, $payload) {
+        DB::afterCommit(function () use (
+            $judul,
+            $isi,
+            $payload,
+            $khususAdmin
+        ) {
             app(NotifikasiFcm::class)->kirim(
                 $judul,
                 $isi,
-                $payload
+                $payload,
+                $khususAdmin
             );
         });
     }
