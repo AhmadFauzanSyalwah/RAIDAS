@@ -35,11 +35,6 @@ build/
 dataset/
 lokasi-proyek/
 
-# model hasil training
-models/
-notebook/models/
-*.h5
-*.keras
 
 # sampah otomatis
 __pycache__/

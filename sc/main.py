@@ -36,11 +36,19 @@ BASE_DIR = Path(__file__).resolve().parent
 
 load_dotenv(BASE_DIR / ".env")
 
-# Backend IoT milik anggota IoT
+# Backend IoT (sesuaikan IP & port dengan backend IoT aktif, misalnya 192.168.100.25:8001)
 RAIDAS_BACKEND_URL = os.getenv(
     "RAIDAS_BACKEND_URL",
-    "http://192.168.100.10:8001"
+    "http://iot-backend:8000"
 ).rstrip("/")
+
+# Path endpoint di backend IoT untuk meminta kamera capture.
+# Bisa diganti lewat .env tanpa mengubah kode, misalnya:
+# RAIDAS_CAMERA_PATH=/api/capture
+RAIDAS_CAMERA_PATH = os.getenv(
+    "RAIDAS_CAMERA_PATH",
+    "/camera/request"
+)
 
 # Timeout diperbesar karena proses capture dan prediksi
 # sebelumnya membutuhkan sekitar 27 detik.
@@ -247,6 +255,7 @@ async def lifespan(app: FastAPI):
     print("[CNN] Model:", MODEL_NAME)
 
     print("[RAIDAS] Backend:", RAIDAS_BACKEND_URL)
+    print("[RAIDAS] Path kamera:", RAIDAS_CAMERA_PATH)
 
     if DATABASE_URL:
         print("[DATABASE] DATABASE_URL tersedia.")
@@ -340,16 +349,19 @@ async def trigger_capture(req: TriggerRequest):
             detail="Device ID tidak boleh kosong."
         )
 
+    url_tujuan = f"{RAIDAS_BACKEND_URL}{RAIDAS_CAMERA_PATH}"
+
     print("======================================")
     print("[REQUEST] Permintaan capture diterima.")
     print("[REQUEST] Device ID:", device_id)
     print("[REQUEST] Backend:", RAIDAS_BACKEND_URL)
+    print("[REQUEST] URL tujuan:", url_tujuan)
     print("======================================")
 
     try:
 
         response = await app.state.http.post(
-            f"{RAIDAS_BACKEND_URL}/camera/request",
+            url_tujuan,
             json={
                 "device_id": device_id
             },
@@ -394,12 +406,15 @@ async def trigger_capture(req: TriggerRequest):
             "[REQUEST] Backend HTTP error:",
             error.response.status_code
         )
+        print("[REQUEST] URL yang dipanggil:", error.request.url)
+        print("[REQUEST] Isi respons backend:", error.response.text)
 
         raise HTTPException(
             status_code=502,
             detail=(
                 "RAIDAS Backend memberikan HTTP error: "
-                f"{error.response.status_code}"
+                f"{error.response.status_code} "
+                f"pada {error.request.url}"
             )
         )
 
