@@ -1,6 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:raidas_mobile/services/messaging_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -78,11 +77,8 @@ class _LoginPageState extends State<LoginPage> {
         password: _pass.text,
       );
 
-      // MessagingService akan melewati pendaftaran token
-      // jika akun Warga belum terverifikasi.
-      await MessagingService().registerCurrentDevice();
-
-      // AuthGate akan mengatur halaman berdasarkan status akun.
+      // AuthGate menangani registrasi token FCM
+      // setelah sesi pengguna terdeteksi.
     } on FirebaseAuthException catch (e) {
       String pesanError = 'Gagal masuk. Periksa koneksi Anda.';
 
@@ -236,7 +232,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 12),
         const Text(
-          'Selamat datang!',
+          'SELAMAT DATANG!',
           textAlign: TextAlign.left,
           style: TextStyle(
             color: Colors.white,
@@ -256,7 +252,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 11),
         const Text(
-          '“Saluran tanpa sampah,\nRaidas solusinya”',
+          '“Saluran tanpa sampah,\nRAIDAS solusinya”',
           textAlign: TextAlign.left,
           style: TextStyle(
             color: Color(0xFFE5E9FF),
@@ -416,7 +412,7 @@ class _LoginPageState extends State<LoginPage> {
         children: [
           Center(
             child: Text(
-              _isRegisterMode ? 'DAFTAR WARGA' : 'MASUK',
+              _isRegisterMode ? 'DAFTAR AKUN BARU' : 'MASUK',
               style: const TextStyle(
                 color: _navy,
                 fontSize: 22,
@@ -550,7 +546,7 @@ class _LoginPageState extends State<LoginPage> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: Text(
-                    _isRegisterMode ? 'Masuk' : 'Daftar sebagai Warga',
+                    _isRegisterMode ? 'Masuk' : 'Daftar Akun Baru',
                     style: const TextStyle(
                       color: _blue,
                       fontSize: 12,

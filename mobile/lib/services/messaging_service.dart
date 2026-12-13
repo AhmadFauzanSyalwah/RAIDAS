@@ -14,7 +14,6 @@ class MessagingService {
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
-  // Channel notifikasi Android.
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
     'raidas_notifications',
     'RAIDAS Notifications',
@@ -25,7 +24,6 @@ class MessagingService {
   // Inisialisasi Firebase Messaging dan notifikasi lokal.
   Future<void> initialize() async {
     try {
-      // Meminta izin notifikasi.
       final settings = await _messaging.requestPermission(
         alert: true,
         badge: true,
@@ -36,7 +34,6 @@ class MessagingService {
         'Status izin notifikasi: ${settings.authorizationStatus}',
       );
 
-      // Inisialisasi notifikasi lokal Android.
       const initializationSettingsAndroid =
           AndroidInitializationSettings('@mipmap/ic_launcher');
 
@@ -46,18 +43,20 @@ class MessagingService {
 
       await _localNotifications.initialize(
         initializationSettings,
+        onDidReceiveNotificationResponse: (response) {
+          _handleLocalNotificationTap(response.payload);
+        },
       );
 
-      // Membuat channel notifikasi Android.
       final androidPlugin =
           _localNotifications.resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>();
 
       await androidPlugin?.createNotificationChannel(_channel);
 
-      // Menerima notifikasi ketika aplikasi terbuka.
+      // Menerima pesan ketika aplikasi sedang terbuka.
       FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
-        debugPrint('Notifikasi FCM diterima saat aplikasi terbuka.');
+        debugPrint('FCM diterima saat aplikasi foreground.');
 
         final title = message.notification?.title ??
             message.data['title']?.toString() ??
@@ -67,23 +66,46 @@ class MessagingService {
             message.data['body']?.toString() ??
             'Anda menerima notifikasi baru.';
 
-        debugPrint('Judul: $title');
-        debugPrint('Isi: $body');
-
         await _showNotification(
           title: title,
           body: body,
           id: message.hashCode,
+          payload: jsonEncode(message.data),
         );
       });
 
-      // Mendaftarkan ulang token jika FCM memberikan token baru.
-      _messaging.onTokenRefresh.listen((newToken) {
-        debugPrint('FCM token diperbarui.');
-        _registerToken(newToken);
+      // Aplikasi dibuka melalui notifikasi FCM.
+      FirebaseMessaging.onMessageOpenedApp.listen((message) {
+        _handleRemoteNotificationTap(message);
       });
 
-      // Mengambil token perangkat.
+      // Memeriksa notifikasi yang membuka aplikasi dari keadaan tertutup.
+      final initialMessage = await _messaging.getInitialMessage();
+
+      if (initialMessage != null) {
+        _handleRemoteNotificationTap(initialMessage);
+      }
+
+      // Registrasi ulang ketika token FCM berubah.
+      _messaging.onTokenRefresh.listen((newToken) async {
+        debugPrint('FCM token diperbarui.');
+
+        final user = FirebaseAuth.instance.currentUser;
+
+        if (user == null) {
+          debugPrint(
+            'Token baru belum diregistrasikan karena pengguna logout.',
+          );
+          return;
+        }
+
+        if (!_isEligibleUser(user)) {
+          return;
+        }
+
+        await _registerToken(newToken);
+      });
+
       final token = await _messaging.getToken();
 
       if (token != null) {
@@ -94,11 +116,21 @@ class MessagingService {
     }
   }
 
-  // Menampilkan notifikasi lokal.
+  // Admin dan Warga terverifikasi dapat menerima notifikasi.
+  bool _isEligibleUser(User user) {
+    if (UserRoleService.isAdmin) {
+      return true;
+    }
+
+    return user.emailVerified;
+  }
+
+  // Menampilkan notifikasi lokal ketika aplikasi terbuka.
   Future<void> _showNotification({
     required String title,
     required String body,
     required int id,
+    String? payload,
   }) async {
     const androidDetails = AndroidNotificationDetails(
       'raidas_notifications',
@@ -118,12 +150,55 @@ class MessagingService {
       title,
       body,
       notificationDetails,
+      payload: payload,
     );
   }
 
-  // Dipanggil setelah pengguna berhasil login.
+  // Menangani tap notifikasi lokal.
+  void _handleLocalNotificationTap(String? payload) {
+    debugPrint('Notifikasi lokal RAIDAS dibuka.');
+
+    if (payload == null || payload.isEmpty) {
+      return;
+    }
+
+    try {
+      final data = jsonDecode(payload);
+
+      if (data is Map<String, dynamic>) {
+        debugPrint('Data notifikasi: $data');
+      }
+    } catch (e) {
+      debugPrint('Payload notifikasi lokal bukan JSON valid.');
+    }
+  }
+
+  // Menangani tap notifikasi FCM.
+  void _handleRemoteNotificationTap(RemoteMessage message) {
+    debugPrint('Notifikasi FCM RAIDAS dibuka.');
+
+    if (message.data.isNotEmpty) {
+      debugPrint('Data notifikasi: ${message.data}');
+    }
+  }
+
+  // Registrasi token perangkat setelah pengguna berhasil login.
   Future<void> registerCurrentDevice() async {
     try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        debugPrint('Tidak ada pengguna login untuk registrasi FCM.');
+        return;
+      }
+
+      if (!_isEligibleUser(user)) {
+        debugPrint(
+          'Pengguna belum memenuhi syarat registrasi notifikasi.',
+        );
+        return;
+      }
+
       final token = await _messaging.getToken();
 
       if (token == null) {
@@ -133,26 +208,33 @@ class MessagingService {
 
       await _registerToken(token);
     } catch (e) {
-      debugPrint('Gagal mengambil token perangkat: $e');
+      debugPrint('Gagal mendaftarkan perangkat FCM: $e');
     }
   }
 
-  // Mengirim token perangkat ke API Laravel.
+  // Dipertahankan agar pemanggil logout yang sudah ada tidak rusak.
+  // Belum menonaktifkan token karena endpoint Laravel belum tersedia.
+  Future<bool> deactivateCurrentDevice() async {
+    debugPrint(
+      'Penonaktifan token FCM dilewati: endpoint belum tersedia.',
+    );
+
+    return false;
+  }
+
+  // Mengirim token FCM ke endpoint Laravel yang sudah tersedia.
   Future<void> _registerToken(String fcmToken) async {
     try {
       final user = FirebaseAuth.instance.currentUser;
 
       if (user == null) {
-        debugPrint('Pengguna belum login. Pendaftaran token ditunda.');
+        debugPrint('Pengguna belum login. Registrasi token dibatalkan.');
         return;
       }
 
-      // Warga wajib memverifikasi email sebelum mendaftarkan token.
-      // Admin tetap diperbolehkan menggunakan mekanisme sebelumnya.
-      if (!user.emailVerified && !UserRoleService.isAdmin) {
+      if (!_isEligibleUser(user)) {
         debugPrint(
-          'Email Warga belum terverifikasi. '
-          'Pendaftaran token FCM dilewati.',
+          'Pengguna belum memenuhi syarat. Registrasi token dilewati.',
         );
         return;
       }
@@ -161,6 +243,14 @@ class MessagingService {
 
       if (idToken == null) {
         debugPrint('Firebase ID Token tidak tersedia.');
+        return;
+      }
+
+      // Memastikan sesi belum berubah.
+      final currentUser = FirebaseAuth.instance.currentUser;
+
+      if (currentUser == null || currentUser.uid != user.uid) {
+        debugPrint('Sesi berubah. Registrasi token dibatalkan.');
         return;
       }
 

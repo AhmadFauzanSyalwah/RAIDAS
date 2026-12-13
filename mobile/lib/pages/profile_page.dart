@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:raidas_mobile/theme/theme_controller.dart';
 import 'package:raidas_mobile/widgets/profile/interval_pemantauan_card.dart';
 import 'package:raidas_mobile/services/user_role_service.dart';
+import 'package:raidas_mobile/services/messaging_service.dart';
 
 import '../widgets/navigation/raidas_drawer_key.dart';
 
@@ -50,6 +51,15 @@ class ProfilePage extends StatelessWidget {
     if (confirmed != true) return;
 
     try {
+      // Menonaktifkan token FCM sebelum logout.
+      // Jika gagal, proses logout tetap dilanjutkan.
+      try {
+        await MessagingService().deactivateCurrentDevice();
+      } catch (e) {
+        debugPrint('Deactivation FCM dilewati: $e');
+      }
+
+      // Mengakhiri sesi Firebase Auth.
       await FirebaseAuth.instance.signOut();
     } catch (e) {
       if (!context.mounted) return;
@@ -267,28 +277,31 @@ class ProfilePage extends StatelessWidget {
   }) {
     final colors = Theme.of(context).colorScheme;
 
-    return RadioListTile<ThemeMode>(
-      value: mode,
-      contentPadding: EdgeInsets.zero,
-      activeColor: colors.primary,
-      title: Text(
-        judul,
-        style: TextStyle(
-          color: colors.onSurface,
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
+    return Material(
+      color: Colors.transparent,
+      child: RadioListTile<ThemeMode>(
+        value: mode,
+        contentPadding: EdgeInsets.zero,
+        activeColor: colors.primary,
+        title: Text(
+          judul,
+          style: TextStyle(
+            color: colors.onSurface,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-      ),
-      subtitle: Text(
-        deskripsi,
-        style: TextStyle(
-          color: colors.onSurfaceVariant,
-          fontSize: 11,
+        subtitle: Text(
+          deskripsi,
+          style: TextStyle(
+            color: colors.onSurfaceVariant,
+            fontSize: 11,
+          ),
         ),
-      ),
-      secondary: Icon(
-        icon,
-        color: colors.primary,
+        secondary: Icon(
+          icon,
+          color: colors.primary,
+        ),
       ),
     );
   }

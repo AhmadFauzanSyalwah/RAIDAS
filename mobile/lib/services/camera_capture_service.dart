@@ -19,7 +19,9 @@ class CameraCaptureService {
     }
 
     final response = await http.post(
-      Uri.parse(ApiServerConfig.endpoint('kontrol/ambil')),
+      Uri.parse(
+        ApiServerConfig.endpoint('kontrol/ambil'),
+      ),
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
@@ -57,7 +59,9 @@ class CameraCaptureService {
     }
 
     if (response.statusCode == 409) {
-      throw Exception(message ?? 'Perangkat RAIDAS belum terdaftar.');
+      throw Exception(
+        message ?? 'Perangkat RAIDAS belum terdaftar.',
+      );
     }
 
     if (response.statusCode == 502) {
@@ -67,7 +71,9 @@ class CameraCaptureService {
     }
 
     if (response.statusCode == 429) {
-      throw Exception('Terlalu banyak permintaan. Silakan coba lagi.');
+      throw Exception(
+        'Terlalu banyak permintaan. Silakan coba lagi.',
+      );
     }
 
     throw Exception(

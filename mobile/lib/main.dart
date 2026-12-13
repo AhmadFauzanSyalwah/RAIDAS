@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'package:raidas_mobile/pages/login_page.dart';
 import 'package:raidas_mobile/pages/home_shell.dart';
@@ -11,11 +12,32 @@ import 'package:raidas_mobile/services/user_role_service.dart';
 
 import 'firebase_options.dart';
 
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(
+  RemoteMessage message,
+) async {
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  debugPrint(
+    'FCM background diterima: ${message.messageId}',
+  );
+
+  debugPrint(
+    'FCM background data: ${message.data}',
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  FirebaseMessaging.onBackgroundMessage(
+    firebaseMessagingBackgroundHandler,
   );
 
   await MessagingService().initialize();
@@ -55,13 +77,45 @@ class RaidasApp extends StatelessWidget {
   }
 }
 
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   final ThemeController themeController;
 
   const AuthGate({
     super.key,
     required this.themeController,
   });
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  String? _registrationAttemptedUid;
+
+  Future<void> _registerDeviceForActiveUser(User user) async {
+    if (_registrationAttemptedUid == user.uid) {
+      return;
+    }
+
+    // Jangan mendaftarkan token jika akun Warga belum terverifikasi.
+    final role = UserRoleService.currentRole;
+
+    if (role == RaidasUserRole.warga && !user.emailVerified) {
+      return;
+    }
+
+    // Pastikan pengguna masih sama sebelum registrasi.
+    if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+      return;
+    }
+
+    // Tandai sebelum menjalankan proses agar tidak dipanggil berulang.
+    _registrationAttemptedUid = user.uid;
+
+    debugPrint('Memulai registrasi FCM untuk sesi aktif.');
+
+    await MessagingService().registerCurrentDevice();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,11 +140,17 @@ class AuthGate extends StatelessWidget {
             return EmailVerificationScreen(user: user);
           }
 
+          // Registrasi token untuk sesi aktif maupun login baru.
+          _registerDeviceForActiveUser(user);
+
           return HomeShell(
-            themeController: themeController,
+            themeController: widget.themeController,
             role: role,
           );
         }
+
+        // Reset agar pengguna yang login kembali dapat didaftarkan.
+        _registrationAttemptedUid = null;
 
         return const LoginPage();
       },
@@ -111,7 +171,8 @@ class EmailVerificationScreen extends StatefulWidget {
       _EmailVerificationScreenState();
 }
 
-class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
+class _EmailVerificationScreenState
+    extends State<EmailVerificationScreen> {
   bool _isLoading = false;
 
   Future<void> _kirimUlangVerifikasi() async {
@@ -217,7 +278,19 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   Future<void> _keluar() async {
     if (_isLoading) return;
 
-    await FirebaseAuth.instance.signOut();
+    try {
+      // Nonaktifkan token FCM sebelum mengakhiri sesi.
+      // Jika gagal, logout tetap dilanjutkan.
+      try {
+        await MessagingService().deactivateCurrentDevice();
+      } catch (e) {
+        debugPrint('Deactivation FCM dilewati: $e');
+      }
+
+      await FirebaseAuth.instance.signOut();
+    } catch (e) {
+      debugPrint('Gagal keluar dari akun: $e');
+    }
   }
 
   @override

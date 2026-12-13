@@ -87,10 +87,12 @@ class _HomeShellState extends State<HomeShell> {
       icon: Icons.history_rounded,
       selectedIcon: Icons.history_rounded,
     ),
-    const _MenuItem(
+    _MenuItem(
       pageIndex: 6,
       title: 'Profil',
-      subtitle: 'Informasi akun dan interval',
+      subtitle: widget.role == RaidasUserRole.admin
+          ? 'Informasi akun dan interval'
+          : 'Informasi akun',
       icon: Icons.person_outline_rounded,
       selectedIcon: Icons.person_rounded,
     ),
