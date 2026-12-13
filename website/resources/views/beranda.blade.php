@@ -348,7 +348,7 @@
         {{-- TOOLBAR & 2 GRAFIK TREN (KIRI & KANAN) --}}
         <div class="beranda-charts-toolbar">
             <span class="s" id="statusSimpanGrafik">
-                Grafik per 1 menit (WITA) · Tersimpan tetap &amp; mengulang tiap lewat 00:00 WITA
+                Titik per 1 menit (WITA) · Maks. 6 titik terakhir &amp; mengulang tiap lewat 00:00 WITA
             </span>
             <div class="beranda-toolbar-actions">
                 <a href="{{ route('riwayat.grafik') }}" class="btn">
@@ -519,14 +519,29 @@
             const btnResetGrafik = document.getElementById('btnResetGrafik');
             const statusSimpanGrafik = document.getElementById('statusSimpanGrafik');
 
-            const STORAGE_KEY = 'raidas_beranda_grafik_persisten_v1';
-            const MAX_POINTS = 1440;
+            const STORAGE_KEY = 'raidas_beranda_grafik_1m_v5';
+            const KUNCI_LAMA = [
+                'raidas_beranda_grafik_persisten_v1',
+                'raidas_beranda_grafik_v1',
+                'raidas_beranda_grafik_v2',
+                'raidas_beranda_grafik_1m_v1',
+                'raidas_beranda_grafik_1m_v2',
+                'raidas_beranda_grafik_1m_v3',
+                'raidas_beranda_grafik_1m_v4',
+            ];
+            const MAKS_TITIK = 6;
             const INTERVAL_DETIK = 60;
-            const WITA_OFFSET_DETIK = 8 * 3600; // UTC+8 (WITA)
-            const ZONA_WAKTU = 'Asia/Makassar';
+            const WITA_OFFSET_DETIK = 8 * 3600;
+            const ZONA_WAKTU = window.RAIDAS?.timezone || 'Asia/Makassar';
 
             const bucketMenit = (detik) => Math.floor(Number(detik) / INTERVAL_DETIK);
-            const ukuranTitik = (jumlah) => (jumlah > 24 ? 2 : jumlah > 6 ? 2.5 : 3.5);
+            const ukuranTitik = (jumlah) => (jumlah > 4 ? 2 : 3);
+
+            const bersihkanKunciLama = () => {
+                try {
+                    KUNCI_LAMA.forEach((k) => localStorage.removeItem(k));
+                } catch (_) {}
+            };
 
             const getTanggalWitaDariDetik = (detik) => {
                 const witaDate = new Date((Number(detik) + WITA_OFFSET_DETIK) * 1000);
@@ -661,7 +676,7 @@
 
                 return Array.from(peta.values())
                     .sort((a, b) => a.t - b.t)
-                    .slice(-MAX_POINTS);
+                    .slice(-MAKS_TITIK);
             };
 
             const muatTitikTersimpan = (tanggalWitaTarget = hariAktifWita) => {
@@ -758,11 +773,6 @@
             };
 
             const renderUlangChart = () => {
-                if (typeof Chart === 'undefined') {
-                    perbaruiRingkasan(points);
-                    return;
-                }
-
                 const radius = ukuranTitik(points.length);
                 const labels = points.map((p) => fmtJam(p.t));
                 const dataAir = points.map((p) => p.air);
@@ -793,7 +803,7 @@
                 simpanTitik(points, hariAktifWita);
                 renderUlangChart();
                 if (statusSimpanGrafik) {
-                    statusSimpanGrafik.textContent = `Siklus hari baru (${hariAktifWita} WITA) dimulai · Tersimpan tetap`;
+                    statusSimpanGrafik.textContent = `Siklus hari baru (${hariAktifWita} WITA) dimulai · Titik per 1 menit`;
                 }
                 return true;
             };
@@ -804,12 +814,7 @@
                 if (fallbackAir) fallbackAir.classList.remove('is-visible');
                 if (fallbackKeruh) fallbackKeruh.classList.remove('is-visible');
 
-                try {
-                    localStorage.removeItem('raidas_beranda_grafik_v1');
-                    localStorage.removeItem('raidas_beranda_grafik_v2');
-                    localStorage.removeItem('raidas_beranda_grafik_1m_v3');
-                    localStorage.removeItem('raidas_beranda_grafik_1m_v4');
-                } catch (_) {}
+                bersihkanKunciLama();
 
                 hariAktifWita = getTanggalWitaSekarang();
                 const nowSec = Math.floor(Date.now() / 1000);
@@ -880,8 +885,7 @@
                                 x: {
                                     grid: { display: false },
                                     ticks: {
-                                        autoSkip: true,
-                                        maxTicksLimit: 6,
+                                        autoSkip: false,
                                         maxRotation: 0,
                                         minRotation: 0,
                                         color: '#94a3b8',
@@ -950,8 +954,7 @@
                                 x: {
                                     grid: { display: false },
                                     ticks: {
-                                        autoSkip: true,
-                                        maxTicksLimit: 6,
+                                        autoSkip: false,
                                         maxRotation: 0,
                                         minRotation: 0,
                                         color: '#94a3b8',
@@ -995,12 +998,9 @@
 
             if (btnResetGrafik) {
                 btnResetGrafik.addEventListener('click', () => {
+                    bersihkanKunciLama();
                     try {
                         localStorage.removeItem(STORAGE_KEY);
-                        localStorage.removeItem('raidas_beranda_grafik_v1');
-                        localStorage.removeItem('raidas_beranda_grafik_v2');
-                        localStorage.removeItem('raidas_beranda_grafik_1m_v3');
-                        localStorage.removeItem('raidas_beranda_grafik_1m_v4');
                     } catch (_) {}
 
                     hariAktifWita = getTanggalWitaSekarang();
@@ -1017,7 +1017,7 @@
                     renderUlangChart();
 
                     if (statusSimpanGrafik) {
-                        statusSimpanGrafik.textContent = 'Riwayat grafik Beranda telah direset & tersimpan tetap mulai titik saat ini';
+                        statusSimpanGrafik.textContent = 'Riwayat grafik Beranda telah direset · Titik per 1 menit (maks. 6 titik)';
                     }
                 });
             }
@@ -1055,7 +1055,7 @@
                 perbaruiRingkasan(points, levelAirBaru);
 
                 if (statusSimpanGrafik) {
-                    statusSimpanGrafik.textContent = 'Grafik per 1 menit (WITA) · Tersimpan tetap & mengulang tiap lewat 00:00 WITA';
+                    statusSimpanGrafik.textContent = 'Titik per 1 menit (WITA) · Maks. 6 titik terakhir & mengulang tiap lewat 00:00 WITA';
                 }
             });
 
