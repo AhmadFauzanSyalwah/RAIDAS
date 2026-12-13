@@ -26,7 +26,7 @@
         ['air', 'Air', 'drop', ['air', 'air.kekeruhan']],
         ['cahaya', 'Cahaya', 'bulb', ['cahaya', 'led']],
         ['kamera', 'Kamera', 'cam', ['kamera', 'kamera.ambil', 'kamera.penumpukan']],
-        ['riwayat', 'Riwayat', 'clock', ['riwayat', 'riwayat.waktu']],
+        ['riwayat', 'Riwayat', 'clock', ['riwayat', 'riwayat.waktu', 'riwayat.grafik']],
         ['perangkat', 'Perangkat', 'iot', ['perangkat', 'perangkat.konektivitas']],
         ['pengaturan', 'Pengaturan', 'set', ['pengaturan', 'pengaturan.pengguna']],
     ];
@@ -59,6 +59,7 @@
         'riwayat' => [
             ['Riwayat Pemantauan', route('riwayat'), 'riwayat'],
             ['Waktu Pencatatan', route('riwayat.waktu'), 'riwayat.waktu'],
+            ['Riwayat Grafik', route('riwayat.grafik'), 'riwayat.grafik'],
         ],
 
         'perangkat' => [
@@ -89,6 +90,7 @@
         'kamera.penumpukan' => 'penumpukan sampah sumbatan penuh volume',
         'riwayat' => 'riwayat pemantauan log data tabel histori',
         'riwayat.waktu' => 'waktu pencatatan jam tanggal timestamp jadwal',
+        'riwayat.grafik' => 'riwayat grafik tren harian ketinggian air kekeruhan chart',
         'perangkat' => 'status perangkat esp32 iot online offline',
         'perangkat.konektivitas' => 'konektivitas wifi sinyal koneksi firebase jaringan',
         'pengaturan' => 'interval data jeda kirim waktu pengaturan',
@@ -455,7 +457,7 @@
             color: #1d4ed8 !important;
         }
 
-        /* Logo sidebar (diperkecil sedikit agar proporsional) */
+        /* Logo sidebar */
         .app .rail a.logo-link {
             display: flex !important;
             align-items: center;
@@ -919,11 +921,7 @@
             background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%) !important;
         }
 
-        /* =====================================================
-           KHUSUS TAMPILAN HP (<= 719px)
-           1. Search bar panjang & tombol tema bulat kecil
-           2. Tombol panah tutup sidebar proporsional (36px)
-           ===================================================== */
+        /* KHUSUS TAMPILAN HP (<= 719px) */
         .mobile-sidebar-close {
             display: none;
         }
@@ -1268,12 +1266,6 @@
             var root = document.documentElement;
             var btnLoader = document.getElementById('raidasBtnLoader');
 
-            /*
-             * =====================================================
-             * SIDEBAR HAMBURGER MOBILE
-             * =====================================================
-             */
-
             var tombolMenu = document.getElementById('mobileMenuToggle');
             var tombolTutupMenu = document.getElementById('mobileMenuClose');
             var navigasiMobile = document.getElementById('mobileNavigation');
@@ -1380,12 +1372,6 @@
                 }
             }
 
-            /*
-             * =====================================================
-             * ANIMASI TEMA
-             * =====================================================
-             */
-
             function triggerTemaAnimation() {
                 root.classList.add('tema-animasi');
 
@@ -1403,12 +1389,6 @@
 
                 triggerTemaAnimation();
             });
-
-            /*
-             * =====================================================
-             * ANIMASI MASUK HALAMAN
-             * =====================================================
-             */
 
             function aktifkanMasuk() {
                 root.classList.remove('halaman-keluar');
@@ -1428,12 +1408,6 @@
                     tutupMenu(false);
                 }
             });
-
-            /*
-             * =====================================================
-             * ANIMASI PERPINDAHAN HALAMAN
-             * =====================================================
-             */
 
             document.addEventListener('click', function (e) {
                 var link = e.target.closest ? e.target.closest('a[href]') : null;
@@ -1463,12 +1437,6 @@
                 root.classList.remove('halaman-siap');
                 root.classList.add('halaman-keluar');
             });
-
-            /*
-             * =====================================================
-             * ANIMASI TOMBOL KONTEN
-             * =====================================================
-             */
 
             var selektorTombolKonten =
                 'main#isi button:not(.tema-toggle):not([data-muat-ulang]):not(.ic), main#isi .btn, main#isi a.btn, main#isi input[type="submit"], main#isi input[type="button"]';

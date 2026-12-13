@@ -208,15 +208,15 @@ class HalamanController extends Controller
 
     public function led(): View
     {
-    $aktivitasLed = DB::table('aktivitas_led')
-        ->orderByDesc('waktu_aktivitas')
-        ->orderByDesc('id')
-        ->limit(100)
-        ->get();
+        $aktivitasLed = DB::table('aktivitas_led')
+            ->orderByDesc('waktu_aktivitas')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
 
-    return view('cahaya.led', [
-        'aktivitasLed' => $aktivitasLed,
-    ]);
+        return view('cahaya.led', [
+            'aktivitasLed' => $aktivitasLed,
+        ]);
     }
 
     public function kamera(): View
@@ -267,6 +267,80 @@ class HalamanController extends Controller
             'terbaru' => $this->data->terbaru(),
             'cari' => $cari,
             'sumber' => $request->query('sumber'),
+        ]);
+    }
+
+    public function riwayatGrafik(Request $request): View
+    {
+        // Ambil daftar tanggal unik yang memiliki data pemantauan (30 hari terakhir)
+        $daftarTanggal = Pemantauan::query()
+            ->selectRaw('DATE(waktu_pemantauan) as tanggal')
+            ->whereNotNull('waktu_pemantauan')
+            ->groupByRaw('DATE(waktu_pemantauan)')
+            ->orderByDesc('tanggal')
+            ->limit(30)
+            ->pluck('tanggal')
+            ->map(fn ($tgl) => Carbon::parse($tgl)->toDateString())
+            ->values()
+            ->all();
+
+        $hariIni = now()->toDateString();
+        if (! in_array($hariIni, $daftarTanggal, true)) {
+            array_unshift($daftarTanggal, $hariIni);
+        }
+
+        // Tanggal yang dipilih user (default: hari ini)
+        $tanggalDipilih = (string) $request->query('tanggal', $hariIni);
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalDipilih)) {
+            $tanggalDipilih = $hariIni;
+        }
+        if (! in_array($tanggalDipilih, $daftarTanggal, true)) {
+            array_unshift($daftarTanggal, $tanggalDipilih);
+        }
+
+        // Ambil data sensor untuk tanggal yang dipilih
+        $rows = Pemantauan::query()
+            ->join('data_sensor', 'data_sensor.id_pemantauan', '=', 'pemantauan.id_pemantauan')
+            ->whereDate('pemantauan.waktu_pemantauan', $tanggalDipilih)
+            ->orderBy('pemantauan.waktu_pemantauan')
+            ->get([
+                'pemantauan.waktu_pemantauan',
+                'data_sensor.ketinggian_air',
+                'data_sensor.tingkat_kekeruhan',
+            ]);
+
+        $deretHarian = [];
+        foreach ($rows as $idx => $r) {
+            $deretHarian[] = [
+                't' => $this->ekstrakTimestamp(
+                    $r->waktu_pemantauan ?? null,
+                    Carbon::parse($tanggalDipilih)->startOfDay()->addMinutes($idx)->timestamp
+                ),
+                'air' => $this->ekstrakAngka($r, ['ketinggian_air', 'air']),
+                'adc' => $this->ekstrakAngka($r, ['tingkat_kekeruhan', 'keruh', 'adc']),
+            ];
+        }
+
+        // Format daftar hari untuk dropdown UI
+        $opsiHari = collect($daftarTanggal)->map(function ($tgl) use ($hariIni) {
+            $c = Carbon::parse($tgl)->locale('id');
+            $label = $c->translatedFormat('l, d M Y');
+            if ($tgl === $hariIni) {
+                $label .= ' (Hari Ini)';
+            }
+
+            return [
+                'tanggal' => $tgl,
+                'label' => $label,
+            ];
+        })->all();
+
+        return view('riwayat.grafik', [
+            'deretHarian' => $deretHarian,
+            'tanggalDipilih' => $tanggalDipilih,
+            'hariIni' => $hariIni,
+            'opsiHari' => $opsiHari,
+            'terbaru' => $this->data->terbaruCnn(),
         ]);
     }
 

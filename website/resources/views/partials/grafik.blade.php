@@ -1,11 +1,16 @@
 <div class="beranda-grafik-blok" data-grafik-blok>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
         <span class="s" style="font-size:13.5px" data-status-simpan-grafik>
-            Riwayat grafik tersimpan otomatis di browser
+            Riwayat grafik harian ({{ \Illuminate\Support\Carbon::now()->locale('id')->translatedFormat('l, d M Y') }}) tersimpan otomatis di browser
         </span>
-        <button type="button" class="btn d" data-reset-grafik>
-            Reset Grafik
-        </button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <a href="{{ route('riwayat.grafik') }}" class="btn">
+                Lihat Riwayat Grafik
+            </a>
+            <button type="button" class="btn d" data-reset-grafik>
+                Reset Grafik
+            </button>
+        </div>
     </div>
 
     <div class="chart" data-grafik>
@@ -31,7 +36,7 @@
         </div>
 
         <p class="empty" data-grafik-kosong hidden>
-            <b>Belum ada pembacaan dalam 24 jam terakhir.</b>
+            <b>Belum ada pembacaan hari ini.</b>
             Grafik akan terisi ketika tersedia data sensor numerik.
         </p>
 
@@ -41,8 +46,14 @@
 
 <script>
     (() => {
-        const KUNCI_SIMPAN = 'raidas_grafik_deret_v1';
-        const MAKS_TITIK = 60;
+        const getHariKey = () => {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+
+        const HARI_INI = getHariKey();
+        const KUNCI_SIMPAN = 'raidas_grafik_harian_' + HARI_INI;
+        const MAKS_TITIK = 1440;
 
         const normalisasiWaktu = (t) => {
             const num = Number(t);
@@ -56,10 +67,16 @@
             return Number.isFinite(num) ? num : null;
         };
 
+        const isHariIni = (ts) => {
+            const d = new Date(ts * 1000);
+            const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            return k === HARI_INI;
+        };
+
         const normalisasiItem = (item) => {
             if (!item || typeof item !== 'object') return null;
             const t = normalisasiWaktu(item.t ?? item.at ?? item.timestamp);
-            if (!Number.isFinite(t)) return null;
+            if (!Number.isFinite(t) || !isHariIni(t)) return null;
 
             return {
                 t,
@@ -90,7 +107,7 @@
 
             for (const titik of semua) {
                 const terakhir = unik[unik.length - 1];
-                if (terakhir && Math.abs(titik.t - terakhir.t) < 3) {
+                if (terakhir && Math.floor(titik.t / 60) === Math.floor(terakhir.t / 60)) {
                     unik[unik.length - 1] = {
                         t: titik.t,
                         air: titik.air ?? terakhir.air,
@@ -104,8 +121,6 @@
             return unik.slice(-MAKS_TITIK);
         };
 
-        // Jalankan sebelum modul `raidas.js` (`DOMContentLoaded`) membaca `[data-grafik-data]`
-        // agar titik yang tersimpan di localStorage langsung ikut tergambar saat awal muat.
         const blokAwal = document.querySelector('[data-grafik-blok]');
         const skripAwal = blokAwal?.querySelector('[data-grafik-data]');
         let dataServer = [];
@@ -143,10 +158,6 @@
 
                 riwayat = gabungData(riwayat, [baru]);
                 tulisLokal(riwayat);
-
-                if (labelStatus) {
-                    labelStatus.textContent = 'Riwayat grafik tersimpan otomatis di browser';
-                }
             });
 
             if (btnReset) {
