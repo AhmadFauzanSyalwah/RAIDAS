@@ -37,7 +37,7 @@ return new class extends Migration
 
         Schema::create('pemantauan', function (Blueprint $t) {
             $t->increments('id_pemantauan');
-            $t->timestamp('waktu_pemantauan')->useCurrent()->index();
+            $t->timestamp('waktu_pemantauan')->useCurrent();
             $t->timestamp('waktu_diterima')->useCurrent();
             $t->string('jenis_pemantauan', 50)->nullable();
             $t->unsignedInteger('id_perangkat')->nullable();

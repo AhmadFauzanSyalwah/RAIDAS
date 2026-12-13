@@ -170,24 +170,6 @@ class PencatatPembacaan
 
             $waktu = Carbon::now(config('app.timezone'));
 
-            /*
-             * Ambil status terakhir perangkat.
-             * Dipakai untuk deduplikasi notifikasi status.
-             */
-            $statusSebelumnya = StatusKondisi::query()
-                ->join(
-                    'pemantauan',
-                    'pemantauan.id_pemantauan',
-                    '=',
-                    'status_kondisi.id_pemantauan'
-                )
-                ->where(
-                    'pemantauan.id_perangkat',
-                    $perangkat->id_perangkat
-                )
-                ->orderByDesc('status_kondisi.id_status')
-                ->value('status_kondisi.status_kondisi');
-
             $permintaan = isset($data['request_id'])
                 ? PermintaanGambar::find((int) $data['request_id'])
                 : null;
@@ -251,6 +233,8 @@ class PencatatPembacaan
                 ? $this->simpanGambar($data['image'], $waktu)
                 : null;
 
+            $gambar = null;
+
             if ($path) {
                 $gambar = Gambar::create([
                     'waktu_pengambilan' => $waktu,
@@ -287,7 +271,8 @@ class PencatatPembacaan
             }
 
             /*
-             * Klasifikasi kondisi.
+             * Klasifikasi kondisi internal.
+             * Nilai Netral tetap disimpan sebagai Netral.
              */
             if ($air !== null && $ntu !== null) {
                 $status = Klasifikasi::keseluruhan(
@@ -312,15 +297,14 @@ class PencatatPembacaan
                 );
             }
 
-            // Status yang boleh menghasilkan notifikasi.
+            // Status internal yang valid untuk notifikasi.
             $statusNotifikasi = [
                 'Aman',
-                'Siaga',
+                'Netral',
                 'Bahaya',
             ];
 
-            // Ambil status valid terakhir dari perangkat yang sama.
-            // Status Belum lengkap tidak dihitung sebagai perubahan.
+            // Ambil status valid sebelumnya.
             $statusSebelumnya = DB::table('status_kondisi as sk')
                 ->join(
                     'pemantauan as p',
@@ -345,7 +329,7 @@ class PencatatPembacaan
                 ->orderByDesc('p.id_pemantauan')
                 ->value('sk.status_kondisi');
 
-            // Simpan status kondisi terbaru.
+            // Simpan status internal ke database.
             StatusKondisi::create([
                 'waktu_status' => $waktu,
                 'status_kondisi' => $status,
@@ -354,97 +338,66 @@ class PencatatPembacaan
                 'id_penumpukan' => $penumpukan?->id_penumpukan,
             ]);
 
-<<<<<<< HEAD
-            // Kirim notifikasi hanya ketika status valid berubah.
-            if (
-                in_array($status, $statusNotifikasi, true) &&
-                $status !== $statusSebelumnya
-            ) {
-                DB::afterCommit(function () use (
-                    $status,
-                    $keterangan
-                ) {
-                    app(NotifikasiFcmService::class)
-                        ->kirimPerubahanStatus(
-                            $status,
-                            $keterangan
-                        );
-                });
-            }
-
-            // Firmware menggunakan ON/OFF.
-            // Tetap mendukung format MENYALA/MATI.
-=======
             /*
-             * Notifikasi status.
-             *
-             * Belum lengkap diberitahukan ketika pertama masuk
-             * kondisi tersebut.
-             *
-             * Status normal hanya diberitahukan saat berubah.
+             * Label tampilan notifikasi.
+             * Tidak mengubah status klasifikasi/database.
              */
-            if (
-                $status === 'Belum lengkap' &&
-                $statusSebelumnya !== 'Belum lengkap'
-            ) {
-                $this->jadwalkanNotifikasi(
-                    'Data RAIDAS belum lengkap',
-                    $keterangan,
-                    [
-                        'type' => 'status_incomplete',
-                        'status' => $status,
-                        'pemantauan_id' =>
-                            (string) $pemantauan->id_pemantauan,
-                    ]
-                );
-            } elseif (
-                in_array(
-                    $status,
-                    ['Aman', 'Siaga', 'Bahaya'],
-                    true
-                ) &&
-                $status !== $statusSebelumnya
-            ) {
-                $this->jadwalkanNotifikasi(
-                    'Status RAIDAS berubah: ' . $status,
-                    $keterangan,
-                    [
-                        'type' => 'status_change',
-                        'previous_status' =>
-                            (string) ($statusSebelumnya ?? ''),
-                        'status' => $status,
-                        'pemantauan_id' =>
-                            (string) $pemantauan->id_pemantauan,
-                    ]
-                );
-            }
+            $statusTampilan = $this->labelNotifikasi($status);
+
+            $statusSebelumnyaTampilan = $statusSebelumnya !== null
+                ? $this->labelNotifikasi($statusSebelumnya)
+                : '';
 
             /*
-             * Notifikasi capture hanya jika gambar berhasil
-             * disimpan/direferensikan dan record gambar dibuat.
+             * Notifikasi capture.
+             * Manual khusus Admin, otomatis ke token aktif.
              */
-            if ($path) {
+            if ($gambar !== null) {
                 $this->jadwalkanNotifikasi(
                     $permintaan
                         ? 'Pengambilan gambar manual berhasil'
                         : 'Pengambilan gambar otomatis berhasil',
-                    'Gambar berhasil disimpan. Status: ' . $status,
+                    'Gambar berhasil disimpan. Status: '
+                        . $statusTampilan,
                     [
                         'type' => 'capture',
-                        'capture_type' =>
-                            $permintaan ? 'manual' : 'automatic',
-                        'status' => $status,
+                        'capture_type' => $permintaan
+                            ? 'manual'
+                            : 'automatic',
+                        'status' => $statusTampilan,
+                        'status_internal' => $status,
+                        'pemantauan_id' =>
+                            (string) $pemantauan->id_pemantauan,
+                    ],
+                    $permintaan !== null
+                );
+            }
+
+            /*
+             * Notifikasi perubahan status.
+             * Perbandingan tetap memakai status internal.
+             */
+            if (
+                in_array($status, $statusNotifikasi, true) &&
+                $status !== $statusSebelumnya
+            ) {
+                $this->jadwalkanNotifikasi(
+                    'Status RAIDAS berubah: ' . $statusTampilan,
+                    $keterangan,
+                    [
+                        'type' => 'status_change',
+                        'previous_status' =>
+                            $statusSebelumnyaTampilan,
+                        'status' => $statusTampilan,
+                        'status_internal' => $status,
                         'pemantauan_id' =>
                             (string) $pemantauan->id_pemantauan,
                     ]
                 );
             }
 
-            /*
-             * Status lampu dan perangkat tetap menggunakan
-             * mekanisme lama.
-             */
->>>>>>> 4d9cfec (mengatur pencatatan pembacaan)
+            // Firmware menggunakan ON/OFF.
+            // Tetap mendukung format MENYALA/MATI.
             $statusLampu = strtoupper(
                 trim((string) ($cahayaData['status_lampu'] ?? ''))
             );
@@ -465,18 +418,36 @@ class PencatatPembacaan
     }
 
     /**
+     * Memetakan label internal menjadi label tampilan FCM.
+     */
+    private function labelNotifikasi(string $status): string
+    {
+        return match ($status) {
+            'Netral' => 'Siaga',
+            default => $status,
+        };
+    }
+
+    /**
      * Menjadwalkan FCM hanya setelah transaksi berhasil commit.
      */
     private function jadwalkanNotifikasi(
         string $judul,
         string $isi,
-        array $payload
+        array $payload,
+        bool $khususAdmin = false
     ): void {
-        DB::afterCommit(function () use ($judul, $isi, $payload) {
+        DB::afterCommit(function () use (
+            $judul,
+            $isi,
+            $payload,
+            $khususAdmin
+        ) {
             app(NotifikasiFcm::class)->kirim(
                 $judul,
                 $isi,
-                $payload
+                $payload,
+                $khususAdmin
             );
         });
     }

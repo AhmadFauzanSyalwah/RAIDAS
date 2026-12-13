@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/kamera/penumpukan', [HalamanController::class, 'penumpukan'])->name('kamera.penumpukan');
     Route::get('/riwayat', [HalamanController::class, 'riwayat'])->name('riwayat');
     Route::get('/riwayat/waktu-pencatatan', [HalamanController::class, 'waktuPencatatan'])->name('riwayat.waktu');
+    Route::get('/riwayat/grafik', [HalamanController::class, 'riwayatGrafik'])->name('riwayat.grafik');
     Route::get('/perangkat', [HalamanController::class, 'perangkat'])->name('perangkat');
     Route::get('/perangkat/konektivitas', [HalamanController::class, 'konektivitas'])->name('perangkat.konektivitas');
     Route::get('/pengaturan', [HalamanController::class, 'pengaturan'])->name('pengaturan');

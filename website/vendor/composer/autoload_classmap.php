@@ -32,6 +32,8 @@ return array(
     'App\\Providers\\AppServiceProvider' => $baseDir . '/app/Providers/AppServiceProvider.php',
     'App\\Services\\DataPemantauan' => $baseDir . '/app/Services/DataPemantauan.php',
     'App\\Services\\FirebaseClient' => $baseDir . '/app/Services/FirebaseClient.php',
+    'App\\Services\\NotifikasiFcm' => $baseDir . '/app/Services/NotifikasiFcm.php',
+    'App\\Services\\NotifikasiFcmService' => $baseDir . '/app/Services/NotifikasiFcmService.php',
     'App\\Services\\PencatatPembacaan' => $baseDir . '/app/Services/PencatatPembacaan.php',
     'App\\Support\\Klasifikasi' => $baseDir . '/app/Support/Klasifikasi.php',
     'Attribute' => $vendorDir . '/symfony/polyfill-php80/Resources/stubs/Attribute.php',

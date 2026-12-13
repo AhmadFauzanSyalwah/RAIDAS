@@ -743,6 +743,8 @@ class ComposerStaticInit3f6fc51b8c07a7d9cbe10cfadad7ef1d
         'App\\Providers\\AppServiceProvider' => __DIR__ . '/../..' . '/app/Providers/AppServiceProvider.php',
         'App\\Services\\DataPemantauan' => __DIR__ . '/../..' . '/app/Services/DataPemantauan.php',
         'App\\Services\\FirebaseClient' => __DIR__ . '/../..' . '/app/Services/FirebaseClient.php',
+        'App\\Services\\NotifikasiFcm' => __DIR__ . '/../..' . '/app/Services/NotifikasiFcm.php',
+        'App\\Services\\NotifikasiFcmService' => __DIR__ . '/../..' . '/app/Services/NotifikasiFcmService.php',
         'App\\Services\\PencatatPembacaan' => __DIR__ . '/../..' . '/app/Services/PencatatPembacaan.php',
         'App\\Support\\Klasifikasi' => __DIR__ . '/../..' . '/app/Support/Klasifikasi.php',
         'Attribute' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/Attribute.php',
