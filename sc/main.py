@@ -36,10 +36,10 @@ BASE_DIR = Path(__file__).resolve().parent
 
 load_dotenv(BASE_DIR / ".env")
 
-# Backend IoT milik anggota IoT
+# Backend IoT (sesuaikan IP & port dengan backend IoT aktif, misalnya 192.168.100.25:8001)
 RAIDAS_BACKEND_URL = os.getenv(
     "RAIDAS_BACKEND_URL",
-    "http://192.168.100.10:8001"
+    "http://iot-backend:8000"
 ).rstrip("/")
 
 # Path endpoint di backend IoT untuk meminta kamera capture.
@@ -349,7 +349,6 @@ async def trigger_capture(req: TriggerRequest):
             detail="Device ID tidak boleh kosong."
         )
 
-    # [BARU] URL tujuan dibuat satu variabel supaya mudah dicetak
     url_tujuan = f"{RAIDAS_BACKEND_URL}{RAIDAS_CAMERA_PATH}"
 
     print("======================================")
@@ -403,7 +402,6 @@ async def trigger_capture(req: TriggerRequest):
 
     except httpx.HTTPStatusError as error:
 
-        # [BARU] Cetak URL dan isi respons backend untuk debugging
         print(
             "[REQUEST] Backend HTTP error:",
             error.response.status_code
