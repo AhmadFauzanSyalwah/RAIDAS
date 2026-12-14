@@ -17,10 +17,10 @@
             'ambil' => route('beranda.ambil'),
             'led' => route('kontrol.led'),
             'interval' => route('kontrol.interval'),
+            'pengaduanData' => route('pengaduan.data'),
         ],
     ];
 
-    // Menu utama
     $rel = [
         ['beranda', 'Beranda', 'home', ['beranda', 'pratinjau', 'visual', 'peringatan']],
         ['air', 'Air', 'drop', ['air', 'air.kekeruhan']],
@@ -31,8 +31,11 @@
         ['pengaturan', 'Pengaturan', 'set', ['pengaturan', 'pengaturan.pengguna']],
     ];
 
-    // Submenu
     $submenu = [
+        'pengaduan' => [
+            ['Riwayat Pelaporan', route('pengaduan'), 'pengaduan'],
+        ],
+
         'beranda' => [
             ['Kondisi Saluran', route('beranda'), 'beranda'],
             ['Pratinjau Visual', route('pratinjau'), 'pratinjau'],
@@ -73,10 +76,11 @@
         ],
     ];
 
-    // Katalog fitur untuk pencarian cepat berdasarkan menu & submenu sidebar
     $menuLabels = collect($rel)->mapWithKeys(fn ($item) => [$item[0] => $item[1]])->all();
+    $menuLabels['pengaduan'] = 'Pelaporan';
 
     $sinonimFitur = [
+        'pengaduan' => 'pelaporan warga laporan masyarakat sampah drainase banjir mobile',
         'beranda' => 'dashboard utama saluran drainase ringkasan',
         'pratinjau' => 'preview kamera visual gambar',
         'visual' => 'foto kamera terkini terbaru',
@@ -121,7 +125,7 @@
 
     $operator = auth()->user();
     $inisial = strtoupper(mb_substr($operator->nama_operator ?? 'OP', 0, 2));
-    $aktifBagian = $bagian ?? 'beranda';
+    $aktifBagian = $bagian ?? (request()->routeIs('pengaduan') ? 'pengaduan' : 'beranda');
     $daftarSub = $submenu[$aktifBagian] ?? [];
 @endphp
 
@@ -132,7 +136,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ $judul }} | RAIDAS</title>
+    <title>{{ $judul ?? 'Pelaporan' }} | RAIDAS</title>
 
     <link rel="icon" href="{{ asset('images/logoraidasASLI.png') }}" type="image/png">
 
@@ -352,7 +356,9 @@
         html.tema-animasi .box,
         html.tema-animasi table th,
         html.tema-animasi table td,
-        html.tema-animasi .tema-toggle {
+        html.tema-animasi .tema-toggle,
+        html.tema-animasi select.raidas-select,
+        html.tema-animasi input.raidas-input {
             transition:
                 background-color 600ms cubic-bezier(0.22, 1, 0.36, 1),
                 color 540ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -366,7 +372,7 @@
             transition: none !important;
         }
 
-        /* Sidebar flex column & posisi tombol Keluar di pojok kiri bawah */
+        /* Sidebar flex column & posisi Pelaporan + tombol Keluar di bawah */
         .app .rail {
             display: flex !important;
             flex-direction: column !important;
@@ -378,7 +384,97 @@
             padding-top: 12px;
             width: 100%;
             display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .app .rail .rail-pengaduan-btn {
+            position: relative;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             justify-content: center;
+            gap: 4px;
+            padding: 8px 4px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: inherit;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            transition:
+                transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 180ms ease,
+                color 180ms ease,
+                box-shadow 180ms ease;
+        }
+
+        .app .rail .rail-pengaduan-btn i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            transition:
+                transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+                background-color 180ms ease,
+                color 180ms ease;
+        }
+
+        .app .rail .rail-pengaduan-btn:hover,
+        .app .rail .rail-pengaduan-btn[aria-current="page"] {
+            transform: translateY(-2px);
+            background: rgba(59, 130, 246, 0.22);
+            color: #ffffff;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.35);
+        }
+
+        /* Lingkaran merah angka di pojok kanan atas tombol Pelaporan */
+        .rail-pengaduan-badge {
+            position: absolute;
+            top: 2px;
+            right: 8px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 4px;
+            border-radius: 999px;
+            background: #ef4444;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(239, 68, 68, 0.5);
+            z-index: 2;
+        }
+
+        .rail-pengaduan-badge[hidden] {
+            display: none !important;
+        }
+
+        html[data-theme="light"] .app .rail .rail-pengaduan-btn,
+        html[data-theme="light"] .app .rail .rail-pengaduan-btn span:not(.rail-pengaduan-badge) {
+            color: #ffffff !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            font-weight: 600;
+        }
+
+        html[data-theme="light"] .rail-pengaduan-badge {
+            background: #ef4444 !important;
+            color: #ffffff !important;
+        }
+
+        html[data-theme="light"] .app .rail .rail-pengaduan-btn i {
+            background: #ffffff !important;
+            color: #2558d8 !important;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
         }
 
         .rail-logout-form {
@@ -505,7 +601,7 @@
         }
 
         /* Hover sidebar */
-        .app .rail a:not(.logo-link) {
+        .app .rail a:not(.logo-link):not(.rail-pengaduan-btn) {
             transition:
                 transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
                 background-color 180ms ease,
@@ -513,22 +609,22 @@
                 box-shadow 180ms ease;
         }
 
-        .app .rail a:not(.logo-link) i,
-        .app .rail a:not(.logo-link) svg {
+        .app .rail a:not(.logo-link):not(.rail-pengaduan-btn) i,
+        .app .rail a:not(.logo-link):not(.rail-pengaduan-btn) svg {
             transition:
                 transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
                 color 180ms ease;
         }
 
-        .app .rail a:not(.logo-link):hover {
+        .app .rail a:not(.logo-link):not(.rail-pengaduan-btn):hover {
             transform: translateY(-2px);
             background: rgba(59, 130, 246, 0.22);
             color: #ffffff;
             box-shadow: 0 6px 14px rgba(15, 23, 42, 0.35);
         }
 
-        .app .rail a:not(.logo-link):hover i,
-        .app .rail a:not(.logo-link):hover svg {
+        .app .rail a:not(.logo-link):not(.rail-pengaduan-btn):hover i,
+        .app .rail a:not(.logo-link):not(.rail-pengaduan-btn):hover svg {
             transform: scale(1.12);
         }
 
@@ -731,26 +827,66 @@
             display: none;
         }
 
-        .top .user-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
+        /* Gaya dropdown & input ala RAIDAS */
+        select.raidas-select {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            padding: 9px 36px 9px 13px;
+            border-radius: 10px;
+            border: 1px solid rgba(96, 165, 250, 0.38);
+            background-color: rgba(15, 23, 42, 0.85);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2393c5fd' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 11px center;
+            background-size: 15px 15px;
+            color: #f8fafc;
+            font-family: inherit;
             font-size: 13px;
-            font-weight: 600;
-            white-space: nowrap;
+            font-weight: 500;
+            line-height: 1.3;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(2, 6, 23, 0.22);
         }
 
-        .top .user-badge .avatar {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 34px;
-            height: 34px;
-            border-radius: 999px;
-            background: #1d4ed8;
-            color: #ffffff;
-            font-size: 12px;
-            font-weight: 700;
+        select.raidas-select:hover {
+            border-color: #60a5fa;
+            background-color: rgba(30, 41, 59, 0.95);
+        }
+
+        select.raidas-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+        }
+
+        html[data-theme="light"] select.raidas-select {
+            background-color: #ffffff;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            border-color: #93c5fd;
+            color: #07136b;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+        }
+
+        html[data-theme="light"] select.raidas-select:hover {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+        }
+
+        input.raidas-input {
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            background: rgba(15, 23, 42, 0.85);
+            color: #f8fafc;
+            font-family: inherit;
+            font-size: 13px;
+        }
+
+        html[data-theme="light"] input.raidas-input {
+            background: #ffffff;
+            border-color: #93c5fd;
+            color: #07136b;
         }
 
         /* Mode terang: sidebar */
@@ -761,7 +897,7 @@
         }
 
         html[data-theme="light"] .app .rail a:not(.logo-link),
-        html[data-theme="light"] .app .rail a:not(.logo-link) span,
+        html[data-theme="light"] .app .rail a:not(.logo-link) span:not(.rail-pengaduan-badge),
         html[data-theme="light"] .app .rail .rail-logout-btn,
         html[data-theme="light"] .app .rail .rail-logout-btn span {
             color: #ffffff !important;
@@ -776,8 +912,8 @@
             color: #ffffff !important;
         }
 
-        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"],
-        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"]:hover {
+        html[data-theme="light"] .app .rail a:not(.logo-link):not(.rail-pengaduan-btn)[aria-current="page"],
+        html[data-theme="light"] .app .rail a:not(.logo-link):not(.rail-pengaduan-btn)[aria-current="page"]:hover {
             background: linear-gradient(135deg, #1d4ed8 0%, #2f6cf0 100%) !important;
             color: #ffffff !important;
             transform: none !important;
@@ -804,8 +940,8 @@
             color: #1d4ed8 !important;
         }
 
-        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"] i,
-        html[data-theme="light"] .app .rail a:not(.logo-link)[aria-current="page"]:hover i {
+        html[data-theme="light"] .app .rail a:not(.logo-link):not(.rail-pengaduan-btn)[aria-current="page"] i,
+        html[data-theme="light"] .app .rail a:not(.logo-link):not(.rail-pengaduan-btn)[aria-current="page"]:hover i {
             background: #ffffff !important;
             color: #1d4ed8 !important;
             transform: none !important;
@@ -1089,6 +1225,26 @@
                 @endforeach
 
                 <div class="rail-bottom">
+                    <a
+                        href="{{ route('pengaduan') }}"
+                        id="rail-pengaduan-alert"
+                        class="rail-pengaduan-btn"
+                        @if (request()->routeIs('pengaduan'))
+                            aria-current="page"
+                        @endif
+                        title="Pelaporan"
+                    >
+                        <span id="rail-pengaduan-badge" class="rail-pengaduan-badge" hidden>0</span>
+                        <i>
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+                                <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"></path>
+                                <path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+                            </svg>
+                        </i>
+                        <span>Pelaporan</span>
+                    </a>
+
                     <form class="rail-logout-form" method="post" action="{{ route('logout') }}">
                         @csrf
                         <button class="rail-logout-btn" type="submit" title="Keluar">
@@ -1130,7 +1286,7 @@
                     </button>
                 </div>
 
-                <nav aria-label="Submenu {{ $judul }}">
+                <nav aria-label="Submenu {{ $judul ?? 'Pelaporan' }}">
 
                     @foreach ($submenu[$aktifBagian] ?? [] as $item)
                         <a
@@ -1222,15 +1378,6 @@
                     @include('partials.ikon', ['n' => 'ref'])
                 </button>
 
-                <a
-                    class="ic"
-                    href="{{ route('peringatan') }}"
-                    aria-label="Peringatan dini"
-                    title="Peringatan dini"
-                >
-                    @include('partials.ikon', ['n' => 'bell'])
-                </a>
-
                 <div class="av">
 
                     <i aria-hidden="true">{{ $inisial }}</i>
@@ -1244,8 +1391,8 @@
             <div id="banner" class="banner" role="status" hidden></div>
 
             <div class="hd">
-                <h1>{{ $judul }}</h1>
-                <span>{{ $ket }}</span>
+                <h1>{{ $judul ?? 'Pelaporan' }}</h1>
+                <span>{{ $ket ?? '' }}</span>
             </div>
 
             @yield('content')
@@ -1432,6 +1579,31 @@
                     kotakHasil.hidden = true;
                 }
             });
+
+            async function cekLaporanMasukMobile() {
+                try {
+                    var url = (window.RAIDAS && window.RAIDAS.url && window.RAIDAS.url.pengaduanData)
+                        ? window.RAIDAS.url.pengaduanData
+                        : '/pengaduan/data';
+                    var res = await fetch(url, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!res.ok) return;
+                    var json = await res.json();
+                    var jumlahMenunggu = json.summary && typeof json.summary.menunggu_count === 'number'
+                        ? json.summary.menunggu_count
+                        : 0;
+                    var badge = document.getElementById('rail-pengaduan-badge');
+
+                    if (badge) {
+                        badge.textContent = jumlahMenunggu;
+                        badge.hidden = jumlahMenunggu <= 0;
+                    }
+                } catch (e) {}
+            }
+
+            cekLaporanMasukMobile();
+            setInterval(cekLaporanMasukMobile, 10000);
         })();
     </script>
 </body>

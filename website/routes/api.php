@@ -3,9 +3,10 @@
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\HasilKlasifikasiController;
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\PengaduanController;
 use App\Http\Controllers\Api\RiwayatController;
 use App\Http\Controllers\KontrolController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/test', function () {
     return response()->json([
@@ -53,4 +54,25 @@ Route::middleware(['firebase.auth', 'throttle:30,1'])->group(function () {
 
     Route::post('/kontrol/interval', [KontrolController::class, 'interval'])
         ->name('api.kontrol.interval');
+});
+
+// Endpoint Pengaduan Warga RAIDAS (Warga / Mobile)
+Route::middleware(['firebase.auth', 'throttle:30,1'])->group(function () {
+    Route::post('/pengaduan', [PengaduanController::class, 'store'])
+        ->name('api.pengaduan.store');
+
+    Route::get('/pengaduan', [PengaduanController::class, 'index'])
+        ->name('api.pengaduan.index');
+
+    Route::get('/pengaduan/{pengaduan}', [PengaduanController::class, 'show'])
+        ->name('api.pengaduan.show');
+});
+
+// Endpoint Pengaduan Warga RAIDAS (Admin)
+Route::prefix('admin')->middleware('throttle:60,1')->group(function () {
+    Route::get('/pengaduan', [PengaduanController::class, 'adminIndex'])
+        ->name('api.admin.pengaduan.index');
+
+    Route::patch('/pengaduan/{pengaduan}', [PengaduanController::class, 'adminUpdate'])
+        ->name('api.admin.pengaduan.update');
 });

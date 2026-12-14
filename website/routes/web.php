@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AmbilDataController;
+use App\Http\Controllers\Api\PengaduanController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\KontrolController;
@@ -17,6 +18,13 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'destroy'])->name('logout');
+
+    // Halaman & aksi Pengaduan Warga (Admin Web)
+    Route::get('/pengaduan', function () {
+        return view('pengaduan.index');
+    })->name('pengaduan');
+    Route::get('/pengaduan/data', [PengaduanController::class, 'adminIndex'])->name('pengaduan.data');
+    Route::patch('/pengaduan/{pengaduan}', [PengaduanController::class, 'adminUpdate'])->name('pengaduan.update');
 
     Route::get('/beranda', [HalamanController::class, 'beranda'])->name('beranda');
     Route::post('/beranda/ambil-data', [AmbilDataController::class, 'ambil'])->name('beranda.ambil');
