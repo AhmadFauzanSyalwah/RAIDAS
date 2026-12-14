@@ -12,10 +12,10 @@ class IntervalPemantauanCard extends StatefulWidget {
 class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
   final ControlService _controlService = ControlService();
 
-  static const List<int> _intervals = [5, 30, 60, 120];
+  static const List<int> _intervals = [10, 30, 60, 120];
 
   static const Map<int, String> _labels = {
-    5: '5 Detik',
+    10: '10 Detik',
     30: '30 Menit',
     60: '1 Jam',
     120: '2 Jam',
@@ -31,9 +31,9 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
 
     if (value == null) return null;
 
-    // Interval 5 detik disimpan sebagai pecahan menit.
-    if ((value * 60 - 5).abs() < 0.1) {
-      return 5;
+    // Interval 10 detik disimpan sebagai pecahan menit.
+    if ((value * 60 - 10).abs() < 0.1) {
+      return 10;
     }
 
     for (final interval in [30, 60, 120]) {
@@ -62,6 +62,9 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
           content: Text(
             'Interval pemantauan berhasil diubah menjadi '
             '${_labels[interval]}.',
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+            ),
           ),
           backgroundColor: Colors.green,
         ),
@@ -73,6 +76,9 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
         SnackBar(
           content: Text(
             e.toString().replaceFirst('Exception: ', ''),
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+            ),
           ),
           backgroundColor: Colors.red,
         ),
@@ -143,6 +149,7 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
                         'Atur frekuensi pemantauan sensor',
                         style: TextStyle(
                           fontSize: 12,
+                          fontWeight: FontWeight.w600,
                           color: colors.onSurfaceVariant,
                         ),
                       ),
@@ -183,6 +190,7 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
                     style: TextStyle(
                       color: colors.error,
                       fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   );
                 }
@@ -243,6 +251,7 @@ class _IntervalPemantauanCardState extends State<IntervalPemantauanCard> {
               style: TextStyle(
                 fontSize: 11,
                 height: 1.5,
+                fontWeight: FontWeight.w600,
                 color: colors.onSurfaceVariant,
               ),
             ),

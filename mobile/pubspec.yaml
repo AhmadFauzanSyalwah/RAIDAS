@@ -1,4 +1,4 @@
-﻿
+
 name: raidas_mobile
 description: "Aplikasi RAIDAS"
 publish_to: 'none'
@@ -22,6 +22,7 @@ dependencies:
   shared_preferences: ^2.5.6
   ar_flutter_plugin_plus:
     path: packages/ar_flutter_plugin_plus
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

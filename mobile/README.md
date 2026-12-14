@@ -1,119 +1,205 @@
 ﻿# RAIDAS Mobile
 
-**RAIDAS (Drainase Cerdas)** merupakan aplikasi mobile berbasis Flutter yang digunakan untuk memantau kondisi saluran drainase secara real-time, menampilkan data sensor, memvisualisasikan hasil klasifikasi citra, serta menyediakan fitur pemantauan berbasis Augmented Reality (AR).
+**RAIDAS (Drainase Cerdas)** adalah aplikasi mobile berbasis Flutter yang dikembangkan untuk membantu masyarakat memantau kondisi saluran drainase secara real-time. Aplikasi menyediakan informasi kondisi drainase, pemantauan sensor, visualisasi hasil klasifikasi citra berbasis Convolutional Neural Network (CNN), notifikasi, serta pemantauan berbasis Augmented Reality (AR).
 
-Aplikasi ini merupakan bagian mobile dari sistem RAIDAS dan terintegrasi dengan Firebase serta backend RAIDAS.
+RAIDAS Mobile merupakan bagian dari ekosistem RAIDAS yang terintegrasi dengan Firebase, backend Laravel, layanan CNN, Python Notification Service, dan sistem IoT.
 
 ---
 
 ## Fitur Aplikasi
 
-### 1. Autentikasi dan Manajemen Pengguna
+### 1. Autentikasi Pengguna
+
+- Registrasi akun Warga.
 - Login menggunakan Firebase Authentication.
-- Registrasi akun pengguna.
-- Verifikasi email untuk pengguna Warga.
-- Pembagian hak akses Admin dan Warga.
-- Admin memiliki akses terhadap fitur operasional tertentu.
-- Warga dapat menggunakan fitur pemantauan tanpa hak pengambilan gambar.
+- Verifikasi email pengguna.
+- Pengelolaan sesi autentikasi.
+- Profil pengguna.
+- Akses aplikasi untuk pengguna umum atau Warga.
+
+Aplikasi mobile difokuskan pada kebutuhan pemantauan masyarakat. Pengelolaan dan administrasi sistem dipusatkan pada website RAIDAS.
 
 ### 2. Dashboard Monitoring
-- Menampilkan kondisi terkini sistem drainase.
-- Menampilkan informasi status kondisi drainase.
-- Monitoring data sensor.
-- Informasi pembaruan data.
+
+- Menampilkan kondisi terkini saluran drainase.
+- Menampilkan status kondisi drainase.
+- Informasi ketinggian air dan sensor.
+- Informasi pembaruan data pemantauan.
 - Grafik pemantauan.
 - Ringkasan hasil klasifikasi CNN.
 - Riwayat pemantauan.
 
-### 3. Monitoring Air
-- Menampilkan data ketinggian air.
-- Visualisasi data pemantauan.
-- Grafik perubahan data sensor.
-- Informasi pembacaan sensor.
+Dashboard mengintegrasikan data dari layanan backend dan Firebase sesuai sumber data masing-masing.
+
+### 3. Monitoring Ketinggian Air
+
+- Menampilkan informasi ketinggian air.
+- Visualisasi data sensor.
+- Grafik perubahan ketinggian air.
+- Informasi kondisi pemantauan.
+
+Fitur ini membantu pengguna mengetahui perubahan kondisi air pada saluran drainase.
 
 ### 4. Monitoring Pencahayaan
-- Monitoring kondisi pencahayaan.
+
+- Menampilkan informasi kondisi pencahayaan.
+- Monitoring status lampu.
 - Kontrol lampu secara manual.
-- Informasi status pencahayaan.
+- Informasi status pencahayaan perangkat.
 
 ### 5. Visual Terkini dan Klasifikasi CNN
-- Menampilkan gambar terbaru dari sistem RAIDAS.
+
+- Menampilkan gambar terbaru saluran drainase.
 - Menampilkan hasil klasifikasi citra.
-- Menampilkan informasi tingkat risiko dan confidence.
-- Warga dapat melihat gambar dan hasil klasifikasi.
-- Admin memiliki akses untuk meminta pengambilan gambar baru.
+- Menampilkan informasi kelas hasil prediksi.
+- Menampilkan tingkat risiko dan confidence.
+- Mengakses gambar hasil pemantauan melalui layanan CNN.
+
+Hasil klasifikasi citra digunakan untuk membantu memberikan informasi visual mengenai kondisi saluran drainase.
 
 ### 6. Augmented Reality (AR)
+
 - Pemindaian marker RAIDAS.
-- Menampilkan informasi kondisi drainase melalui AR.
-- Visualisasi informasi kondisi saluran.
-- Menggunakan marker sebagai dasar pengenalan objek.
+- Pengenalan marker menggunakan teknologi image tracking.
+- Menampilkan informasi kondisi drainase pada tampilan AR.
+- Menampilkan informasi ketinggian air.
+- Menampilkan informasi kekeruhan.
+
+Fitur AR dirancang untuk memberikan visualisasi informasi pemantauan melalui marker RAIDAS.
 
 ### 7. Riwayat Pemantauan
+
 - Menampilkan data pemantauan sebelumnya.
 - Membantu pengguna melihat perkembangan kondisi drainase.
+- Menampilkan informasi historis pemantauan yang tersedia dari backend.
 
 ### 8. Notifikasi
-- Mendukung Firebase Cloud Messaging.
-- Integrasi registrasi token perangkat dengan backend RAIDAS.
+
+- Integrasi Firebase Cloud Messaging (FCM).
+- Pemrosesan dan pengiriman notifikasi melalui Python Notification Service.
+- Integrasi Firebase Admin SDK untuk komunikasi layanan Python dengan Firebase.
+- Pemberitahuan perubahan kondisi dan hasil pemantauan RAIDAS.
+- Dukungan push notification ketika aplikasi berada di latar belakang, sesuai konfigurasi FCM dan Android.
+
+Python Notification Service bertugas memproses pemicu notifikasi dan mengirim pesan melalui FCM ke perangkat pengguna yang terdaftar.
 
 ---
 
-## Hak Akses Pengguna
+## Hak Akses
 
-| Fitur | Admin | Warga |
-|---|---|---|
-| Dashboard | ✓ | ✓ |
-| Monitoring Air | ✓ | ✓ |
-| Monitoring Cahaya | ✓ | ✓ |
-| Visual Terkini | ✓ | ✓ |
-| Melihat hasil CNN | ✓ | ✓ |
-| Meminta pengambilan gambar | ✓ | — |
-| Augmented Reality | ✓ | ✓ |
-| Riwayat Pemantauan | ✓ | ✓ |
-| Profil Pengguna | ✓ | ✓ |
+RAIDAS Mobile difokuskan untuk pengguna Warga.
 
-Hak akses ditentukan oleh mekanisme role aplikasi. Registrasi pengguna baru ditujukan untuk akun Warga, sedangkan hak Admin diberikan melalui konfigurasi administrator.
+| Fitur | Warga |
+|---|---|
+| Registrasi dan Login | ✓ |
+| Dashboard Monitoring | ✓ |
+| Monitoring Air | ✓ |
+| Monitoring Pencahayaan | ✓ |
+| Visual Terkini | ✓ |
+| Melihat Hasil CNN | ✓ |
+| Augmented Reality | ✓ |
+| Riwayat Pemantauan | ✓ |
+| Profil Pengguna | ✓ |
+
+Pengelolaan administrasi dan operasional Admin dilakukan melalui website RAIDAS.
 
 ---
 
 ## Teknologi
 
-- **Flutter** — Framework pengembangan aplikasi mobile.
-- **Dart** — Bahasa pemrograman.
-- **Firebase Authentication** — Autentikasi pengguna.
-- **Firebase Realtime Database** — Pertukaran data monitoring.
-- **Firebase Cloud Messaging** — Infrastruktur notifikasi.
-- **HTTP API** — Komunikasi dengan backend RAIDAS.
-- **ARCore** — Teknologi Augmented Reality pada perangkat Android yang kompatibel.
-- **fl_chart** — Visualisasi grafik.
-- **Shared Preferences** — Penyimpanan preferensi lokal.
-- **Google Fonts** — Tipografi aplikasi.
+| Teknologi | Kegunaan |
+|---|---|
+| Flutter | Framework pengembangan aplikasi mobile |
+| Dart | Bahasa pemrograman |
+| Firebase Authentication | Autentikasi pengguna |
+| Firebase Realtime Database | Data monitoring dan komunikasi perangkat |
+| Firebase Cloud Messaging | Infrastruktur push notification |
+| Firebase Admin SDK | Integrasi layanan backend Python dengan Firebase |
+| Python | Pemrosesan dan pengiriman notifikasi |
+| Laravel | Backend API dan pengelolaan layanan RAIDAS |
+| FastAPI | Layanan backend CNN |
+| PostgreSQL | Penyimpanan data backend |
+| ARCore | Teknologi AR pada perangkat Android kompatibel |
+| fl_chart | Visualisasi grafik |
+| Shared Preferences | Penyimpanan preferensi lokal |
+| Google Fonts | Tipografi aplikasi |
+| HTTP | Komunikasi API |
 
 ---
 
-## Arsitektur Integrasi
+## Arsitektur Sistem
 
-Aplikasi RAIDAS Mobile terhubung dengan komponen sistem berikut:
+RAIDAS Mobile merupakan bagian dari sistem terintegrasi yang terdiri dari:
 
-- Firebase Authentication untuk autentikasi.
-- Firebase Realtime Database untuk data monitoring.
-- Backend RAIDAS untuk layanan API.
-- Firebase Cloud Messaging untuk dukungan notifikasi.
-- Sistem klasifikasi CNN RAIDAS untuk hasil analisis citra.
+- **Mobile Application:** Antarmuka monitoring untuk pengguna Warga.
+- **Firebase Authentication:** Autentikasi dan identitas pengguna.
+- **Firebase Realtime Database:** Pertukaran data monitoring dengan sistem RAIDAS.
+- **Laravel Backend:** API dan pengelolaan layanan sistem.
+- **Python Notification Service:** Pemrosesan pemicu dan pengiriman notifikasi melalui Firebase Admin SDK.
+- **Firebase Cloud Messaging:** Infrastruktur pengiriman push notification ke perangkat.
+- **CNN Service:** Pemrosesan dan klasifikasi citra saluran drainase.
+- **PostgreSQL:** Penyimpanan data hasil pemantauan dan prediksi.
+- **IoT Device:** Perangkat sensor dan kamera yang melakukan pemantauan drainase.
 
-Aplikasi mobile berfungsi sebagai antarmuka monitoring dan kontrol pengguna terhadap layanan RAIDAS yang tersedia.
+### Alur Monitoring
+
+```text
+RAIDAS IoT
+    |
+    v
+Firebase Realtime Database
+    |
+    +--------------------> RAIDAS Mobile
+    |
+    +--------------------> Backend / CNN
+                                  |
+                                  v
+                             PostgreSQL
+                                  |
+                                  v
+                             Laravel API
+                                  |
+                                  v
+                             RAIDAS Mobile
+```
+
+### Alur Notifikasi
+
+```text
+Perubahan Kondisi / Event RAIDAS
+                |
+                v
+     Python Notification Service
+                |
+                v
+        Firebase Admin SDK
+                |
+                v
+     Firebase Cloud Messaging
+                |
+                v
+       Perangkat RAIDAS Mobile
+             (Warga)
+```
+
+Python Notification Service berperan sebagai pemroses dan pengirim notifikasi. FCM menjadi infrastruktur yang mendistribusikan pesan push ke perangkat mobile yang telah terdaftar.
 
 ---
 
 ## Persyaratan Pengembangan
 
+Perangkat pengembangan yang dibutuhkan:
+
 - Flutter SDK.
-- Dart SDK yang kompatibel dengan proyek.
+- Dart SDK.
 - Android Studio.
 - Android SDK.
+- Git.
 - Perangkat Android atau emulator.
-- Konfigurasi Firebase untuk proyek RAIDAS.
+- Konfigurasi Firebase aplikasi RAIDAS.
+- Akses backend RAIDAS untuk pengujian integrasi.
+
+Versi Flutter dan Dart mengikuti batas kompatibilitas yang ditetapkan pada `pubspec.yaml`.
 
 ---
 
@@ -125,7 +211,7 @@ Aplikasi mobile berfungsi sebagai antarmuka monitoring dan kontrol pengguna terh
 git clone https://github.com/AhmadFauzanSyalwah/RAIDAS.git
 ```
 
-### 2. Masuk ke Folder Mobile
+### 2. Masuk ke Direktori Mobile
 
 ```bash
 cd RAIDAS/mobile
@@ -139,19 +225,27 @@ flutter pub get
 
 ### 4. Konfigurasi Firebase
 
-Pastikan konfigurasi Firebase untuk aplikasi tersedia dan sesuai dengan proyek RAIDAS.
+Pastikan konfigurasi Firebase aplikasi telah disiapkan sesuai environment pengembangan.
 
-Konfigurasi Firebase dapat menggunakan file konfigurasi FlutterFire yang telah disiapkan untuk aplikasi.
+Konfigurasi dapat menggunakan FlutterFire serta file konfigurasi Android yang sesuai.
 
-Jangan memasukkan private key, service account, token rahasia, atau kredensial sensitif ke repository publik.
+Jangan menyimpan service account, private key, token autentikasi, atau kredensial sensitif di repository publik.
 
-### 5. Jalankan Analisis
+### 5. Konfigurasi Backend
+
+Pastikan alamat API backend sesuai dengan jaringan tempat aplikasi dijalankan.
+
+Untuk pengembangan jaringan lokal, gunakan alamat IP LAN komputer server, bukan `localhost` pada konfigurasi yang akan diakses oleh perangkat Android.
+
+Pastikan layanan Laravel, Firebase, Python Notification Service, dan CNN dapat dijangkau sesuai kebutuhan sistem.
+
+### 6. Jalankan Analisis
 
 ```bash
 flutter analyze
 ```
 
-### 6. Jalankan Aplikasi
+### 7. Jalankan Aplikasi
 
 ```bash
 flutter run
@@ -159,24 +253,68 @@ flutter run
 
 ---
 
+## Konfigurasi Jaringan Lokal
+
+Pada pengembangan lokal, aplikasi mobile dan layanan backend harus berada pada jaringan yang dapat saling menjangkau.
+
+Contoh layanan RAIDAS:
+
+| Layanan | Port |
+|---|---:|
+| Laravel API | 8080 |
+| CNN FastAPI | 8001 |
+| PostgreSQL | 5432 |
+
+Port tersebut merupakan contoh konfigurasi environment pengembangan RAIDAS dan dapat berbeda sesuai deployment.
+
+### CNN Image Service
+
+Layanan CNN menyediakan gambar hasil pemantauan melalui endpoint static files:
+
+```text
+/uploads/{nama_file}
+```
+
+Contoh alamat pada jaringan lokal:
+
+```text
+http://IP_SERVER:8001/uploads/nama_gambar.jpg
+```
+
+Pastikan:
+
+- CNN service berjalan.
+- Port CNN dapat diakses dari perangkat Android.
+- URL gambar menggunakan alamat server yang dapat dijangkau perangkat.
+- Firewall mengizinkan koneksi yang diperlukan.
+- File gambar tersedia pada direktori upload CNN.
+
+---
+
 ## Build Android
 
-Untuk membuat APK release:
+### Build APK Release
 
 ```bash
 flutter build apk --release
 ```
 
-APK hasil build tersedia pada:
+Lokasi hasil build:
 
 ```text
 build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Untuk membuat App Bundle:
+### Build Android App Bundle
 
 ```bash
 flutter build appbundle --release
+```
+
+Lokasi hasil build:
+
+```text
+build/app/outputs/bundle/release/app-release.aab
 ```
 
 ---
@@ -193,7 +331,7 @@ mobile/
 │   ├── pages/
 │   ├── services/
 │   ├── widgets/
-│   ├── ...
+│   ├── theme/
 │   └── main.dart
 ├── packages/
 ├── test/
@@ -202,41 +340,64 @@ mobile/
 └── README.md
 ```
 
-Keterangan:
+### Keterangan
 
-- `android/` — Konfigurasi dan proyek native Android.
-- `assets/` — Aset gambar dan kebutuhan visual aplikasi.
-- `assets/ar/` — Aset pendukung Augmented Reality.
-- `lib/pages/` — Halaman dan antarmuka aplikasi.
-- `lib/services/` — Layanan komunikasi dan integrasi sistem.
-- `lib/widgets/` — Komponen UI yang digunakan kembali.
-- `packages/` — Paket pendukung lokal.
-- `test/` — Pengujian aplikasi.
-- `pubspec.yaml` — Konfigurasi proyek dan dependencies.
+| Direktori/File | Fungsi |
+|---|---|
+| `android/` | Konfigurasi native Android |
+| `assets/` | Aset visual aplikasi |
+| `assets/ar/` | Aset pendukung Augmented Reality |
+| `lib/pages/` | Halaman aplikasi |
+| `lib/services/` | Integrasi API dan layanan |
+| `lib/widgets/` | Komponen UI yang dapat digunakan kembali |
+| `lib/theme/` | Tema dan sistem desain |
+| `packages/` | Paket lokal dan dependensi pendukung |
+| `test/` | Pengujian aplikasi |
+| `pubspec.yaml` | Konfigurasi Flutter dan dependencies |
+| `analysis_options.yaml` | Aturan analisis kode Dart |
 
 ---
 
 ## Pemeriksaan Kualitas
 
-Sebelum melakukan commit atau push perubahan, jalankan:
+Sebelum melakukan commit atau push, jalankan:
 
 ```bash
 flutter analyze
 ```
 
-Pastikan hasil analisis menunjukkan:
+Pastikan hasil analisis:
 
 ```text
 No issues found!
+```
+
+Untuk pemeriksaan pengujian:
+
+```bash
+flutter test
+```
+
+Build release dapat diverifikasi dengan:
+
+```bash
+flutter build apk --release
 ```
 
 ---
 
 ## Pengembangan
 
-RAIDAS Mobile dikembangkan menggunakan Flutter dengan pendekatan integrasi layanan Firebase dan backend RAIDAS.
+RAIDAS Mobile dikembangkan menggunakan Flutter dengan pendekatan modular melalui halaman aplikasi, service, widget, dan sistem desain.
 
-Pengembangan fitur dilakukan dengan mempertahankan kompatibilitas terhadap sistem monitoring yang telah berjalan serta menjaga pemisahan hak akses Admin dan Warga.
+Prinsip pengembangan:
+
+- Mempertahankan fitur yang telah berjalan.
+- Memisahkan UI dan integrasi layanan.
+- Menjaga kompatibilitas dengan backend RAIDAS.
+- Memusatkan pengelolaan Admin pada website.
+- Menjaga keamanan konfigurasi dan kredensial.
+- Memastikan analisis Flutter berjalan tanpa issue sebelum perubahan diintegrasikan.
 
 ---
 
@@ -244,7 +405,7 @@ Pengembangan fitur dilakukan dengan mempertahankan kompatibilitas terhadap siste
 
 GitHub:
 
-https://github.com/AhmadFauzanSyalwah/RAIDAS
+[https://github.com/AhmadFauzanSyalwah/RAIDAS](https://github.com/AhmadFauzanSyalwah/RAIDAS)
 
 ---
 

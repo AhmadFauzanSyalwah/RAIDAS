@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -211,6 +210,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
               style: TextStyle(
                 color: colors.onSurfaceVariant,
                 fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -218,6 +218,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
             ': ',
             style: TextStyle(
               color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
           ),
           Expanded(
@@ -225,7 +226,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
               value.toString(),
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
                 color: colors.onSurface,
               ),
             ),
@@ -319,6 +320,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -409,6 +411,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: colors.onSurface,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 12),
@@ -439,6 +442,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -553,6 +557,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
                 fontSize: 13,
                 color: colors.onSurfaceVariant,
                 height: 1.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 20),
@@ -665,6 +670,7 @@ class _RiwayatPemantauanPageState extends State<RiwayatPemantauanPage> {
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
                       fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

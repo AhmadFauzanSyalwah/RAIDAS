@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:ar_flutter_plugin_plus/datatypes/config_planedetection.dart';
@@ -384,6 +385,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 10,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
@@ -583,6 +585,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                   style: TextStyle(
                     fontSize: 10,
                     color: secondaryText,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -660,6 +663,9 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                   child: Text(
                     'Tidak dapat membaca data sensor Firebase.',
                     textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 );
               }
@@ -795,6 +801,7 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                     _errorMessage!,
                     style: TextStyle(
                       color: isDark ? Colors.white : Colors.red.shade900,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -815,7 +822,10 @@ class _ArRaidasPageState extends State<ArRaidasPage>
                       SizedBox(height: 12),
                       Text(
                         'Menyiapkan kamera AR...',
-                        style: TextStyle(color: Colors.white),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),

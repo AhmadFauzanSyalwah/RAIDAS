@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class KartuRiwayatAktivitas extends StatelessWidget {
@@ -123,8 +122,8 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                         width: 54,
                         height: 54,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2962DF)
-                              .withValues(alpha: 0.07),
+                          color:
+                              const Color(0xFF2962DF).withValues(alpha: 0.07),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: const Icon(
@@ -140,7 +139,7 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                         style: TextStyle(
                           color: colors.onSurfaceVariant,
                           fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -215,6 +214,7 @@ class KartuRiwayatAktivitas extends StatelessWidget {
                               color: colors.onSurfaceVariant,
                               fontSize: 11,
                               height: 1.4,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),

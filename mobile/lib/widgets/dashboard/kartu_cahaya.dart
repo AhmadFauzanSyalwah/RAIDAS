@@ -69,7 +69,7 @@ class KartuCahaya extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -91,7 +91,7 @@ class KartuCahaya extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

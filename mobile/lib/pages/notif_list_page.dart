@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:raidas_mobile/models/level.dart';
@@ -230,7 +231,11 @@ class _NotifListPageState extends State<NotifListPage> {
             return Center(
               child: Text(
                 'Error: ${snapshot.error}',
-                style: inter(14, c: colors.error),
+                style: inter(
+                  14,
+                  w: FontWeight.w600,
+                  c: colors.error,
+                ),
               ),
             );
           }
@@ -239,7 +244,11 @@ class _NotifListPageState extends State<NotifListPage> {
             return Center(
               child: Text(
                 'Menunggu data dari alat sensor...',
-                style: inter(14, c: colors.onSurfaceVariant),
+                style: inter(
+                  14,
+                  w: FontWeight.w600,
+                  c: colors.onSurfaceVariant,
+                ),
               ),
             );
           }
@@ -250,7 +259,11 @@ class _NotifListPageState extends State<NotifListPage> {
             return Center(
               child: Text(
                 'Format data Firebase tidak sesuai.',
-                style: inter(14, c: colors.onSurfaceVariant),
+                style: inter(
+                  14,
+                  w: FontWeight.w600,
+                  c: colors.onSurfaceVariant,
+                ),
               ),
             );
           }
@@ -298,6 +311,7 @@ class _NotifListPageState extends State<NotifListPage> {
                           'Gagal memuat riwayat peringatan.',
                           style: inter(
                             14,
+                            w: FontWeight.w600,
                             c: colors.onSurfaceVariant,
                           ),
                         ),
@@ -306,6 +320,7 @@ class _NotifListPageState extends State<NotifListPage> {
                           apiSnapshot.error.toString(),
                           style: inter(
                             12,
+                            w: FontWeight.w600,
                             c: colors.onSurfaceVariant,
                           ),
                           textAlign: TextAlign.center,
@@ -364,6 +379,7 @@ class _NotifListPageState extends State<NotifListPage> {
                               'Belum ada riwayat peringatan.',
                               style: inter(
                                 14,
+                                w: FontWeight.w600,
                                 c: colors.onSurfaceVariant,
                               ),
                             ),
@@ -502,6 +518,7 @@ class _StatusCard extends StatelessWidget {
                   'Status saluran saat ini',
                   style: inter(
                     12,
+                    w: FontWeight.w600,
                     c: colors.onPrimary.withValues(alpha: 0.85),
                   ),
                 ),
@@ -517,6 +534,7 @@ class _StatusCard extends StatelessWidget {
                   '${item?.time ?? '-'}',
                   style: inter(
                     12,
+                    w: FontWeight.w600,
                     c: colors.onPrimary.withValues(alpha: 0.85),
                   ),
                 ),
@@ -589,6 +607,7 @@ class _NotifTile extends StatelessWidget {
                       item.desc,
                       style: inter(
                         13,
+                        w: FontWeight.w600,
                         c: colors.onSurfaceVariant,
                       ),
                     ),
@@ -601,6 +620,7 @@ class _NotifTile extends StatelessWidget {
                           item.time,
                           style: inter(
                             13,
+                            w: FontWeight.w600,
                             c: colors.onSurfaceVariant,
                           ),
                         ),

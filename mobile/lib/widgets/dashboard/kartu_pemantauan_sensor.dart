@@ -8,6 +8,8 @@ class KartuPemantauanSensor extends StatelessWidget {
   final String statusSensorAir;
   final String kategoriAir;
   final String nilaiKekeruhan;
+  final String nilaiNtu;
+  final String statusKalibrasi;
   final String teganganAdc;
   final String statusSensorKekeruhan;
   final VoidCallback? onTapKetinggianAir;
@@ -19,6 +21,8 @@ class KartuPemantauanSensor extends StatelessWidget {
     required this.statusSensorAir,
     required this.kategoriAir,
     required this.nilaiKekeruhan,
+    required this.nilaiNtu,
+    required this.statusKalibrasi,
     required this.teganganAdc,
     required this.statusSensorKekeruhan,
     this.onTapKetinggianAir,
@@ -27,10 +31,6 @@ class KartuPemantauanSensor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    const warnaBiru = Color(0xFF2962DF);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -67,10 +67,18 @@ class KartuPemantauanSensor extends StatelessWidget {
             onTap: onTapKekeruhanAir,
             child: KartuSensor(
               ikon: Icons.water_drop_outlined,
-              judul: 'Nilai sensor kekeruhan',
+              judul: 'Sensor kekeruhan',
               nilai: nilaiKekeruhan,
               satuan: ' ADC',
               rincian: [
+                BarisRincian(
+                  label: 'Nilai NTU',
+                  nilai: nilaiNtu == '--' ? '--' : '$nilaiNtu NTU',
+                ),
+                BarisRincian(
+                  label: 'Status kalibrasi',
+                  nilai: statusKalibrasi,
+                ),
                 BarisRincian(
                   label: 'Tegangan ADC',
                   nilai: '$teganganAdc V',
@@ -78,39 +86,6 @@ class KartuPemantauanSensor extends StatelessWidget {
                 BarisRincian(
                   label: 'Status sensor',
                   nilai: statusSensorKekeruhan,
-                ),
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(top: 5),
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: warnaBiru.withValues(alpha: 0.07),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: warnaBiru.withValues(alpha: 0.12),
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.info_outline_rounded,
-                        color: warnaBiru,
-                        size: 17,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Kategori NTU belum tersedia karena sensor belum dikalibrasi.',
-                          style: TextStyle(
-                            color: colors.onSurfaceVariant,
-                            fontSize: 11,
-                            height: 1.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ],
             ),

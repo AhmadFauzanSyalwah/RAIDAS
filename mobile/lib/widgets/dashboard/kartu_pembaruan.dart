@@ -78,6 +78,7 @@ class KartuPembaruan extends StatelessWidget {
                         style: TextStyle(
                           color: colors.onSurfaceVariant,
                           fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],

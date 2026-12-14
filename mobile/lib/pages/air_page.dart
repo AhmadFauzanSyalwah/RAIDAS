@@ -14,11 +14,7 @@ class AirPage extends StatefulWidget {
 }
 
 class _AirPageState extends State<AirPage> {
-  static const Color airColorLight = Color(0xFF2962DF);
-  static const Color airColorDark = Color(0xFF858BFF);
-  static const Color adcColor = Color(0xFF20A477);
-
-  // Biru utama RAIDAS mengikuti warna website.
+  static const Color adcColor = Color(0xFFFFA000);
   static const Color navy = Color(0xFF2962DF);
 
   final DashboardService _service = DashboardService();
@@ -148,6 +144,7 @@ class _AirPageState extends State<AirPage> {
               style: TextStyle(
                 color: colors.onSurfaceVariant,
                 fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -221,6 +218,7 @@ class _AirPageState extends State<AirPage> {
               style: TextStyle(
                 color: colors.onSurfaceVariant,
                 fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -275,6 +273,7 @@ class _AirPageState extends State<AirPage> {
           style: TextStyle(
             color: colors.onSurfaceVariant,
             fontSize: 13,
+            fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 16),
@@ -298,6 +297,13 @@ class _AirPageState extends State<AirPage> {
           ),
           statusSensorKekeruhan: _nilai(
             keruh['status_kekeruhan'],
+          ),
+          nilaiNtu: _formatAngka(
+            keruh['nilai_ntu'],
+            desimal: 2,
+          ),
+          statusKalibrasi: _nilai(
+            keruh['status_kalibrasi'],
           ),
         ),
       ],
@@ -335,21 +341,12 @@ class _AirPageState extends State<AirPage> {
     DateTime sekarang,
   ) {
     final awal = sekarang.subtract(const Duration(hours: 24));
+
     final dataValid = _data24Jam(data, sekarang)
         .where((item) => _angka(item[field]) != null)
         .toList();
 
     if (dataValid.isEmpty) return [];
-
-    final nilaiList = dataValid.map((item) => _angka(item[field])!).toList();
-
-    final minimum = nilaiList.reduce(
-      (a, b) => a < b ? a : b,
-    );
-
-    final maksimum = nilaiList.reduce(
-      (a, b) => a > b ? a : b,
-    );
 
     return dataValid.map((item) {
       final waktu = _angka(item['t'])!;
@@ -361,70 +358,45 @@ class _AirPageState extends State<AirPage> {
 
       final x = tanggal.difference(awal).inSeconds / 3600;
 
-      final y = maksimum == minimum
-          ? 50.0
-          : ((nilai - minimum) / (maksimum - minimum)) * 100;
-
-      return FlSpot(x, y);
+      return FlSpot(x, nilai);
     }).toList();
   }
 
-  String _rentang(
-    List<Map<String, dynamic>> data,
-    String field,
-    String satuan,
-    DateTime sekarang,
-  ) {
-    final data24Jam = _data24Jam(data, sekarang);
-
-    final nilai = data24Jam
-        .map((item) => _angka(item[field]))
-        .whereType<double>()
-        .toList();
-
-    if (nilai.isEmpty) return 'Belum tersedia';
-
-    final minimum = nilai.reduce(
-      (a, b) => a < b ? a : b,
-    );
-
-    final maksimum = nilai.reduce(
-      (a, b) => a > b ? a : b,
-    );
-
-    final hasil = '${minimum.toStringAsFixed(1).replaceAll('.', ',')}'
-        ' – ${maksimum.toStringAsFixed(1).replaceAll('.', ',')}';
-
-    return satuan.isEmpty ? hasil : '$hasil $satuan';
-  }
-
-  Widget _legenda(
-    BuildContext context,
+  Widget _labelGrafik(
     Color warna,
     String teks,
+    ColorScheme colors,
   ) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 9,
+      ),
+      decoration: BoxDecoration(
+        color: warna.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          color: warna.withValues(alpha: 0.30),
+        ),
+      ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 10,
-            height: 10,
+            width: 9,
+            height: 9,
             decoration: BoxDecoration(
               color: warna,
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              teks,
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 11,
-              ),
+          const SizedBox(width: 7),
+          Text(
+            teks,
+            style: TextStyle(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
             ),
           ),
         ],
@@ -441,128 +413,253 @@ class _AirPageState extends State<AirPage> {
     required String satuan,
     required Color warna,
     required DateTime sekarang,
+    required String status,
   }) {
     final colors = Theme.of(context).colorScheme;
     final titik = _buatTitik(data, field, sekarang);
 
+    if (titik.isEmpty) {
+      return _kartu(
+        context: context,
+        judul: judul,
+        isi: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 35),
+          child: Center(
+            child: Text(
+              'Belum ada pembacaan numerik dalam 24 jam terakhir.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final nilai = titik.map((e) => e.y).toList();
+
+    final minimum = nilai.reduce((a, b) => a < b ? a : b);
+    final maksimum = nilai.reduce((a, b) => a > b ? a : b);
+
+    final rentang = maksimum - minimum;
+
+    final paddingY = rentang == 0
+        ? (maksimum.abs() * 0.15).clamp(1.0, double.infinity).toDouble()
+        : rentang * 0.15;
+
+    final minY = (minimum - paddingY).clamp(0.0, double.infinity).toDouble();
+
+    final maxY = maksimum + paddingY;
+
+    final intervalY = (maxY - minY) / 4;
+    final intervalAman = intervalY <= 0 ? 1.0 : intervalY;
+
+    final angkaTerbaru = titik.last.y;
+
+    String formatNilai(double angka) {
+      return angka.toStringAsFixed(2).replaceAll('.', ',');
+    }
+
     return _kartu(
       context: context,
       judul: judul,
-      isi: titik.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 22),
-              child: Center(
-                child: Text(
-                  'Belum ada pembacaan numerik dalam 24 jam terakhir.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 12,
-                  ),
+      isi: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 230,
+            child: LineChart(
+              LineChartData(
+                minX: 0,
+                maxX: 24,
+                minY: minY,
+                maxY: maxY,
+                clipData: const FlClipData.all(),
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  horizontalInterval: intervalAman,
+                  getDrawingHorizontalLine: (value) {
+                    return FlLine(
+                      color: colors.outlineVariant.withValues(
+                        alpha: 0.55,
+                      ),
+                      strokeWidth: 1,
+                    );
+                  },
                 ),
-              ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: 190,
-                  child: LineChart(
-                    LineChartData(
-                      minX: 0,
-                      maxX: 24,
-                      minY: 0,
-                      maxY: 100,
-                      gridData: FlGridData(
-                        show: true,
-                        drawVerticalLine: false,
-                        horizontalInterval: 50,
-                        getDrawingHorizontalLine: (value) {
-                          return FlLine(
-                            color: colors.outlineVariant,
-                            strokeWidth: 1,
-                          );
-                        },
-                      ),
-                      borderData: FlBorderData(show: false),
-                      titlesData: FlTitlesData(
-                        leftTitles: const AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
-                        ),
-                        rightTitles: const AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
-                        ),
-                        topTitles: const AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
-                        ),
-                        bottomTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            interval: 12,
-                            reservedSize: 28,
-                            getTitlesWidget: (value, meta) {
-                              String teks;
-
-                              if (value == 0) {
-                                teks = '24j';
-                              } else if (value == 12) {
-                                teks = '12j';
-                              } else if (value == 24) {
-                                teks = 'Kini';
-                              } else {
-                                return const SizedBox.shrink();
-                              }
-
-                              return SideTitleWidget(
-                                meta: meta,
-                                child: Text(
-                                  teks,
-                                  style: TextStyle(
-                                    color: colors.onSurfaceVariant,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              );
-                            },
+                borderData: FlBorderData(
+                  show: false,
+                ),
+                titlesData: FlTitlesData(
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 48,
+                      interval: intervalAman,
+                      getTitlesWidget: (value, meta) {
+                        return SideTitleWidget(
+                          meta: meta,
+                          child: Text(
+                            value.toStringAsFixed(
+                              value.abs() < 10 ? 1 : 0,
+                            ),
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                      ),
-                      lineBarsData: [
-                        LineChartBarData(
-                          spots: titik,
-                          isCurved: false,
-                          color: warna,
-                          barWidth: 2.5,
-                          dotData: FlDotData(
-                            show: titik.length == 1,
+                        );
+                      },
+                    ),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: false,
+                    ),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: false,
+                    ),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      interval: 6,
+                      reservedSize: 30,
+                      getTitlesWidget: (value, meta) {
+                        String teks;
+
+                        switch (value.toInt()) {
+                          case 0:
+                            teks = '24j';
+                            break;
+                          case 6:
+                            teks = '18j';
+                            break;
+                          case 12:
+                            teks = '12j';
+                            break;
+                          case 18:
+                            teks = '6j';
+                            break;
+                          case 24:
+                            teks = 'Kini';
+                            break;
+                          default:
+                            return const SizedBox.shrink();
+                        }
+
+                        return SideTitleWidget(
+                          meta: meta,
+                          child: Text(
+                            teks,
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                          belowBarData: BarAreaData(show: false),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                _legenda(
-                  context,
-                  warna,
-                  '$label: ${_rentang(data, field, satuan, sekarang)}',
-                ),
-                Text(
-                  '${titik.length} pembacaan tersedia dalam 24 jam terakhir.',
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 10,
+                lineTouchData: LineTouchData(
+                  enabled: true,
+                  touchTooltipData: LineTouchTooltipData(
+                    getTooltipItems: (spots) {
+                      return spots.map((spot) {
+                        return LineTooltipItem(
+                          '${formatNilai(spot.y)}'
+                          '${satuan.isEmpty ? '' : ' $satuan'}',
+                          const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        );
+                      }).toList();
+                    },
                   ),
                 ),
-              ],
+                lineBarsData: [
+                  LineChartBarData(
+                    spots: titik,
+                    isCurved: true,
+                    curveSmoothness: 0.2,
+                    preventCurveOverShooting: true,
+                    color: warna,
+                    barWidth: 3,
+                    isStrokeCapRound: true,
+                    dotData: FlDotData(
+                      show: true,
+                      getDotPainter: (spot, percent, bar, index) {
+                        return FlDotCirclePainter(
+                          radius: 3.5,
+                          color: warna,
+                          strokeWidth: 1.5,
+                          strokeColor: colors.surface,
+                        );
+                      },
+                    ),
+                    belowBarData: BarAreaData(
+                      show: true,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          warna.withValues(alpha: 0.30),
+                          warna.withValues(alpha: 0.02),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _labelGrafik(
+                warna,
+                'Angka: ${formatNilai(angkaTerbaru)}'
+                '${satuan.isEmpty ? '' : ' $satuan'}',
+                colors,
+              ),
+              _labelGrafik(
+                colors.primary,
+                'Status: $status',
+                colors,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${titik.length} pembacaan dalam 24 jam terakhir.',
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _grafik(
     BuildContext context,
     Map<String, dynamic> dashboard,
+    Map<dynamic, dynamic> sensor,
   ) {
     final raw = dashboard['grafik_24_jam'];
 
@@ -575,10 +672,19 @@ class _AirPageState extends State<AirPage> {
 
     final sekarang = DateTime.now();
 
-    final colors = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const warnaAir = Color(0xFF35BDF2);
+    const warnaKeruh = adcColor;
 
-    final warnaAir = isDark ? airColorDark : airColorLight;
+    final rawTinggi = sensor['ketinggian_air'];
+    final rawKeruh = sensor['kekeruhan_air'];
+
+    final tinggi = rawTinggi is Map
+        ? Map<dynamic, dynamic>.from(rawTinggi)
+        : <dynamic, dynamic>{};
+
+    final keruh = rawKeruh is Map
+        ? Map<dynamic, dynamic>.from(rawKeruh)
+        : <dynamic, dynamic>{};
 
     return Column(
       children: [
@@ -591,29 +697,20 @@ class _AirPageState extends State<AirPage> {
           satuan: 'cm',
           warna: warnaAir,
           sekarang: sekarang,
+          status: _nilai(tinggi['status_sensor']),
         ),
         const SizedBox(height: 16),
         _grafikParameter(
           context: context,
           data: data,
-          judul: 'Tren Kekeruhan Air',
+          judul: 'Tren Tingkat Kekeruhan',
           field: 'adc',
-          label: 'Nilai ADC',
-          satuan: '',
-          warna: adcColor,
+          label: 'Kekeruhan',
+          satuan: 'ADC',
+          warna: warnaKeruh,
           sekarang: sekarang,
-        ),
-        const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            'Catatan: Nilai NTU belum tersedia karena sensor kekeruhan '
-            'belum dikalibrasi. Grafik kekeruhan menggunakan pembacaan ADC.',
-            style: TextStyle(
-              color: colors.onSurfaceVariant,
-              fontSize: 10,
-              fontStyle: FontStyle.italic,
-            ),
+          status: _nilai(
+            keruh['status_sensor'] ?? keruh['status_kekeruhan'],
           ),
         ),
       ],
@@ -677,6 +774,7 @@ class _AirPageState extends State<AirPage> {
               style: TextStyle(
                 color: colors.onSurfaceVariant,
                 fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
         ],
@@ -684,7 +782,10 @@ class _AirPageState extends State<AirPage> {
     );
   }
 
-  Widget _bagianDataWebsite(BuildContext context) {
+  Widget _bagianDataWebsite(
+    BuildContext context,
+    Map<dynamic, dynamic> sensor,
+  ) {
     final colors = Theme.of(context).colorScheme;
 
     return FutureBuilder<Map<String, dynamic>>(
@@ -717,6 +818,7 @@ class _AirPageState extends State<AirPage> {
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -725,6 +827,7 @@ class _AirPageState extends State<AirPage> {
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 11,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -750,6 +853,7 @@ class _AirPageState extends State<AirPage> {
               style: TextStyle(
                 color: colors.onSurfaceVariant,
                 fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
           );
@@ -764,7 +868,7 @@ class _AirPageState extends State<AirPage> {
 
         return Column(
           children: [
-            _grafik(context, dashboard),
+            _grafik(context, dashboard, sensor),
             const SizedBox(height: 16),
             _kartuSampah(context, terbaru),
           ],
@@ -793,7 +897,7 @@ class _AirPageState extends State<AirPage> {
           ),
         ),
         const SizedBox(height: 12),
-        _bagianDataWebsite(context),
+        _bagianDataWebsite(context, sensor),
       ],
     );
   }

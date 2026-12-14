@@ -54,7 +54,12 @@ class _LoginPageState extends State<LoginPage> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(pesan),
+        content: Text(
+          pesan,
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         backgroundColor: error ? Colors.redAccent : null,
       ),
     );
@@ -107,6 +112,61 @@ class _LoginPageState extends State<LoginPage> {
     } catch (e) {
       _tampilkanPesan(
         'Terjadi kesalahan saat masuk.',
+        error: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  // Mengirim email untuk mengatur ulang kata sandi.
+  Future<void> _lupaKataSandi() async {
+    final email = _email.text.trim();
+
+    if (email.isEmpty) {
+      _tampilkanPesan(
+        'Masukkan email Anda terlebih dahulu.',
+        error: true,
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email,
+      );
+
+      _tampilkanPesan(
+        'Jika email terdaftar, tautan pengaturan ulang kata sandi '
+        'akan dikirim. Periksa Inbox atau folder Spam.',
+      );
+    } on FirebaseAuthException catch (e) {
+      String pesanError = 'Gagal mengirim email pemulihan kata sandi.';
+
+      switch (e.code) {
+        case 'invalid-email':
+          pesanError = 'Format email tidak valid.';
+          break;
+        case 'user-not-found':
+          pesanError = 'Email belum terdaftar.';
+          break;
+        case 'network-request-failed':
+          pesanError = 'Koneksi internet bermasalah.';
+          break;
+        case 'too-many-requests':
+          pesanError =
+              'Terlalu banyak permintaan. Coba kembali beberapa saat lagi.';
+          break;
+      }
+
+      _tampilkanPesan(pesanError, error: true);
+    } catch (e) {
+      _tampilkanPesan(
+        'Terjadi kesalahan saat mengirim email pemulihan.',
         error: true,
       );
     } finally {
@@ -180,8 +240,7 @@ class _LoginPageState extends State<LoginPage> {
         'untuk melakukan verifikasi.',
       );
 
-      // Pengguna otomatis diarahkan AuthGate ke halaman
-      // verifikasi karena emailVerified masih false.
+      // AuthGate menangani halaman verifikasi.
     } on FirebaseAuthException catch (e) {
       String pesanError = 'Pendaftaran gagal. Silakan coba kembali.';
 
@@ -287,6 +346,7 @@ class _LoginPageState extends State<LoginPage> {
       hintStyle: const TextStyle(
         color: _mutedColor,
         fontSize: 13,
+        fontWeight: FontWeight.w600,
       ),
       prefixIcon: Icon(
         icon,
@@ -346,6 +406,7 @@ class _LoginPageState extends State<LoginPage> {
             style: const TextStyle(
               color: _textColor,
               fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
             cursorColor: _blue,
             onSubmitted: onSubmitted,
@@ -431,6 +492,7 @@ class _LoginPageState extends State<LoginPage> {
               style: const TextStyle(
                 color: _mutedColor,
                 fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -468,6 +530,34 @@ class _LoginPageState extends State<LoginPage> {
               }
             },
           ),
+
+          // Tombol lupa kata sandi hanya muncul pada mode login.
+          if (!_isRegisterMode) ...[
+            const SizedBox(height: 5),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _isLoading ? null : _lupaKataSandi,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 5,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text(
+                  'Lupa Kata Sandi?',
+                  style: TextStyle(
+                    color: _blue,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+
           if (_isRegisterMode) ...[
             const SizedBox(height: 17),
             _buildPasswordField(
@@ -533,6 +623,7 @@ class _LoginPageState extends State<LoginPage> {
                   style: const TextStyle(
                     color: _mutedColor,
                     fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 TextButton(
@@ -599,6 +690,7 @@ class _LoginPageState extends State<LoginPage> {
           style: TextStyle(
             color: Color(0xFFDDE2FF),
             fontSize: 12,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],

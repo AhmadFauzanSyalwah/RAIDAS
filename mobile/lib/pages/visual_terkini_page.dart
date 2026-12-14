@@ -332,6 +332,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               style: TextStyle(
                 fontSize: 14,
                 color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -491,6 +492,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 TextSpan(
@@ -589,6 +591,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               fontSize: 12,
               height: 1.45,
               color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 10),
@@ -602,6 +605,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
                     style: TextStyle(
                       fontSize: 14,
                       color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -646,6 +650,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
                         style: TextStyle(
                           fontSize: 14,
                           color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -728,6 +733,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
                     fontSize: 12,
                     height: 1.5,
                     color: colors.onSurface,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -754,6 +760,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -832,6 +839,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
             style: TextStyle(
               fontSize: 13,
               color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 18),
@@ -865,6 +873,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
                   style: TextStyle(
                     fontSize: 11,
                     color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -917,6 +926,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
               style: TextStyle(
                 fontSize: 12,
                 color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 18),
@@ -1037,6 +1047,7 @@ class _VisualTerkiniPageState extends State<VisualTerkiniPage> {
                         style: TextStyle(
                           fontSize: 12,
                           color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),

@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -222,8 +221,18 @@ class _DashboardPageState extends State<DashboardPage> {
 
   String _jamBerjalan() {
     const bulan = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
 
     return '${_sekarang.day} ${bulan[_sekarang.month - 1]} '
@@ -266,8 +275,18 @@ class _DashboardPageState extends State<DashboardPage> {
     final lokal = tanggal.toLocal();
 
     const bulan = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
 
     return '${lokal.day} ${bulan[lokal.month - 1]} '
@@ -288,17 +307,27 @@ class _DashboardPageState extends State<DashboardPage> {
     return '${hasil.toStringAsFixed(1).replaceAll('.', ',')}%';
   }
 
-  String _statusSaluran(dynamic statusAir) {
-    switch (statusAir?.toString().trim().toUpperCase()) {
+  String _statusSaluran(dynamic status) {
+    switch (status?.toString().trim().toUpperCase()) {
+      case 'NORMAL':
+        return 'NORMAL';
+
       case 'RENDAH':
       case 'AMAN':
         return 'AMAN';
+
       case 'SEDANG':
+      case 'NETRAL':
+      case 'WASPADA':
+        return 'WASPADA';
+
       case 'SIAGA':
         return 'SIAGA';
+
       case 'TINGGI':
       case 'BAHAYA':
         return 'BAHAYA';
+
       default:
         return 'DATA TIDAK VALID';
     }
@@ -368,7 +397,23 @@ class _DashboardPageState extends State<DashboardPage> {
     final nilaiAdc = keruhMap['nilai_adc'];
     final teganganAdc = keruhMap['tegangan_adc'];
 
-    final status = _statusSaluran(statusAir);
+    // Utamakan status realtime Firebase seperti website.
+    // Jika Firebase kosong, gunakan status dari API sebagai cadangan.
+    final sumberStatus = statusAir?.toString().trim().isNotEmpty == true
+        ? statusAir
+        : terbaru['status'];
+
+    final status = _statusSaluran(sumberStatus);
+
+    final deskripsiStatus = status == 'NORMAL' || status == 'AMAN'
+        ? 'Kondisi saluran terpantau normal dan aman.'
+        : status == 'WASPADA'
+            ? 'Kondisi saluran perlu diwaspadai.'
+            : status == 'SIAGA'
+                ? 'Kondisi saluran memerlukan kesiapsiagaan.'
+                : status == 'BAHAYA'
+                    ? 'Kondisi saluran berpotensi berbahaya.'
+                    : 'Data status kondisi saluran belum tersedia.';
 
     return RefreshIndicator(
       color: colors.primary,
@@ -380,13 +425,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           KartuStatusSaluran(
             status: status,
-            deskripsi: status == 'AMAN'
-                ? 'Kondisi saluran terpantau aman.'
-                : status == 'SIAGA'
-                    ? 'Kondisi saluran perlu diperhatikan.'
-                    : status == 'BAHAYA'
-                        ? 'Kondisi saluran berpotensi berbahaya.'
-                        : 'Data status kondisi saluran belum tersedia.',
+            deskripsi: deskripsiStatus,
           ),
           const SizedBox(height: 12),
           BagianPembaruanDashboard(
@@ -410,6 +449,13 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
             statusSensorKekeruhan: _nilai(
               keruhMap['status_kekeruhan'],
+            ),
+            nilaiNtu: _formatAngka(
+              keruhMap['nilai_ntu'],
+              desimal: 2,
+            ),
+            statusKalibrasi: _nilai(
+              keruhMap['status_kalibrasi'],
             ),
           ),
           const SizedBox(height: 12),
@@ -533,8 +579,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Warna AppBar disamakan dengan halaman login RAIDAS.
-    final appBarColor =
-        isDark ? colors.surface : const Color(0xFF2962DF);
+    final appBarColor = isDark ? colors.surface : const Color(0xFF2962DF);
 
     final appBarForeground = isDark ? colors.onSurface : Colors.white;
 
@@ -605,8 +650,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 stream: _captureStream,
                 builder: (context, captureSnapshot) {
                   final intervalValue = intervalSnapshot.data?.snapshot.value;
-                  final requestedAtValue =
-                      captureSnapshot.data?.snapshot.value;
+                  final requestedAtValue = captureSnapshot.data?.snapshot.value;
 
                   final progress = _hitungProgress(
                     intervalValue,

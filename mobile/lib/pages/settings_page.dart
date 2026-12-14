@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:raidas_mobile/models/notif_settings.dart';
 import 'package:raidas_mobile/pages/login_page.dart';
@@ -48,6 +49,7 @@ class SettingsPage extends StatelessWidget {
         sub,
         style: inter(
           13,
+          w: FontWeight.w600,
           c: colors.onSurfaceVariant,
         ),
       ),

@@ -1,9 +1,10 @@
+
 import 'package:flutter/material.dart';
 
 class KartuGrafikPemantauan extends StatelessWidget {
   const KartuGrafikPemantauan({super.key});
 
-  static const Color navy = Color(0xFF00007A);
+  static const Color navy = Color(0xFF2962DF);
   static const Color muted = Color(0xFF5B6192);
 
   @override
@@ -74,6 +75,7 @@ class KartuGrafikPemantauan extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     color: muted,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -87,6 +89,7 @@ class KartuGrafikPemantauan extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 color: muted,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -126,6 +129,7 @@ class _LegendaGrafik extends StatelessWidget {
           style: const TextStyle(
             fontSize: 10,
             color: muted,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],

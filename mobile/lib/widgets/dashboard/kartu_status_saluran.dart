@@ -11,26 +11,40 @@ class KartuStatusSaluran extends StatelessWidget {
   });
 
   Color get _warnaStatus {
-    switch (status.toUpperCase()) {
+    switch (status.trim().toUpperCase()) {
+      case 'NORMAL':
       case 'AMAN':
         return const Color(0xFF20A477);
+
+      case 'WASPADA':
+        return const Color(0xFFFFD54F);
+
       case 'SIAGA':
         return const Color(0xFFE6A23C);
+
       case 'BAHAYA':
         return const Color(0xFFE05252);
+
       default:
         return const Color(0xFFB8C5D9);
     }
   }
 
   IconData get _ikonStatus {
-    switch (status.toUpperCase()) {
+    switch (status.trim().toUpperCase()) {
+      case 'NORMAL':
       case 'AMAN':
         return Icons.check_circle_rounded;
+
+      case 'WASPADA':
+        return Icons.visibility_rounded;
+
       case 'SIAGA':
         return Icons.warning_amber_rounded;
+
       case 'BAHAYA':
         return Icons.error_rounded;
+
       default:
         return Icons.water_drop_rounded;
     }
@@ -39,6 +53,7 @@ class KartuStatusSaluran extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final warna = _warnaStatus;
+    final ikon = _ikonStatus;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AnimatedContainer(
@@ -162,7 +177,7 @@ class KartuStatusSaluran extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.94),
                         fontSize: 12,
                         height: 1.5,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -180,7 +195,7 @@ class KartuStatusSaluran extends StatelessWidget {
                   ),
                 ),
                 child: Icon(
-                  _ikonStatus,
+                  ikon,
                   color: Colors.white,
                   size: 32,
                 ),
@@ -197,14 +212,14 @@ class KartuStatusSaluran extends StatelessWidget {
           Row(
             children: [
               Icon(
-                _ikonStatus,
+                ikon,
                 color: warna,
                 size: 17,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Kondisi $status',
+                  'Kondisi ${status.toUpperCase()}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 11,

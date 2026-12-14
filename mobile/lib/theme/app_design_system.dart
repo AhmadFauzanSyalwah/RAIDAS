@@ -8,7 +8,7 @@ class RaidasDesignSystem {
   static const Color navy = Color(0xFF2962DF);
   static const Color blue = Color(0xFF2962DF);
 
-  // Warna status sensor: tetap dipertahankan
+  // Warna status sensor
   static const Color success = Color(0xFF20A477);
   static const Color warning = Color(0xFFE6A23C);
   static const Color danger = Color(0xFFE05252);
@@ -29,7 +29,7 @@ class RaidasDesignSystem {
 
   static const Color darkBlue = Color(0xFF858BFF);
 
-  // Tipografi global: tetap menggunakan Inter
+  // Tipografi global: Montserrat untuk judul, Inter untuk isi.
   static TextTheme _buildTextTheme({
     required Brightness brightness,
     required Color textColor,
@@ -43,48 +43,63 @@ class RaidasDesignSystem {
       displayColor: textColor,
     );
 
+    final montserratTheme =
+        GoogleFonts.montserratTextTheme(interTheme).apply(
+      bodyColor: textColor,
+      displayColor: textColor,
+    );
+
     return interTheme.copyWith(
-      displayLarge: interTheme.displayLarge?.copyWith(
+      // Judul utama: Montserrat Bold
+      displayLarge: montserratTheme.displayLarge?.copyWith(
         fontWeight: FontWeight.w700,
       ),
-      displayMedium: interTheme.displayMedium?.copyWith(
+      displayMedium: montserratTheme.displayMedium?.copyWith(
         fontWeight: FontWeight.w700,
       ),
-      displaySmall: interTheme.displaySmall?.copyWith(
+      displaySmall: montserratTheme.displaySmall?.copyWith(
         fontWeight: FontWeight.w700,
       ),
-      headlineLarge: interTheme.headlineLarge?.copyWith(
+
+      // Heading halaman: Montserrat Bold
+      headlineLarge: montserratTheme.headlineLarge?.copyWith(
         fontWeight: FontWeight.w700,
       ),
-      headlineMedium: interTheme.headlineMedium?.copyWith(
+      headlineMedium: montserratTheme.headlineMedium?.copyWith(
         fontWeight: FontWeight.w700,
       ),
-      headlineSmall: interTheme.headlineSmall?.copyWith(
+      headlineSmall: montserratTheme.headlineSmall?.copyWith(
         fontWeight: FontWeight.w700,
       ),
-      titleLarge: interTheme.titleLarge?.copyWith(
+
+      // Judul kartu dan bagian: Montserrat Bold
+      titleLarge: montserratTheme.titleLarge?.copyWith(
         fontWeight: FontWeight.w700,
       ),
-      titleMedium: interTheme.titleMedium?.copyWith(
+      titleMedium: montserratTheme.titleMedium?.copyWith(
         fontWeight: FontWeight.w700,
       ),
-      titleSmall: interTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w600,
+      titleSmall: montserratTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w700,
       ),
+
+      // Teks utama: Inter lebih tebal
       bodyLarge: interTheme.bodyLarge?.copyWith(
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
       ),
       bodyMedium: interTheme.bodyMedium?.copyWith(
         fontWeight: FontWeight.w600,
       ),
       bodySmall: interTheme.bodySmall?.copyWith(
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w600,
       ),
+
+      // Label dan tombol: Inter SemiBold/Bold
       labelLarge: interTheme.labelLarge?.copyWith(
         fontWeight: FontWeight.w700,
       ),
       labelMedium: interTheme.labelMedium?.copyWith(
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
       ),
       labelSmall: interTheme.labelSmall?.copyWith(
         fontWeight: FontWeight.w600,

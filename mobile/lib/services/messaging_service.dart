@@ -14,12 +14,16 @@ class MessagingService {
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
+  static const String _wargaTopic = 'raidas_warga';
+
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
     'raidas_notifications',
     'RAIDAS Notifications',
     description: 'Notifikasi dari aplikasi RAIDAS.',
     importance: Importance.max,
   );
+
+  static const Duration _requestTimeout = Duration(seconds: 15);
 
   // Inisialisasi Firebase Messaging dan notifikasi lokal.
   Future<void> initialize() async {
@@ -35,7 +39,7 @@ class MessagingService {
       );
 
       const initializationSettingsAndroid =
-          AndroidInitializationSettings('@mipmap/ic_launcher');
+          AndroidInitializationSettings('ic_stat_raidas');
 
       const initializationSettings = InitializationSettings(
         android: initializationSettingsAndroid,
@@ -54,7 +58,7 @@ class MessagingService {
 
       await androidPlugin?.createNotificationChannel(_channel);
 
-      // Menerima pesan ketika aplikasi sedang terbuka.
+      // Pesan ketika aplikasi berada di foreground.
       FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
         debugPrint('FCM diterima saat aplikasi foreground.');
 
@@ -74,12 +78,11 @@ class MessagingService {
         );
       });
 
-      // Aplikasi dibuka melalui notifikasi FCM.
-      FirebaseMessaging.onMessageOpenedApp.listen((message) {
-        _handleRemoteNotificationTap(message);
-      });
+      // Aplikasi dibuka melalui notifikasi.
+      FirebaseMessaging.onMessageOpenedApp.listen(
+        _handleRemoteNotificationTap,
+      );
 
-      // Memeriksa notifikasi yang membuka aplikasi dari keadaan tertutup.
       final initialMessage = await _messaging.getInitialMessage();
 
       if (initialMessage != null) {
@@ -100,29 +103,84 @@ class MessagingService {
         }
 
         if (!_isEligibleUser(user)) {
+          debugPrint(
+            'Pengguna belum memenuhi syarat registrasi token baru.',
+          );
           return;
         }
 
-        await _registerToken(newToken);
+        // Pastikan warga tetap berlangganan topik.
+        try {
+          await _subscribeWargaTopicIfEligible(user);
+        } catch (e) {
+          debugPrint('Pembaruan langganan topik dilewati: $e');
+        }
+
+        final success = await _registerToken(newToken);
+
+        if (!success) {
+          debugPrint('Registrasi token hasil refresh belum berhasil.');
+        }
       });
 
       final token = await _messaging.getToken();
 
       if (token != null) {
         debugPrint('FCM device token berhasil diperoleh.');
+        debugPrint('FCM_TOKEN: $token');
+      } else {
+        debugPrint('FCM token belum tersedia.');
       }
     } catch (e) {
       debugPrint('Gagal menginisialisasi FCM: $e');
     }
   }
 
-  // Admin dan Warga terverifikasi dapat menerima notifikasi.
+  // Admin dan warga terverifikasi dapat menerima notifikasi.
   bool _isEligibleUser(User user) {
     if (UserRoleService.isAdmin) {
       return true;
     }
 
     return user.emailVerified;
+  }
+
+  // Hanya warga terverifikasi yang berlangganan topik umum.
+  Future<void> _subscribeWargaTopicIfEligible(User user) async {
+    if (UserRoleService.isAdmin || !user.emailVerified) {
+      debugPrint('Langganan topik warga tidak diberikan kepada pengguna ini.');
+      return;
+    }
+
+    // Pastikan akun belum berganti.
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    if (currentUser == null || currentUser.uid != user.uid) {
+      debugPrint('Sesi berubah. Langganan topik dibatalkan.');
+      return;
+    }
+
+    await _messaging.subscribeToTopic(_wargaTopic);
+
+    debugPrint('Perangkat berhasil berlangganan topik warga.');
+  }
+
+  // Melepas langganan topik warga sebelum logout.
+  Future<void> _unsubscribeWargaTopicIfEligible(User user) async {
+    if (UserRoleService.isAdmin || !user.emailVerified) {
+      return;
+    }
+
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    if (currentUser == null || currentUser.uid != user.uid) {
+      debugPrint('Sesi berubah. Pelepasan topik dibatalkan.');
+      return;
+    }
+
+    await _messaging.unsubscribeFromTopic(_wargaTopic);
+
+    debugPrint('Langganan topik warga berhasil dilepas.');
   }
 
   // Menampilkan notifikasi lokal ketika aplikasi terbuka.
@@ -136,6 +194,7 @@ class MessagingService {
       'raidas_notifications',
       'RAIDAS Notifications',
       channelDescription: 'Notifikasi dari aplikasi RAIDAS.',
+      icon: 'ic_stat_raidas',
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
@@ -182,68 +241,147 @@ class MessagingService {
     }
   }
 
-  // Registrasi token perangkat setelah pengguna berhasil login.
-  Future<void> registerCurrentDevice() async {
+  // Registrasi token perangkat setelah login.
+  // Mengembalikan true hanya jika server menerima token.
+  Future<bool> registerCurrentDevice() async {
     try {
       final user = FirebaseAuth.instance.currentUser;
 
       if (user == null) {
         debugPrint('Tidak ada pengguna login untuk registrasi FCM.');
-        return;
+        return false;
       }
 
       if (!_isEligibleUser(user)) {
         debugPrint(
           'Pengguna belum memenuhi syarat registrasi notifikasi.',
         );
-        return;
+        return false;
+      }
+
+      // Langganan topik tidak boleh menghalangi registrasi Laravel.
+      try {
+        await _subscribeWargaTopicIfEligible(user);
+      } catch (e) {
+        debugPrint('Langganan topik warga gagal: $e');
       }
 
       final token = await _messaging.getToken();
 
-      if (token == null) {
+      if (token == null || token.isEmpty) {
         debugPrint('FCM token belum tersedia.');
-        return;
+        return false;
       }
 
-      await _registerToken(token);
+      return await _registerToken(token);
     } catch (e) {
       debugPrint('Gagal mendaftarkan perangkat FCM: $e');
+      return false;
     }
   }
 
-  // Dipertahankan agar pemanggil logout yang sudah ada tidak rusak.
-  // Belum menonaktifkan token karena endpoint Laravel belum tersedia.
+  // Menonaktifkan token FCM ketika pengguna logout.
+  // Langganan topik warga dilepas tanpa mengubah endpoint Laravel.
   Future<bool> deactivateCurrentDevice() async {
-    debugPrint(
-      'Penonaktifan token FCM dilewati: endpoint belum tersedia.',
-    );
-
-    return false;
-  }
-
-  // Mengirim token FCM ke endpoint Laravel yang sudah tersedia.
-  Future<void> _registerToken(String fcmToken) async {
     try {
       final user = FirebaseAuth.instance.currentUser;
 
       if (user == null) {
-        debugPrint('Pengguna belum login. Registrasi token dibatalkan.');
-        return;
+        debugPrint(
+          'Tidak ada pengguna aktif untuk penonaktifan token.',
+        );
+        return false;
+      }
+
+      // Lepas topik warga terlebih dahulu.
+      // Jika gagal, logout dan proses Laravel tetap dapat dilanjutkan.
+      try {
+        await _unsubscribeWargaTopicIfEligible(user);
+      } catch (e) {
+        debugPrint('Pelepasan topik warga dilewati: $e');
+      }
+
+      final token = await _messaging.getToken();
+
+      if (token == null || token.isEmpty) {
+        debugPrint('Token FCM tidak tersedia untuk dinonaktifkan.');
+        return false;
+      }
+
+      final idToken = await user.getIdToken();
+
+      if (idToken == null || idToken.isEmpty) {
+        debugPrint('Firebase ID Token tidak tersedia.');
+        return false;
+      }
+
+      // Pastikan sesi belum berubah.
+      final currentUser = FirebaseAuth.instance.currentUser;
+
+      if (currentUser == null || currentUser.uid != user.uid) {
+        debugPrint(
+          'Sesi berubah. Penonaktifan token dibatalkan.',
+        );
+        return false;
+      }
+
+      final response = await http
+          .post(
+            Uri.parse(
+              ApiServerConfig.endpoint('device-tokens/deactivate'),
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $idToken',
+            },
+            body: jsonEncode({
+              'token': token,
+            }),
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        debugPrint('Token FCM berhasil dinonaktifkan.');
+        return true;
+      }
+
+      debugPrint(
+        'Penonaktifan token gagal. '
+        'HTTP ${response.statusCode}: ${response.body}',
+      );
+
+      return false;
+    } catch (e) {
+      debugPrint('Gagal menonaktifkan token FCM: $e');
+      return false;
+    }
+  }
+
+  // Mengirim token FCM ke Laravel.
+  Future<bool> _registerToken(String fcmToken) async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        debugPrint(
+          'Pengguna belum login. Registrasi token dibatalkan.',
+        );
+        return false;
       }
 
       if (!_isEligibleUser(user)) {
         debugPrint(
           'Pengguna belum memenuhi syarat. Registrasi token dilewati.',
         );
-        return;
+        return false;
       }
 
       final idToken = await user.getIdToken();
 
-      if (idToken == null) {
+      if (idToken == null || idToken.isEmpty) {
         debugPrint('Firebase ID Token tidak tersedia.');
-        return;
+        return false;
       }
 
       // Memastikan sesi belum berubah.
@@ -251,7 +389,7 @@ class MessagingService {
 
       if (currentUser == null || currentUser.uid != user.uid) {
         debugPrint('Sesi berubah. Registrasi token dibatalkan.');
-        return;
+        return false;
       }
 
       final response = await http
@@ -270,18 +408,22 @@ class MessagingService {
               'platform': 'android',
             }),
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(_requestTimeout);
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         debugPrint('Token FCM berhasil didaftarkan ke server.');
-      } else {
-        debugPrint(
-          'Pendaftaran token gagal. '
-          'HTTP ${response.statusCode}: ${response.body}',
-        );
+        return true;
       }
+
+      debugPrint(
+        'Pendaftaran token gagal. '
+        'HTTP ${response.statusCode}: ${response.body}',
+      );
+
+      return false;
     } catch (e) {
       debugPrint('Gagal mengirim token FCM ke server: $e');
+      return false;
     }
   }
 }

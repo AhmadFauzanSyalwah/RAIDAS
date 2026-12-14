@@ -54,9 +54,11 @@ class ProfilePage extends StatelessWidget {
       // Menonaktifkan token FCM sebelum logout.
       // Jika gagal, proses logout tetap dilanjutkan.
       try {
-        await MessagingService().deactivateCurrentDevice();
+        await MessagingService()
+            .deactivateCurrentDevice()
+            .timeout(const Duration(seconds: 5));
       } catch (e) {
-        debugPrint('Deactivation FCM dilewati: $e');
+        debugPrint('Deactivation FCM dilewati atau timeout: $e');
       }
 
       // Mengakhiri sesi Firebase Auth.
@@ -68,6 +70,284 @@ class ProfilePage extends StatelessWidget {
         SnackBar(
           content: Text('Gagal logout: $e'),
           backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _ubahKataSandi(BuildContext context) async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null || user.email == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Data akun tidak ditemukan. Silakan login kembali.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final passwordLamaController = TextEditingController();
+    final passwordBaruController = TextEditingController();
+    final konfirmasiController = TextEditingController();
+
+    final berhasil = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        bool isLoading = false;
+        String? errorMessage;
+
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> simpanKataSandi() async {
+              final passwordLama = passwordLamaController.text;
+              final passwordBaru = passwordBaruController.text;
+              final konfirmasi = konfirmasiController.text;
+
+              if (passwordLama.isEmpty ||
+                  passwordBaru.isEmpty ||
+                  konfirmasi.isEmpty) {
+                setDialogState(() {
+                  errorMessage = 'Semua kolom kata sandi wajib diisi.';
+                });
+                return;
+              }
+
+              if (passwordBaru.length < 6) {
+                setDialogState(() {
+                  errorMessage =
+                      'Kata sandi baru minimal terdiri dari 6 karakter.';
+                });
+                return;
+              }
+
+              if (passwordBaru != konfirmasi) {
+                setDialogState(() {
+                  errorMessage = 'Konfirmasi kata sandi baru tidak cocok.';
+                });
+                return;
+              }
+
+              if (passwordLama == passwordBaru) {
+                setDialogState(() {
+                  errorMessage =
+                      'Kata sandi baru harus berbeda dari kata sandi lama.';
+                });
+                return;
+              }
+
+              setDialogState(() {
+                isLoading = true;
+                errorMessage = null;
+              });
+
+              try {
+                final credential = EmailAuthProvider.credential(
+                  email: user.email!,
+                  password: passwordLama,
+                );
+
+                // Verifikasi kata sandi saat ini.
+                await user.reauthenticateWithCredential(credential);
+
+                // Perbarui kata sandi Firebase Authentication.
+                await user.updatePassword(passwordBaru);
+
+                if (!dialogContext.mounted) return;
+
+                Navigator.of(dialogContext).pop(true);
+              } on FirebaseAuthException catch (e) {
+                String pesan;
+
+                switch (e.code) {
+                  case 'wrong-password':
+                  case 'invalid-credential':
+                    pesan = 'Kata sandi saat ini tidak benar.';
+                    break;
+                  case 'weak-password':
+                    pesan = 'Kata sandi baru terlalu lemah.';
+                    break;
+                  case 'requires-recent-login':
+                    pesan =
+                        'Sesi login perlu diperbarui. Silakan login kembali.';
+                    break;
+                  case 'network-request-failed':
+                    pesan =
+                        'Koneksi internet bermasalah. Silakan coba kembali.';
+                    break;
+                  case 'too-many-requests':
+                    pesan =
+                        'Terlalu banyak percobaan. Silakan coba beberapa saat lagi.';
+                    break;
+                  case 'user-mismatch':
+                  case 'user-not-found':
+                    pesan =
+                        'Akun tidak dapat diverifikasi. Silakan login kembali.';
+                    break;
+                  default:
+                    pesan = e.message ??
+                        'Gagal mengubah kata sandi. Silakan coba kembali.';
+                }
+
+                if (!dialogContext.mounted) return;
+
+                setDialogState(() {
+                  isLoading = false;
+                  errorMessage = pesan;
+                });
+              } catch (e) {
+                if (!dialogContext.mounted) return;
+
+                setDialogState(() {
+                  isLoading = false;
+                  errorMessage = 'Terjadi kesalahan. Silakan coba kembali.';
+                });
+
+                debugPrint('Gagal mengubah kata sandi: $e');
+              }
+            }
+
+            final colors = Theme.of(dialogContext).colorScheme;
+
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Text(
+                'Ubah Kata Sandi',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Masukkan kata sandi saat ini, kemudian tentukan '
+                      'kata sandi baru untuk akun RAIDAS Anda.',
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 13,
+                        height: 1.4,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    TextField(
+                      controller: passwordLamaController,
+                      obscureText: true,
+                      enabled: !isLoading,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Kata Sandi Saat Ini',
+                        prefixIcon: Icon(Icons.lock_outline_rounded),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: passwordBaruController,
+                      obscureText: true,
+                      enabled: !isLoading,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Kata Sandi Baru',
+                        prefixIcon: Icon(Icons.lock_reset_rounded),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: konfirmasiController,
+                      obscureText: true,
+                      enabled: !isLoading,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) {
+                        if (!isLoading) {
+                          simpanKataSandi();
+                        }
+                      },
+                      decoration: const InputDecoration(
+                        labelText: 'Konfirmasi Kata Sandi Baru',
+                        prefixIcon: Icon(Icons.verified_user_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    if (errorMessage != null) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: colors.errorContainer,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          errorMessage!,
+                          style: TextStyle(
+                            color: colors.onErrorContainer,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isLoading
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Batal'),
+                ),
+                ElevatedButton(
+                  onPressed: isLoading ? null : simpanKataSandi,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2962DF),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: isLoading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Simpan',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    passwordLamaController.dispose();
+    passwordBaruController.dispose();
+    konfirmasiController.dispose();
+
+    if (berhasil == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Kata sandi berhasil diperbarui.'),
+          backgroundColor: Colors.green,
         ),
       );
     }
@@ -98,6 +378,7 @@ class ProfilePage extends StatelessWidget {
             color: colors.onSurfaceVariant,
             fontSize: 12,
             height: 1.4,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -168,6 +449,7 @@ class ProfilePage extends StatelessWidget {
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
                   fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 4),
@@ -223,6 +505,7 @@ class ProfilePage extends StatelessWidget {
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
                   fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 16),
@@ -296,6 +579,7 @@ class ProfilePage extends StatelessWidget {
           style: TextStyle(
             color: colors.onSurfaceVariant,
             fontSize: 11,
+            fontWeight: FontWeight.w600,
           ),
         ),
         secondary: Icon(
@@ -480,30 +764,60 @@ class ProfilePage extends StatelessWidget {
           const SizedBox(height: 12),
           _kartu(
             context: context,
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _logout(context),
-                icon: const Icon(Icons.logout_rounded),
-                label: const Text(
-                  'Keluar dari Akun',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
+            child: Column(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _ubahKataSandi(context),
+                    icon: const Icon(Icons.lock_reset_rounded),
+                    label: const Text(
+                      'Ubah Kata Sandi',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      side: BorderSide(
+                        color: colors.primary.withValues(alpha: 0.4),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 15,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
                   ),
                 ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: colors.error,
-                  side: BorderSide(
-                    color: colors.error.withValues(alpha: 0.4),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 15,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _logout(context),
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text(
+                      'Keluar dari Akun',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.error,
+                      side: BorderSide(
+                        color: colors.error.withValues(alpha: 0.4),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 15,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
           const SizedBox(height: 26),
@@ -514,6 +828,7 @@ class ProfilePage extends StatelessWidget {
               style: TextStyle(
                 color: colors.onSurfaceVariant,
                 fontSize: 11,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

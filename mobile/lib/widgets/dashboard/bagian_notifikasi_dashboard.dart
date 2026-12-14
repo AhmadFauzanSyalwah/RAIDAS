@@ -236,7 +236,7 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
                       'Belum ada notifikasi.',
                       style: inter(
                         13,
-                        w: FontWeight.w500,
+                        w: FontWeight.w600,
                         c: colors.onSurfaceVariant,
                       ),
                     ),
@@ -293,7 +293,11 @@ class _BagianNotifikasiDashboardState extends State<BagianNotifikasiDashboard> {
           Expanded(
             child: Text(
               pesan,
-              style: inter(13, c: warnaAktif),
+              style: inter(
+                13,
+                w: FontWeight.w600,
+                c: warnaAktif,
+              ),
             ),
           ),
         ],
@@ -412,6 +416,7 @@ class _NotifTile extends StatelessWidget {
                         item.desc,
                         style: inter(
                           12,
+                          w: FontWeight.w600,
                           c: colors.onSurfaceVariant,
                         ),
                       ),
@@ -435,7 +440,7 @@ class _NotifTile extends StatelessWidget {
                                 item.time,
                                 style: inter(
                                   11,
-                                  w: FontWeight.w500,
+                                  w: FontWeight.w600,
                                   c: colors.onSurfaceVariant,
                                 ),
                               ),

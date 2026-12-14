@@ -91,7 +91,7 @@ class KartuCNN extends StatelessWidget {
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
                         fontSize: 11,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         height: 1.4,
                       ),
                     ),

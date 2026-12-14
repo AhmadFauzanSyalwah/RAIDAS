@@ -1,5 +1,7 @@
+
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 import 'package:raidas_mobile/config/api_server_config.dart';
@@ -18,8 +20,10 @@ class DashboardService {
       throw Exception('Firebase ID Token tidak tersedia.');
     }
 
+    final endpoint = ApiServerConfig.endpoint('dashboard');
+
     final response = await http.get(
-      Uri.parse(ApiServerConfig.endpoint('dashboard')),
+      Uri.parse(endpoint),
       headers: {
         'Accept': 'application/json',
         'Authorization': 'Bearer $idToken',
@@ -35,7 +39,23 @@ class DashboardService {
         );
       }
 
-      return Map<String, dynamic>.from(hasil['data']);
+      final data = Map<String, dynamic>.from(hasil['data']);
+      final rawTerbaru = data['terbaru'];
+
+      final terbaru = rawTerbaru is Map
+          ? Map<String, dynamic>.from(rawTerbaru)
+          : <String, dynamic>{};
+
+      // Diagnostik sementara: tidak mencetak token autentikasi.
+      debugPrint('===== DIAGNOSTIK DASHBOARD RAIDAS =====');
+      debugPrint('API: $endpoint');
+      debugPrint('Status HTTP: ${response.statusCode}');
+      debugPrint('Status API: ${terbaru['status']}');
+      debugPrint('Waktu data: ${terbaru['at']}');
+      debugPrint('ID pemantauan: ${terbaru['id']}');
+      debugPrint('=======================================');
+
+      return data;
     }
 
     if (response.statusCode == 401) {

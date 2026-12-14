@@ -152,6 +152,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
               style: TextStyle(
                 color: _warnaSekunder,
                 fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -203,6 +204,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                   style: TextStyle(
                     color: _warnaSekunder,
                     fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -214,6 +216,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
             style: TextStyle(
               color: _warnaSekunder,
               fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 18),
@@ -344,6 +347,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
               style: TextStyle(
                 color: _warnaSekunder,
                 fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -390,6 +394,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
             style: TextStyle(
               color: _warnaSekunder,
               fontSize: 11,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 18),
@@ -435,6 +440,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                             style: TextStyle(
                               color: _warnaSekunder,
                               fontSize: 9,
+                              fontWeight: FontWeight.w600,
                             ),
                           );
                         }
@@ -444,6 +450,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                             style: TextStyle(
                               color: _warnaSekunder,
                               fontSize: 9,
+                              fontWeight: FontWeight.w600,
                             ),
                           );
                         }
@@ -453,6 +460,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                             style: TextStyle(
                               color: _warnaSekunder,
                               fontSize: 9,
+                              fontWeight: FontWeight.w600,
                             ),
                           );
                         }
@@ -482,6 +490,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
             style: TextStyle(
               color: _warnaSekunder,
               fontSize: 10,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -509,6 +518,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
               style: TextStyle(
                 color: _warnaSekunder,
                 fontSize: 11,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -547,6 +557,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                 style: TextStyle(
                   color: _warnaSekunder,
                   fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
                 children: [
                   const TextSpan(text: 'Klasifikasi CNN: '),
@@ -586,6 +597,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
               style: TextStyle(
                 color: _warnaSekunder,
                 fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
         ],
@@ -600,7 +612,10 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
       return Center(
         child: Text(
           'Data pemantauan terbaru belum tersedia.',
-          style: TextStyle(color: _warnaSekunder),
+          style: TextStyle(
+            color: _warnaSekunder,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       );
     }
@@ -681,6 +696,7 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
                         fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -698,7 +714,10 @@ class _DetailKetinggianAirPageState extends State<DetailKetinggianAirPage> {
             return Center(
               child: Text(
                 'Data pemantauan belum tersedia.',
-                style: TextStyle(color: colors.onSurfaceVariant),
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             );
           }

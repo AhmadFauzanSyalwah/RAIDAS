@@ -225,7 +225,7 @@ class _CahayaPageState extends State<CahayaPage> {
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 13,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -237,6 +237,7 @@ class _CahayaPageState extends State<CahayaPage> {
             style: TextStyle(
               color: colors.onSurfaceVariant,
               fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -426,6 +427,7 @@ class _CahayaPageState extends State<CahayaPage> {
                         style: TextStyle(
                           color: colors.onSurfaceVariant,
                           fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -487,6 +489,7 @@ class _CahayaPageState extends State<CahayaPage> {
               style: TextStyle(
                 color: colors.onSurfaceVariant,
                 fontSize: 11,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -536,6 +539,7 @@ class _CahayaPageState extends State<CahayaPage> {
               style: TextStyle(
                 color: colors.onSurfaceVariant,
                 fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 12),
@@ -680,6 +684,7 @@ class _CahayaPageState extends State<CahayaPage> {
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
                         fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -746,6 +751,7 @@ class _CahayaPageState extends State<CahayaPage> {
                                 color: colors.onSurfaceVariant,
                                 fontSize: 12,
                                 height: 1.5,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),

@@ -26,7 +26,7 @@ class DetailKekeruhanAirPage extends StatelessWidget {
     return value.toString();
   }
 
-  String _angka(dynamic value) {
+  String _angka(dynamic value, {int desimal = 3}) {
     if (value == null) return 'Belum tersedia';
 
     final angka =
@@ -39,7 +39,7 @@ class DetailKekeruhanAirPage extends StatelessWidget {
     }
 
     return angka
-        .toStringAsFixed(3)
+        .toStringAsFixed(desimal)
         .replaceAll(RegExp(r'0+$'), '')
         .replaceAll(RegExp(r'\.$'), '')
         .replaceAll('.', ',');
@@ -104,6 +104,7 @@ class DetailKekeruhanAirPage extends StatelessWidget {
               style: TextStyle(
                 color: _warnaSekunder(context),
                 fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -128,6 +129,17 @@ class DetailKekeruhanAirPage extends StatelessWidget {
     BuildContext context,
     Map<dynamic, dynamic> sensor,
   ) {
+    final statusKalibrasi = _nilai(sensor['status_kalibrasi']);
+
+    final sudahTerkalibrasi =
+        statusKalibrasi.trim().toUpperCase() == 'TERKALIBRASI';
+
+    final nilaiNtu = sensor['nilai_ntu'];
+
+    final statusKalibrasiValid = sudahTerkalibrasi && nilaiNtu != null;
+
+    final warnaStatus = statusKalibrasiValid ? Colors.green : Colors.orange;
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -138,15 +150,16 @@ class DetailKekeruhanAirPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Nilai ADC',
+                'Nilai NTU',
                 style: TextStyle(
                   color: _warnaSekunder(context),
                   fontSize: 13,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                _angka(sensor['nilai_adc']),
+                _angka(nilaiNtu, desimal: 2),
                 style: TextStyle(
                   color: _warnaTeks(context),
                   fontSize: 36,
@@ -155,13 +168,19 @@ class DetailKekeruhanAirPage extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'ADC',
+                'NTU',
                 style: TextStyle(
                   color: _warnaSekunder(context),
                   fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 22),
+              _baris(
+                context,
+                'Nilai ADC',
+                _angka(sensor['nilai_adc']),
+              ),
               _baris(
                 context,
                 'Tegangan ADC',
@@ -179,6 +198,11 @@ class DetailKekeruhanAirPage extends StatelessWidget {
                   sensor['status_sensor_keruh'] ?? sensor['status_sensor'],
                 ),
               ),
+              _baris(
+                context,
+                'Status kekeruhan',
+                _nilai(sensor['status_kekeruhan']),
+              ),
             ],
           ),
         ),
@@ -186,22 +210,45 @@ class DetailKekeruhanAirPage extends StatelessWidget {
         _kartu(
           context: context,
           judul: 'Informasi Kalibrasi',
-          isi: Row(
+          isi: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.info_outline,
-                color: _warnaSekunder(context),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Nilai NTU belum tersedia karena sensor '
-                  'belum dikalibrasi.',
-                  style: TextStyle(
-                    color: _warnaSekunder(context),
-                    fontSize: 13,
+              Row(
+                children: [
+                  Icon(
+                    statusKalibrasiValid
+                        ? Icons.check_circle_rounded
+                        : Icons.info_outline_rounded,
+                    color: warnaStatus,
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      statusKalibrasi,
+                      style: TextStyle(
+                        color: warnaStatus,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                statusKalibrasiValid
+                    ? 'Sensor telah dikalibrasi. Nilai NTU ditampilkan '
+                        'berdasarkan pembacaan Firebase.'
+                    : sudahTerkalibrasi
+                        ? 'Status kalibrasi tersedia, tetapi nilai NTU '
+                            'belum diterima dari Firebase.'
+                        : 'Nilai NTU belum dapat digunakan karena sensor '
+                            'belum terkalibrasi.',
+                style: TextStyle(
+                  color: _warnaSekunder(context),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  height: 1.5,
                 ),
               ),
             ],
@@ -250,6 +297,7 @@ class DetailKekeruhanAirPage extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: colors.onSurface,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -264,6 +312,7 @@ class DetailKekeruhanAirPage extends StatelessWidget {
                 'Data sensor kekeruhan belum tersedia.',
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             );

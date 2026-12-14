@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'package:raidas_mobile/pages/dashboard_page.dart';
 import 'package:raidas_mobile/pages/air_page.dart';
@@ -7,8 +8,10 @@ import 'package:raidas_mobile/pages/ar_raidas_page.dart';
 import 'package:raidas_mobile/pages/visual_terkini_page.dart';
 import 'package:raidas_mobile/pages/riwayat_pemantauan_page.dart';
 import 'package:raidas_mobile/pages/profile_page.dart';
+import 'package:raidas_mobile/pages/pengaduan_page.dart';
 import 'package:raidas_mobile/theme/theme_controller.dart';
 import 'package:raidas_mobile/services/user_role_service.dart';
+import 'package:raidas_mobile/theme/app_theme.dart';
 
 import 'package:raidas_mobile/widgets/navigation/raidas_drawer_key.dart';
 
@@ -42,6 +45,7 @@ class _HomeShellState extends State<HomeShell> {
       themeController: widget.themeController,
       role: widget.role,
     ),
+    const PengaduanPage(),
   ];
 
   late final List<_MenuItem> _menuItems = [
@@ -96,6 +100,13 @@ class _HomeShellState extends State<HomeShell> {
       icon: Icons.person_outline_rounded,
       selectedIcon: Icons.person_rounded,
     ),
+    const _MenuItem(
+      pageIndex: 7,
+      title: 'Pengaduan Warga',
+      subtitle: 'Laporkan kondisi drainase',
+      icon: Icons.report_gmailerrorred_outlined,
+      selectedIcon: Icons.report_rounded,
+    ),
   ];
 
   void _onItemTapped(int pageIndex) {
@@ -123,11 +134,8 @@ class _HomeShellState extends State<HomeShell> {
     final isDark = theme.brightness == Brightness.dark;
 
     final activeBackground = isDark ? const Color(0xFF263F5B) : _raidasBlue;
-
     final activeColor = isDark ? const Color(0xFF69B8F0) : _raidasBlue;
-
     final activeTextColor = isDark ? const Color(0xFFB9DEFF) : _raidasBlue;
-
     final drawerHeaderColor = isDark ? const Color(0xFF10143A) : _raidasBlue;
 
     return Scaffold(
@@ -182,26 +190,24 @@ class _HomeShellState extends State<HomeShell> {
                           ),
                         ),
                         const SizedBox(width: 14),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'RAIDAS',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.3,
+                                style: mont(
+                                  18,
+                                  c: Colors.white,
                                 ),
                               ),
-                              SizedBox(height: 3),
+                              const SizedBox(height: 3),
                               Text(
                                 'Drainase Cerdas',
-                                style: TextStyle(
-                                  color: Color(0xFFDCE7FF),
+                                style: GoogleFonts.montserrat(
+                                  color: const Color(0xFFDCE7FF),
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
@@ -219,18 +225,18 @@ class _HomeShellState extends State<HomeShell> {
                         color: Colors.white.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.sensors_rounded,
                             size: 14,
                             color: Color(0xFF8DE7C0),
                           ),
-                          SizedBox(width: 7),
+                          const SizedBox(width: 7),
                           Text(
                             'Sistem Pemantauan',
-                            style: TextStyle(
+                            style: GoogleFonts.inter(
                               color: Colors.white,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -250,7 +256,7 @@ class _HomeShellState extends State<HomeShell> {
                   children: [
                     Text(
                       'MENU UTAMA',
-                      style: TextStyle(
+                      style: GoogleFonts.inter(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.3,
@@ -331,7 +337,7 @@ class _HomeShellState extends State<HomeShell> {
                                     children: [
                                       Text(
                                         item.title,
-                                        style: TextStyle(
+                                        style: GoogleFonts.inter(
                                           fontSize: 13,
                                           fontWeight: selected
                                               ? FontWeight.w700
@@ -346,16 +352,13 @@ class _HomeShellState extends State<HomeShell> {
                                       const SizedBox(height: 3),
                                       Text(
                                         item.subtitle,
-                                        style: TextStyle(
+                                        style: GoogleFonts.inter(
                                           fontSize: 10,
+                                          fontWeight: FontWeight.w600,
                                           color: selected
                                               ? (isDark
-                                                  ? const Color(
-                                                      0xFFA6B9CC,
-                                                    )
-                                                  : const Color(
-                                                      0xFFDCE7FF,
-                                                    ))
+                                                  ? const Color(0xFFA6B9CC)
+                                                  : const Color(0xFFDCE7FF))
                                               : colors.onSurfaceVariant,
                                         ),
                                       ),
@@ -415,7 +418,7 @@ class _HomeShellState extends State<HomeShell> {
                         children: [
                           Text(
                             'RAIDAS',
-                            style: TextStyle(
+                            style: GoogleFonts.montserrat(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: colors.onSurface,
@@ -424,8 +427,9 @@ class _HomeShellState extends State<HomeShell> {
                           const SizedBox(height: 2),
                           Text(
                             'Drainase Cerdas',
-                            style: TextStyle(
+                            style: GoogleFonts.inter(
                               fontSize: 10,
+                              fontWeight: FontWeight.w600,
                               color: colors.onSurfaceVariant,
                             ),
                           ),
@@ -443,7 +447,7 @@ class _HomeShellState extends State<HomeShell> {
                       ),
                       child: Text(
                         'v1.0.0',
-                        style: TextStyle(
+                        style: GoogleFonts.inter(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: colors.onSurfaceVariant,

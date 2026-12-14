@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:raidas_mobile/models/level.dart';
 import 'package:raidas_mobile/models/notif_item.dart';
@@ -85,7 +84,7 @@ class DetailPage extends StatelessWidget {
               'Buka di Website',
               style: inter(
                 14,
-                w: FontWeight.w600,
+                w: FontWeight.w700,
                 c: Colors.white,
               ),
             ),
@@ -116,7 +115,7 @@ class DetailPage extends StatelessWidget {
               'Tandai Sudah Dibaca',
               style: inter(
                 14,
-                w: FontWeight.w600,
+                w: FontWeight.w700,
                 c: colors.primary,
               ),
             ),
@@ -166,7 +165,7 @@ class _Info extends StatelessWidget {
             label,
             style: inter(
               11,
-              w: FontWeight.w500,
+              w: FontWeight.w600,
               c: colors.onSurfaceVariant,
             ),
           ),

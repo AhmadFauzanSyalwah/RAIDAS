@@ -105,7 +105,7 @@ class KartuSensor extends StatelessWidget {
                       text: satuan,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 0,
                         color: colors.onSurfaceVariant,
                       ),

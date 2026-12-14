@@ -97,24 +97,54 @@ class _AuthGateState extends State<AuthGate> {
       return;
     }
 
-    // Jangan mendaftarkan token jika akun Warga belum terverifikasi.
     final role = UserRoleService.currentRole;
 
+    // Warga wajib memverifikasi email sebelum registrasi FCM.
     if (role == RaidasUserRole.warga && !user.emailVerified) {
       return;
     }
 
-    // Pastikan pengguna masih sama sebelum registrasi.
+    // Pastikan pengguna masih sama.
     if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
       return;
     }
 
-    // Tandai sebelum menjalankan proses agar tidak dipanggil berulang.
+    // Cegah pemanggilan berulang dari StreamBuilder.
     _registrationAttemptedUid = user.uid;
 
     debugPrint('Memulai registrasi FCM untuk sesi aktif.');
 
-    await MessagingService().registerCurrentDevice();
+    bool success = false;
+
+    try {
+      success = await MessagingService().registerCurrentDevice();
+    } catch (e) {
+      debugPrint('Registrasi FCM gagal: $e');
+    }
+
+    if (success) {
+      debugPrint('Registrasi FCM berhasil.');
+      return;
+    }
+
+    debugPrint(
+      'Registrasi FCM gagal. Akan mencoba ulang dalam 30 detik.',
+    );
+
+    await Future.delayed(const Duration(seconds: 30));
+
+    if (!mounted) return;
+
+    // Jangan mencoba registrasi jika pengguna telah berganti akun.
+    if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+      _registrationAttemptedUid = null;
+      return;
+    }
+
+    _registrationAttemptedUid = null;
+
+    // Memicu pemeriksaan ulang AuthGate.
+    setState(() {});
   }
 
   @override
@@ -134,13 +164,12 @@ class _AuthGateState extends State<AuthGate> {
           final user = snapshot.data!;
           final role = UserRoleService.currentRole;
 
-          // Admin tetap menggunakan akses yang sudah berlaku.
           // Warga wajib memverifikasi email sebelum masuk.
           if (role == RaidasUserRole.warga && !user.emailVerified) {
             return EmailVerificationScreen(user: user);
           }
 
-          // Registrasi token untuk sesi aktif maupun login baru.
+          // Registrasi token untuk sesi aktif atau login baru.
           _registerDeviceForActiveUser(user);
 
           return HomeShell(
@@ -171,8 +200,7 @@ class EmailVerificationScreen extends StatefulWidget {
       _EmailVerificationScreenState();
 }
 
-class _EmailVerificationScreenState
-    extends State<EmailVerificationScreen> {
+class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   bool _isLoading = false;
 
   Future<void> _kirimUlangVerifikasi() async {
@@ -189,6 +217,7 @@ class _EmailVerificationScreenState
         const SnackBar(
           content: Text(
             'Email verifikasi berhasil dikirim ulang.',
+            style: TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
       );
@@ -199,6 +228,7 @@ class _EmailVerificationScreenState
         SnackBar(
           content: Text(
             e.message ?? 'Gagal mengirim email verifikasi.',
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
       );
@@ -209,6 +239,7 @@ class _EmailVerificationScreenState
         const SnackBar(
           content: Text(
             'Terjadi kesalahan saat mengirim email.',
+            style: TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
       );
@@ -244,6 +275,7 @@ class _EmailVerificationScreenState
           const SnackBar(
             content: Text(
               'Email belum terverifikasi. Silakan periksa kotak masuk Anda.',
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         );
@@ -255,6 +287,7 @@ class _EmailVerificationScreenState
         SnackBar(
           content: Text(
             e.message ?? 'Gagal memeriksa status verifikasi.',
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
       );
@@ -265,6 +298,7 @@ class _EmailVerificationScreenState
         const SnackBar(
           content: Text(
             'Gagal memeriksa verifikasi email.',
+            style: TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
       );
@@ -279,8 +313,8 @@ class _EmailVerificationScreenState
     if (_isLoading) return;
 
     try {
-      // Nonaktifkan token FCM sebelum mengakhiri sesi.
-      // Jika gagal, logout tetap dilanjutkan.
+      // Coba nonaktifkan token sebelum mengakhiri sesi.
+      // Logout tetap berjalan jika penonaktifan gagal.
       try {
         await MessagingService().deactivateCurrentDevice();
       } catch (e) {
@@ -336,6 +370,7 @@ class _EmailVerificationScreenState
                       style: TextStyle(
                         color: Color(0xFF778099),
                         fontSize: 14,
+                        fontWeight: FontWeight.w600,
                         height: 1.5,
                       ),
                     ),
@@ -393,7 +428,12 @@ class _EmailVerificationScreenState
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: _isLoading ? null : _keluar,
-                      child: const Text('Keluar dari akun'),
+                      child: const Text(
+                        'Keluar dari akun',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ],
                 ),
