@@ -11,6 +11,36 @@ Route::redirect('/', '/beranda');
 
 Route::view('/tentang-raidas', 'tentang-raidas')->name('tentang');
 
+Route::get('/tentang-raidas/unduh/srs', function () {
+    $candidates = [
+        public_path('docs/DOKUMEN SOFTWARE REQUIREMENTS SPECIFICATION.pdf'),
+        public_path('docs/DOKUMEN SOFTWARE REQUIREMENTS SPECIFICATION_2.pdf'),
+    ];
+
+    foreach ($candidates as $path) {
+        if (is_file($path)) {
+            return response()->download($path, basename($path));
+        }
+    }
+
+    abort(404, 'File Dokumen SRS tidak ditemukan.');
+})->name('tentang.unduh.srs');
+
+Route::get('/tentang-raidas/unduh/panduan', function () {
+    $candidates = [
+        public_path('docs/Panduan Penggunaan Website_RAIDAS.pdf'),
+        public_path('docs/Panduan Penggunaan Website_RAIDAS_2.pdf'),
+    ];
+
+    foreach ($candidates as $path) {
+        if (is_file($path)) {
+            return response()->download($path, basename($path));
+        }
+    }
+
+    abort(404, 'File Panduan Penggunaan Website tidak ditemukan.');
+})->name('tentang.unduh.panduan');
+
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthController::class, 'form'])->name('login');
     Route::post('/masuk', [AuthController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
