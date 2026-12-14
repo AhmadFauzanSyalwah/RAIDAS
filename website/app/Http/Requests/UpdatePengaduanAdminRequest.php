@@ -10,14 +10,14 @@ class UpdatePengaduanAdminRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $user = $this->user();
+        $operator = $this->user();
 
-        if (! $user) {
+        if (! $operator) {
             return false;
         }
 
-        // Sesuaikan jika struktur role di tabel users menggunakan kolom/method berbeda
-        return ($user->role ?? null) === 'admin' || ($user->is_admin ?? false) === true;
+        return $operator instanceof \App\Models\Operator
+            && (int) $operator->id_operator === 1;
     }
 
     public function rules(): array

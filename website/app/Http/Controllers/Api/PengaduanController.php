@@ -14,15 +14,27 @@ class PengaduanController extends Controller
 {
     public function store(StorePengaduanRequest $request): JsonResponse
     {
+        $firebaseUid = $this->firebaseUid($request);
+
+        if ($firebaseUid === null) {
+            return response()->json([
+                'message' => 'Identitas Firebase tidak valid.',
+            ], 401);
+        }
+
         $validated = $request->validated();
         $fotoPath = null;
 
         if ($request->hasFile('foto')) {
-            $fotoPath = $request->file('foto')->store('pengaduan', 'public');
+            $fotoPath = $request->file('foto')->store(
+                'pengaduan',
+                'public'
+            );
         }
 
         $pengaduan = Pengaduan::create([
-            'user_id' => $request->user()?->id,
+            'user_id' => null,
+            'firebase_uid' => $firebaseUid,
             'kategori' => $validated['kategori'],
             'lokasi' => $validated['lokasi'] ?? 'Sekitar Perangkat RAIDAS',
             'deskripsi' => $validated['deskripsi'],
@@ -39,26 +51,43 @@ class PengaduanController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $userId = $request->user()?->id;
+        $firebaseUid = $this->firebaseUid($request);
 
-        $query = Pengaduan::query()->latest();
-        if ($userId !== null) {
-            $query->where('user_id', $userId);
+        if ($firebaseUid === null) {
+            return response()->json([
+                'message' => 'Identitas Firebase tidak valid.',
+            ], 401);
         }
 
+        $query = Pengaduan::query()
+            ->where('firebase_uid', $firebaseUid)
+            ->latest();
+
         $items = $query->paginate(15);
-        $items->getCollection()->transform(fn ($item) => $this->formatItem($item));
+
+        $items->getCollection()->transform(
+            fn ($item) => $this->formatItem($item)
+        );
 
         return response()->json($items);
     }
 
-    public function show(Request $request, Pengaduan $pengaduan): JsonResponse
-    {
-        $user = $request->user();
-        $isAdmin = ($user?->role ?? null) === 'admin' || ($user?->is_admin ?? false) === true;
+    public function show(
+        Request $request,
+        Pengaduan $pengaduan
+    ): JsonResponse {
+        $firebaseUid = $this->firebaseUid($request);
 
-        if ($user !== null && ! $isAdmin && $pengaduan->user_id !== null && (int) $pengaduan->user_id !== (int) $user->id) {
-            return response()->json(['message' => 'Tidak memiliki akses ke laporan ini.'], 403);
+        if ($firebaseUid === null) {
+            return response()->json([
+                'message' => 'Identitas Firebase tidak valid.',
+            ], 401);
+        }
+
+        if ($pengaduan->firebase_uid !== $firebaseUid) {
+            return response()->json([
+                'message' => 'Tidak memiliki akses ke laporan ini.',
+            ], 403);
         }
 
         return response()->json([
@@ -70,19 +99,35 @@ class PengaduanController extends Controller
     {
         $query = Pengaduan::query()->latest();
 
-        if ($request->filled('kategori') && $request->kategori !== 'Semua') {
+        if (
+            $request->filled('kategori')
+            && $request->kategori !== 'Semua'
+        ) {
             $query->where('kategori', $request->kategori);
         }
 
-        if ($request->filled('status') && $request->status !== 'Semua') {
+        if (
+            $request->filled('status')
+            && $request->status !== 'Semua'
+        ) {
             $query->where('status', $request->status);
         }
 
         $items = $query->paginate(15);
-        $items->getCollection()->transform(fn ($item) => $this->formatItem($item));
 
-        $menungguCount = Pengaduan::where('status', 'Menunggu')->count();
-        $latestMenunggu = Pengaduan::where('status', 'Menunggu')->latest()->first();
+        $items->getCollection()->transform(
+            fn ($item) => $this->formatItem($item)
+        );
+
+        $menungguCount = Pengaduan::where(
+            'status',
+            'Menunggu'
+        )->count();
+
+        $latestMenunggu = Pengaduan::where(
+            'status',
+            'Menunggu'
+        )->latest()->first();
 
         return response()->json([
             'summary' => [
@@ -91,26 +136,61 @@ class PengaduanController extends Controller
                     'id' => $latestMenunggu->id,
                     'kategori' => $latestMenunggu->kategori,
                     'lokasi' => $latestMenunggu->lokasi,
-                    'created_at' => $latestMenunggu->created_at?->toIso8601String(),
+                    'created_at' => $latestMenunggu->created_at
+                        ?->toIso8601String(),
                 ] : null,
             ],
             'reports' => $items,
         ]);
     }
 
-    public function adminUpdate(UpdatePengaduanAdminRequest $request, Pengaduan $pengaduan): JsonResponse
-    {
+    public function adminUpdate(
+        UpdatePengaduanAdminRequest $request,
+        Pengaduan $pengaduan
+    ): JsonResponse {
         $validated = $request->validated();
 
         $pengaduan->update([
             'status' => $validated['status'],
-            'catatan_admin' => $validated['catatan_admin'] ?? $pengaduan->catatan_admin,
+            'catatan_admin' => $validated['catatan_admin']
+                ?? $pengaduan->catatan_admin,
         ]);
 
         return response()->json([
             'message' => 'Status pengaduan berhasil diperbarui.',
             'data' => $this->formatItem($pengaduan),
         ]);
+    }
+
+    public function adminDestroy(Pengaduan $pengaduan): JsonResponse
+    {
+        if (!empty($pengaduan->foto)) {
+            Storage::disk('public')->delete($pengaduan->foto);
+        }
+
+        $pengaduan->delete();
+
+        return response()->json([
+            'message' => 'Data pelaporan berhasil dihapus.',
+        ]);
+    }
+
+    private function firebaseUid(Request $request): ?string
+    {
+        $firebaseUser = $request->attributes->get('firebase_user');
+
+        if (
+            !is_object($firebaseUser)
+            || !method_exists($firebaseUser, 'claims')
+        ) {
+            return null;
+        }
+
+        $uid = $firebaseUser->claims()->get('sub');
+
+        return is_string($uid) && $uid !== ''
+            ? $uid
+            : null;
     }
 
     private function formatItem(Pengaduan $item): array
@@ -122,7 +202,9 @@ class PengaduanController extends Controller
             'lokasi' => $item->lokasi,
             'deskripsi' => $item->deskripsi,
             'foto_path' => $item->foto,
-            'foto_url' => $item->foto ? Storage::disk('public')->url($item->foto) : null,
+            'foto_url' => $item->foto
+                ? Storage::disk('public')->url($item->foto)
+                : null,
             'status' => $item->status,
             'catatan_admin' => $item->catatan_admin,
             'created_at' => $item->created_at?->toIso8601String(),

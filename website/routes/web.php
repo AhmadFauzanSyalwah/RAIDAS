@@ -55,6 +55,7 @@ Route::middleware('auth')->group(function () {
     })->name('pengaduan');
     Route::get('/pengaduan/data', [PengaduanController::class, 'adminIndex'])->name('pengaduan.data');
     Route::patch('/pengaduan/{pengaduan}', [PengaduanController::class, 'adminUpdate'])->name('pengaduan.update');
+    Route::delete('/pengaduan/{pengaduan}', [PengaduanController::class, 'adminDestroy'])->name('pengaduan.destroy');
 
     Route::get('/beranda', [HalamanController::class, 'beranda'])->name('beranda');
     Route::post('/beranda/ambil-data', [AmbilDataController::class, 'ambil'])->name('beranda.ambil');
